@@ -38,12 +38,8 @@
     if (text !== undefined && text !== null) element.textContent = String(text);
     return element;
   }
-  function alertBox(message) {
-    var box = document.getElementById("dec-alert");
-    if (!box) return;
-    if (!message) { box.classList.add("hidden"); box.textContent = ""; return; }
-    box.textContent = message;
-    box.classList.remove("hidden");
+  function alertBox(message, kind) {
+    if (window.DAHEMA_UI) window.DAHEMA_UI.alert("dec-alert", message, kind);
   }
 
   function loadDatasets() {
@@ -135,7 +131,7 @@
         });
       })
       .then(renderPlan)
-      .catch(function (error) { alertBox(error.message); });
+      .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function proposePlan(plan) {
@@ -159,8 +155,8 @@
           return body;
         });
       })
-      .then(function () { alertBox(t("opt.proposed")); return loadDecisions(); })
-      .catch(function (error) { alertBox(error.message); });
+      .then(function () { alertBox(t("opt.proposed"), "ok"); return loadDecisions(); })
+      .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function decide(id, action) {
@@ -180,7 +176,7 @@
         });
       })
       .then(function () { return loadDecisions(); })
-      .catch(function (error) { alertBox(error.message); });
+      .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function loadDecisions() {

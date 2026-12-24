@@ -32,12 +32,8 @@
     if (text !== undefined && text !== null) element.textContent = String(text);
     return element;
   }
-  function alertBox(message) {
-    var box = document.getElementById("reports-alert");
-    if (!box) return;
-    if (!message) { box.classList.add("hidden"); box.textContent = ""; return; }
-    box.textContent = message;
-    box.classList.remove("hidden");
+  function alertBox(message, kind) {
+    if (window.DAHEMA_UI) window.DAHEMA_UI.alert("reports-alert", message, kind);
   }
   function periodLabel(report) {
     if (!report.period_start && !report.period_end) return t("reports.allData");
@@ -122,9 +118,9 @@
         link.click();
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-        alertBox(t("reports.downloaded") + " " + result.name);
+        alertBox(t("reports.downloaded") + " " + result.name, "ok");
       })
-      .catch(function (error) { alertBox(error.message); });
+      .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function emailReport(id) {
@@ -148,11 +144,11 @@
         });
       })
       .then(function (result) {
-        if (result.sent) { alertBox(t("reports.sentTo") + " " + address); return; }
+        if (result.sent) { alertBox(t("reports.sentTo") + " " + address, "ok"); return; }
         alertBox(result.message + " " + t("reports.fallbackNote"));
         downloadEml(id, address);
       })
-      .catch(function (error) { alertBox(error.message); });
+      .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function downloadEml(id, address) {
@@ -172,7 +168,7 @@
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
       })
-      .catch(function (error) { alertBox(error.message); });
+      .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function removeReport(id) {
@@ -181,7 +177,7 @@
         if (!response.ok && response.status !== 204) throw new Error(t("reports.deleteFailed"));
         return loadReports();
       })
-      .catch(function (error) { alertBox(error.message); });
+      .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function generate() {
@@ -209,10 +205,10 @@
         });
       })
       .then(function (report) {
-        alertBox(t("reports.generated") + " " + report.name);
+        alertBox(t("reports.generated") + " " + report.name, "ok");
         return loadReports();
       })
-      .catch(function (error) { alertBox(error.message); });
+      .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function init() {

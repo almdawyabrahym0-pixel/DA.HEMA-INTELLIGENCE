@@ -150,10 +150,11 @@
           window.location.replace("/app");
         })
         .catch(function (failure) {
-          errorBox.textContent = failure && failure.message && failure.message !== "login_failed"
+          var message = failure && failure.message && failure.message !== "login_failed"
             ? failure.message
             : t("login.failed");
-          errorBox.classList.remove("hidden");
+          if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", message, "error");
+          else { errorBox.textContent = message; errorBox.classList.remove("hidden"); }
           submit.disabled = false;
           submit.textContent = t("login.submit");
         });

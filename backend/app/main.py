@@ -29,6 +29,7 @@ from app.api.routes import (
     setup,
 )
 from app.core.config import Settings, get_settings
+from app.web.shell import render as render_page
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.request_id import RequestIDMiddleware
@@ -110,32 +111,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return FileResponse(WEB_DIR / "login.html")
 
     @app.get("/app", response_class=HTMLResponse, include_in_schema=False)
-    def app_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "app.html")
+    def app_page() -> HTMLResponse:
+        return render_page("app.html", "overview")
 
     @app.get("/executive", response_class=HTMLResponse, include_in_schema=False)
-    def executive_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "executive.html")
+    def executive_page() -> HTMLResponse:
+        return render_page("executive.html", "executive")
 
     @app.get("/invite/{token}", include_in_schema=False)
     def invite_page(token: str) -> FileResponse:
         return FileResponse(WEB_DIR / "invite.html")
 
     @app.get("/settings", include_in_schema=False)
-    def settings_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "settings.html")
+    def settings_page() -> HTMLResponse:
+        return render_page("settings.html", "settings")
 
     @app.get("/setup", include_in_schema=False)
     def setup_page() -> FileResponse:
         return FileResponse(WEB_DIR / "setup.html")
 
     @app.get("/decisions", include_in_schema=False)
-    def decisions_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "decisions.html")
+    def decisions_page() -> HTMLResponse:
+        return render_page("decisions.html", "decisions")
 
     @app.get("/reports", include_in_schema=False)
-    def reports_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "reports.html")
+    def reports_page() -> HTMLResponse:
+        return render_page("reports.html", "reports")
 
     @app.get(f"{settings.api_v1_prefix}/identity", tags=["meta"], summary="Service identity")
     def identity() -> dict[str, object]:

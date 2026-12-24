@@ -41,10 +41,7 @@
     return element;
   }
   function alertBox(message, kind) {
-    var box = document.getElementById("exec-alert");
-    if (!box) return;
-    box.textContent = message;
-    box.className = "alert " + (kind || "bad");
+    if (window.DAHEMA_UI) window.DAHEMA_UI.alert("exec-alert", message, kind);
   }
 
   function loadDatasets() {

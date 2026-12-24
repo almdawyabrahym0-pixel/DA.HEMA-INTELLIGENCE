@@ -17,10 +17,10 @@ Nine documents: this one, `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX
 
 ## Phase 2 — Interface
 
-1. A single navigation component shared by every page, with the module grouping the prompt describes.
-2. Consistent empty, loading and error states across the pages.
-3. Tables and filters that behave the same everywhere.
-4. A real settings page for language, timezone, date format and currency.
+1. Done: one navigation component, `backend/app/web/shell.py`. The module list lives there once; every page carries a placeholder that the route fills in, so the current page is marked active in one place. The overview page renders the same links in its sidebar, plus its own in-page sections. `test_web_shell.py`, 17 assertions.
+2. Done: one state component, `assets/ui.js`, with a message box and an empty state, loaded by every page. Two pages had been styling alerts with class names the stylesheet never defined, so an error on the executive page rendered with no colour; that is now one `.alert.ok` / `.alert.error` / `.alert.info` set. `test_web_states.py`.
+3. Not done: tables and filters still differ between pages. The reports table clips the period column in Arabic at 1280px, and the filter bar is written per page.
+4. Done: a real settings page for language, timezone, date format and currency, saved per user and adopted by every page on load.
 
 ## Phase 3 — Data foundation
 

@@ -11,12 +11,8 @@
     if (token()) result["X-CSRF-Token"] = token();
     return result;
   }
-  function alertBox(message, ok) {
-    var box = document.getElementById("settings-alert");
-    if (!box) return;
-    box.textContent = message;
-    box.classList.toggle("hidden", !message);
-    box.style.borderColor = ok ? "rgba(80, 200, 140, .5)" : "";
+  function alertBox(message, kind) {
+    if (window.DAHEMA_UI) window.DAHEMA_UI.alert("settings-alert", message, kind);
   }
 
   function load() {
@@ -57,12 +53,12 @@
       })
       .then(function () {
         button.disabled = false;
-        alertBox("Saved.", true);
+        alertBox("Saved.", "ok");
         if (window.DAHEMA_SET_LANG) window.DAHEMA_SET_LANG(document.getElementById("language").value);
       })
       .catch(function (error) {
         button.disabled = false;
-        alertBox(error.message || "The settings could not be saved.");
+        alertBox(error.message || "The settings could not be saved.", "error");
       });
   }
 
