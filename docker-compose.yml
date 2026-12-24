@@ -1,0 +1,40 @@
+# DA.HEMA Intelligence - local stack.
+#
+# STATUS: written in Phase 0, NOT yet executed (Docker is not available in the
+# build environment). Treat it as unverified until someone runs it.
+#
+# Usage:  docker compose up --build
+# Free and open source images only.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    environment:
+      DAHEMA_ENVIRONMENT: local
+      DAHEMA_DATABASE_URL: postgresql://dahema:dahema@db:5432/dahema
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dahema
+      POSTGRES_PASSWORD: dahema
+      POSTGRES_DB: dahema
+    ports:
+      - "5432:5432"
+    volumes:
+      - dahema_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dahema"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dahema_pgdata:
