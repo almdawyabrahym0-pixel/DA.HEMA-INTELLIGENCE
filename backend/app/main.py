@@ -79,6 +79,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(optimization.router, prefix=settings.api_v1_prefix)
     app.include_router(decisions.router, prefix=settings.api_v1_prefix)
 
+    # Refuse to start if a file-upload route exists without python-multipart,
+    # with a message that names the fix instead of a bare import error.
+    from app.core.form_check import require_multipart
+
+    require_multipart(app)
+
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
