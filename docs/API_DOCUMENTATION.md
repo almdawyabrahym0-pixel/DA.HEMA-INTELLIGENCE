@@ -10,7 +10,7 @@ Every endpoint is under `/api/v1` except `/health`. Authentication is a bearer t
 | POST | `/api/v1/auth/login` | Exchange credentials for a session token | auth |
 | POST | `/api/v1/auth/logout` | Revoke the current session | auth |
 | GET | `/api/v1/auth/me` | Who the current token belongs to | auth |
-| POST | `/api/v1/data/datasets` | Upload a CSV or XLSX file, profile it and keep the import record | data |
+| POST | `/api/v1/data/datasets` | Upload a CSV, XLSX or JSON file, profile it and keep the import record | data |
 | GET | `/api/v1/data/datasets` | Datasets in the caller's organisation, newest first | data |
 | GET | `/api/v1/data/datasets/{dataset_id}` | One dataset with its column profile and its issue list | data |
 | GET | `/api/v1/data/datasets/{dataset_id}/analytics` | KPIs with their definition, formula and columns, plus a period comparison | data |

@@ -46,6 +46,17 @@ class DatasetNotFoundError(LookupError):
     """The dataset does not exist in the caller's organisation."""
 
 
+def _mime_type_for(filename: str) -> str:
+    """What the uploaded file was, recorded on the dataset."""
+
+    lowered = filename.lower()
+    if lowered.endswith((".csv", ".txt")):
+        return "text/csv"
+    if lowered.endswith(".json"):
+        return "application/json"
+    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
 def store_upload(
     session: Session,
     principal: Principal,
@@ -83,7 +94,7 @@ def store_upload(
         created_by_user_id=principal.user_id,
         name=(name or filename).strip()[:200],
         source_filename=filename[:255],
-        mime_type="text/csv" if filename.lower().endswith((".csv", ".txt")) else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        mime_type=_mime_type_for(filename),
         byte_size=len(content),
         sheet_name=table.sheet_name,
         row_count=profile.row_count,

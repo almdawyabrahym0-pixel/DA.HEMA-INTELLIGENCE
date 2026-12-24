@@ -165,7 +165,7 @@ class DatasetBundle(BaseModel):
     response_model=DatasetDetail | DatasetBundle,
 )
 def upload_dataset(
-    file: UploadFile = File(..., description="A .csv or .xlsx file. Formulas are never executed."),
+    file: UploadFile = File(..., description="A .csv, .xlsx or .json file. Formulas are never executed."),
     name: str | None = Form(default=None, description="Optional display name for the dataset"),
     sheet: str | None = Form(default=None, description="Worksheet name for an XLSX file"),
     all_sheets: bool = Form(default=False, description="Import every worksheet as its own dataset"),

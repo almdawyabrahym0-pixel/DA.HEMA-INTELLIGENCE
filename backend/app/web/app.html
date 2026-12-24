@@ -35,14 +35,14 @@
       <section class="panel" id="data">
         <div class="panel-head">
           <h2 data-i18n="data.title">Import data</h2>
-          <p data-i18n="data.sub">Drop an Excel or CSV file. It is read as data only: formulas are never executed. You will see the quality report before anything is analysed.</p>
+          <p data-i18n="data.sub">Drop a CSV, Excel or JSON file. It is read as data only: formulas are never executed. You will see the quality report before anything is analysed.</p>
         </div>
         <div class="dropzone" id="dropzone" tabindex="0" role="button">
-          <input type="file" id="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+          <input type="file" id="file" accept=".csv,.xlsx,.json,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
           <strong data-i18n="data.drop">Drop your file here</strong>
           <span data-i18n="data.or">or</span>
           <span class="link" data-i18n="data.choose">choose a file</span>
-          <small data-i18n="data.limits">CSV or XLSX, up to 25 MB, 200,000 rows.</small>
+          <small data-i18n="data.limits">CSV, XLSX or JSON, up to 25 MB, 200,000 rows.</small>
         </div>
         <label class="check inline hidden" id="all-sheets-row"><input type="checkbox" id="all-sheets" /> <span data-i18n="data.all.sheets">Import every worksheet as its own dataset</span></label>
         <div class="sheet-row hidden" id="sheet-row">

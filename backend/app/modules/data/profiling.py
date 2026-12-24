@@ -3,7 +3,8 @@
 Rules that this module never breaks:
 
 * An uploaded file is treated as data only. A CSV is parsed with the standard
-  library; an XLSX is read with ``openpyxl`` in ``data_only=True`` mode, which
+  library; a JSON file is read with the standard library's ``json`` module; an
+  XLSX is read with ``openpyxl`` in ``data_only=True`` mode, which
   returns the value Excel cached for a cell and never evaluates a formula.
   Nothing in an uploaded file is executed, imported or trusted for its paths.
 * Everything is bounded: file size, row count and column count are checked
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -238,6 +240,108 @@ def read_xlsx(data: bytes, sheet_name: str | None = None) -> Table:
         workbook.close()
 
 
+JSON_RECORD_KEYS = ("rows", "data", "records", "items", "results")
+
+
+def _json_text(data: bytes) -> str:
+    for encoding in CSV_ENCODINGS:
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ProfileError("unreadable_text", "The file is not text in a recognised encoding.")
+
+
+def _json_cell(value: Any) -> str:
+    """One JSON value as the text the rest of the pipeline works in.
+
+    A nested object or list is kept as compact JSON rather than flattened or
+    dropped, so nothing in the file disappears without the reader knowing.
+    """
+
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, str):
+        return value.strip()
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _json_records(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, list):
+        records = payload
+    elif isinstance(payload, dict):
+        records = None
+        for key in JSON_RECORD_KEYS:
+            candidate = payload.get(key)
+            if isinstance(candidate, list):
+                records = candidate
+                break
+        if records is None:
+            # one object is one row, which is what a single-record export is
+            records = [payload]
+    else:
+        raise ProfileError(
+            "json_not_records",
+            "A JSON import must be a list of records, or an object holding one under "
+            + ", ".join(JSON_RECORD_KEYS)
+            + ".",
+        )
+
+    if not records:
+        raise ProfileError("empty_file", "The file holds no records.")
+    for position, record in enumerate(records, start=1):
+        if not isinstance(record, dict):
+            raise ProfileError(
+                "json_not_records",
+                f"Record {position} is not an object with named fields.",
+            )
+    return records
+
+
+def read_json(data: bytes) -> Table:
+    """Parse a JSON file as a table: one row per record, one column per field.
+
+    The header is the union of the field names in the order they first appear,
+    so a record that leaves a field out is counted as missing rather than
+    shifting the row. Nothing is evaluated: the file is read as data only.
+    """
+
+    _check_size(len(data))
+    text = _json_text(data)
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ProfileError(
+            "invalid_json",
+            f"This is not valid JSON: {error.msg} at line {error.lineno}, column {error.colno}.",
+        ) from error
+
+    records = _json_records(payload)
+    if len(records) > MAX_ROWS:
+        raise ProfileError("too_many_rows", f"The file has more than {MAX_ROWS:,} rows.")
+
+    headers: list[str] = []
+    for record in records:
+        for key in record:
+            name = str(key)
+            if name not in headers:
+                headers.append(name)
+                if len(headers) > MAX_COLUMNS:
+                    raise ProfileError(
+                        "too_many_columns",
+                        f"The file has more than {MAX_COLUMNS} columns.",
+                    )
+    if not headers:
+        raise ProfileError("empty_file", "The records have no named fields.")
+
+    rows = [[_json_cell(record.get(name)) for name in headers] for record in records]
+    return Table(headers=headers, rows=rows)
+
+
 def read_table(filename: str, data: bytes, sheet_name: str | None = None) -> Table:
     """Pick the parser from the file name, and refuse anything else."""
 
@@ -250,13 +354,19 @@ def read_table(filename: str, data: bytes, sheet_name: str | None = None) -> Tab
         return read_csv(data)
     if lowered.endswith(".xlsx"):
         return read_xlsx(data, sheet_name=sheet_name)
+    if lowered.endswith(".json"):
+        if sheet_name:
+            raise ProfileError(
+                "sheet_not_supported", "A JSON file has no worksheets to choose from."
+            )
+        return read_json(data)
     if lowered.endswith(".xls"):
         raise ProfileError(
             "unsupported_format",
             "The old .xls format is not supported. Save the file as .xlsx or .csv.",
         )
     raise ProfileError(
-        "unsupported_format", "Only .csv and .xlsx files can be imported."
+        "unsupported_format", "Only .csv, .xlsx and .json files can be imported."
     )
 
 

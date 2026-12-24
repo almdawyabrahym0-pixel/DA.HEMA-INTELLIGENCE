@@ -24,7 +24,7 @@ Nine documents: this one, `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX
 
 ## Phase 3 — Data foundation
 
-1. JSON and XLS ingestion alongside CSV and XLSX.
+1. Partly done: JSON ingestion is in (`read_json` in `profiling.py`, wired through `read_table`, the upload route, the dataset's recorded MIME type and the import page's file picker). A JSON file must be a list of records or an object holding one under rows, data, records, items or results; the header is the union of field names, a missing field is a missing cell, and a nested object is kept as compact JSON text rather than dropped. 14 tests in `test_json_ingestion.py`. The old binary .xls format is still refused with a message telling the reader to save as .xlsx: parsing it needs a third-party reader, and adding a dependency is a decision worth making on its own rather than inside this change.
 2. A Data Quality Center page: history of quality scores, issue categories, correction approval.
 3. SQL source connectors with read-only credentials stored encrypted, starting with PostgreSQL and MySQL.
 4. Scheduled synchronisation with a background worker.
