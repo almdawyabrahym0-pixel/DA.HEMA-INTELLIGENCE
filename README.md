@@ -120,6 +120,23 @@ sample_data/        demo datasets (added in Phase 2)
 | [CHANGELOG.md](docs/CHANGELOG.md) | Version history |
 | [PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) | Verified evidence for this phase |
 
+## What works today
+
+- Sign in with your own account and organisation, with roles, permissions and an append-only audit
+  trail.
+- Upload a CSV or Excel file (drag and drop, one worksheet or every worksheet), read a real quality
+  report, clean it (drop duplicates, drop incomplete rows, fill missing values), rename, drop or
+  retype columns, and map columns onto business roles.
+- See KPIs where every figure carries its definition, formula, columns and source, filter by period,
+  compare with the previous period, drill down to the rows behind a number, and save views.
+- Read a monthly forecast with every model scored on a holdout window, and a plain statement that a
+  forecast is a projection with an error.
+- An executive dashboard at `/executive` and full English and Arabic, the Arabic being a real
+  right-to-left layout.
+
+Not built yet: optimisation, decision management, reporting and exports, invitations, rate limiting.
+`docs/REPOSITORY_AUDIT.md` lists every capability with its state.
+
 ## Database decision (settled)
 
 The project runs on SQLite. It needs no server, no install and no account, which is what the

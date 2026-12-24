@@ -64,6 +64,7 @@ class Dataset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     column_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="uploaded")
     content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    column_roles: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     columns: Mapped[list["DatasetColumn"]] = relationship(
         back_populates="dataset", cascade="all, delete-orphan", order_by="DatasetColumn.position"

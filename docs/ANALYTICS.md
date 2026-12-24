@@ -65,6 +65,12 @@ organisation: `POST /api/v1/data/views`, `GET /api/v1/data/views`, `DELETE /api/
 The executive page can save the current filter as a named view and reload it with one click, and the
 list only ever shows the caller's own organisation. Migration `57516ec86ce3`.
 
+## Forecasting
+
+`GET /api/v1/data/datasets/{id}/forecast` builds on the monthly series and is documented in
+[FORECASTING.md](FORECASTING.md). The executive page shows the forecast table, the range and the score
+of every model next to it.
+
 ## Drill-down
 
 `GET /api/v1/data/datasets/{id}/rows?limit=50&offset=0&start=YYYY-MM-DD&end=YYYY-MM-DD` returns the

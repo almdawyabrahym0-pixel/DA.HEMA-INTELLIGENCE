@@ -72,6 +72,11 @@
   /* An XLSX may hold several worksheets, so the user picks one before the
      import starts. A CSV is imported straight away. */
   function chooseFile(file) {
+    var allSheets = document.getElementById("all-sheets");
+    if (allSheets && allSheets.checked && /\.xlsx$/i.test(file.name)) {
+      upload(file, null, true);
+      return;
+    }
     if (!/\.xlsx$/i.test(file.name)) {
       upload(file);
       return;
@@ -152,12 +157,13 @@
     }
   }
 
-  function upload(file, sheet) {
+  function upload(file, sheet, allSheets) {
     var zone = document.getElementById("dropzone");
     var body = new FormData();
     body.append("file", file);
     body.append("name", file.name.replace(/\.[^.]+$/, ""));
     if (sheet) body.append("sheet", sheet);
+    if (allSheets) body.append("all_sheets", "true");
     clearAlert();
     if (zone) zone.classList.add("busy");
 
@@ -177,6 +183,11 @@
       .then(function (dataset) {
         if (zone) zone.classList.remove("busy");
         hideSheetRow();
+        if (dataset && dataset.datasets) {
+          alertBox(t("data.all.sheets.done") + " " + dataset.count, "good");
+          loadDatasets();
+          return;
+        }
         alertBox(t("data.imported"), "good");
         showReport(dataset);
         showDashboard(dataset.id);
@@ -522,6 +533,103 @@
       });
   }
 
+
+  function renderFillControls(dataset) {
+    var select = document.getElementById("fill-column");
+    if (!select) return;
+    select.innerHTML = "";
+    (dataset.column_profiles || []).forEach(function (column) {
+      var option = node("option", null, column.name);
+      option.value = column.name;
+      select.appendChild(option);
+    });
+  }
+
+  var MAPPABLE = ["date", "revenue", "units", "stock", "reorder", "cost", "sku", "region"];
+
+  function renderMapping(dataset) {
+    var grid = document.getElementById("map-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    var current = dataset.column_roles || {};
+    MAPPABLE.forEach(function (role) {
+      var cell = node("div", "map-cell");
+      cell.appendChild(node("span", "map-role", t("data.role." + role)));
+      var select = document.createElement("select");
+      select.className = "mini-input";
+      select.setAttribute("data-role", role);
+      var none = node("option", null, t("data.map.none"));
+      none.value = "";
+      select.appendChild(none);
+      (dataset.column_profiles || []).forEach(function (column) {
+        var option = node("option", null, column.name);
+        option.value = column.name;
+        if (current[role] === column.name) option.selected = true;
+        select.appendChild(option);
+      });
+      cell.appendChild(select);
+      grid.appendChild(cell);
+    });
+  }
+
+  function applyFill() {
+    if (!state.current) return;
+    var column = document.getElementById("fill-column");
+    var strategy = document.getElementById("fill-strategy");
+    var value = document.getElementById("fill-value");
+    if (!column || !column.value) return;
+    var body = { fill: { column: column.value, strategy: strategy ? strategy.value : "constant" } };
+    if (body.fill.strategy === "constant") body.fill.value = value ? value.value : "";
+    fetch("/api/v1/data/datasets/" + state.current.id + "/clean", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body),
+      cache: "no-store"
+    })
+      .then(function (response) {
+        if (response.ok) return response.json();
+        return response.json().then(function (payload) {
+          throw new Error(payload && payload.error ? payload.error.message : t("data.failed"));
+        });
+      })
+      .then(function (dataset) {
+        alertBox(t("data.fill.done"), "good");
+        showReport(dataset);
+        showDashboard(dataset.id);
+        loadAnalytics(dataset.id);
+        loadDatasets();
+      })
+      .catch(function (error) { alertBox(error.message, "bad"); });
+  }
+
+  function saveMapping() {
+    if (!state.current) return;
+    var mapping = {};
+    var selects = document.querySelectorAll("#map-grid select[data-role]");
+    for (var index = 0; index < selects.length; index += 1) {
+      var role = selects[index].getAttribute("data-role");
+      if (selects[index].value) mapping[role] = selects[index].value;
+    }
+    fetch("/api/v1/data/datasets/" + state.current.id + "/mapping", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ mapping: mapping }),
+      cache: "no-store"
+    })
+      .then(function (response) {
+        if (response.ok) return response.json();
+        return response.json().then(function (payload) {
+          throw new Error(payload && payload.error ? payload.error.message : t("data.failed"));
+        });
+      })
+      .then(function (dataset) {
+        alertBox(t("data.map.saved"), "good");
+        showReport(dataset);
+        loadAnalytics(dataset.id);
+      })
+      .catch(function (error) { alertBox(error.message, "bad"); });
+  }
+
   /* ---------------- quality report ---------------- */
 
   function showReport(dataset) {
@@ -584,6 +692,8 @@
     }
 
     loadHistory(dataset.id);
+    renderFillControls(dataset);
+    renderMapping(dataset);
 
     var issues = document.getElementById("report-issues");
     if (issues) {
@@ -739,6 +849,10 @@
     if (!document.getElementById("dropzone")) return;
     initUpload();
     initAnalytics();
+    var fillButton = document.getElementById("fill-apply");
+    if (fillButton) fillButton.addEventListener("click", applyFill);
+    var mapButton = document.getElementById("map-save");
+    if (mapButton) mapButton.addEventListener("click", saveMapping);
     loadDatasets();
     var langButton = document.getElementById("lang");
     if (langButton) langButton.addEventListener("click", function () { setTimeout(refreshLanguage, 0); });

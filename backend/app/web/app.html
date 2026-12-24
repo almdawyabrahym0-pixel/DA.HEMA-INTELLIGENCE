@@ -54,6 +54,7 @@
           <span class="link" data-i18n="data.choose">choose a file</span>
           <small data-i18n="data.limits">CSV or XLSX, up to 25 MB, 200,000 rows.</small>
         </div>
+        <label class="check inline hidden" id="all-sheets-row"><input type="checkbox" id="all-sheets" /> <span data-i18n="data.all.sheets">Import every worksheet as its own dataset</span></label>
         <div class="sheet-row hidden" id="sheet-row">
           <label for="sheet">Worksheet</label>
           <select id="sheet"></select>
@@ -71,6 +72,23 @@
         <div class="kpis small" id="report-kpis"></div>
         <div id="report-columns"></div>
         <div id="report-issues"></div>
+        <h3 data-i18n="data.fill.title">Fill missing values</h3>
+        <div class="filters" id="fill-row">
+          <select id="fill-column"></select>
+          <select id="fill-strategy">
+            <option value="constant" data-i18n="data.fill.constant">Constant</option>
+            <option value="mean" data-i18n="data.fill.mean">Column mean</option>
+            <option value="mode" data-i18n="data.fill.mode">Most common value</option>
+          </select>
+          <input type="text" id="fill-value" class="mini-input" data-i18n-placeholder="data.fill.value" placeholder="Value" />
+          <button class="btn btn-ghost" type="button" id="fill-apply" data-i18n="data.fill.apply">Fill</button>
+        </div>
+
+        <h3 data-i18n="data.map.title">Column mapping</h3>
+        <p class="muted" data-i18n="data.map.sub">Tell the system which column plays which role. A mapping wins over automatic detection.</p>
+        <div class="map-grid" id="map-grid"></div>
+        <button class="btn btn-ghost" type="button" id="map-save" data-i18n="data.map.save">Save mapping</button>
+
         <h3 data-i18n="data.history">Import history</h3>
         <div id="report-history"></div>
       </section>

@@ -117,3 +117,12 @@ worksheets at once, scheduled imports, and dataset deletion.
 definition, a formula and the columns it used, plus a monthly series and an optional comparison with
 the equally long previous period. A KPI whose column is missing is returned as unavailable, never as
 zero. The app shows the KPI cards, the period filter and the trend. See `docs/ANALYTICS.md`.
+
+## Analytics and forecasting
+
+- KPI catalogue with definition, formula, columns and source; period filter and previous-period
+  comparison; margin KPIs; drill-down to the rows behind a number; executive page; saved views.
+- Forecasting: naive, seasonal naive and linear trend, each scored on a holdout window, with the
+  winner chosen by measured error and the range stated as a band. See `docs/FORECASTING.md`.
+- Data module completed: cleaning by removal or filling, column rename/drop/retype, column mapping
+  onto business roles, worksheet choice and whole-workbook import, import history, saved views.

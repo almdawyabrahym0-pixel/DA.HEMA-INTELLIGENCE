@@ -570,3 +570,86 @@ window.DAHEMA_I18N = {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+/* Fill, mapping, multi-sheet and forecast copy. */
+(function () {
+  var extra = {
+    en: {
+      "data.all.sheets": "Import every worksheet as its own dataset",
+      "data.all.sheets.done": "Datasets created:",
+      "data.fill.title": "Fill missing values",
+      "data.fill.constant": "Constant",
+      "data.fill.mean": "Column mean",
+      "data.fill.mode": "Most common value",
+      "data.fill.value": "Value",
+      "data.fill.apply": "Fill",
+      "data.fill.done": "Missing values filled and the file re-profiled.",
+      "data.map.title": "Column mapping",
+      "data.map.sub": "Tell the system which column plays which role. A mapping wins over automatic detection.",
+      "data.map.save": "Save mapping",
+      "data.map.saved": "Mapping saved. The KPIs now use it.",
+      "data.map.none": "Not mapped",
+      "data.role.date": "Date",
+      "data.role.revenue": "Revenue",
+      "data.role.units": "Units",
+      "data.role.stock": "Stock on hand",
+      "data.role.reorder": "Reorder level",
+      "data.role.cost": "Cost",
+      "data.role.sku": "Item",
+      "data.role.region": "Region",
+      "forecast.title": "Forecast",
+      "forecast.sub": "A projection with a measured error, not a fact. Each model is scored on the last months it never saw while fitting.",
+      "forecast.period": "Month",
+      "forecast.value": "Forecast",
+      "forecast.range": "Range",
+      "forecast.model": "Model",
+      "forecast.mae": "Mean absolute error",
+      "forecast.mape": "Mean absolute % error",
+      "forecast.models": "How each model scored on the holdout months",
+      "forecast.none": "Not enough history to forecast yet.",
+      "forecast.model.naive": "Last value repeated",
+      "forecast.model.seasonal_naive": "Same month last year",
+      "forecast.model.linear_trend": "Straight line trend"
+    },
+    ar: {
+      "data.all.sheets": "استورد كل ورقة كمجموعة بيانات لوحدها",
+      "data.all.sheets.done": "عدد المجموعات اللي اتعملت:",
+      "data.fill.title": "ملء القيم الناقصة",
+      "data.fill.constant": "قيمة ثابتة",
+      "data.fill.mean": "متوسط العمود",
+      "data.fill.mode": "القيمة الأكثر تكرارًا",
+      "data.fill.value": "القيمة",
+      "data.fill.apply": "املأ",
+      "data.fill.done": "القيم الناقصة اتملت والملف اتعاد تحليله.",
+      "data.map.title": "ربط الأعمدة",
+      "data.map.sub": "قول للنظام كل عمود بيلعب أنهي دور. الربط اليدوي بيغلب الاكتشاف التلقائي.",
+      "data.map.save": "احفظ الربط",
+      "data.map.saved": "الربط اتحفظ، والمؤشرات بقت بتستخدمه.",
+      "data.map.none": "غير مربوط",
+      "data.role.date": "التاريخ",
+      "data.role.revenue": "الإيراد",
+      "data.role.units": "الوحدات",
+      "data.role.stock": "المخزون",
+      "data.role.reorder": "حد الطلب",
+      "data.role.cost": "التكلفة",
+      "data.role.sku": "الصنف",
+      "data.role.region": "المنطقة",
+      "forecast.title": "التوقعات",
+      "forecast.sub": "توقع بخطأ مقاس، مش حقيقة. كل نموذج بيتقيّم على الشهور الأخيرة اللي ما شفهاش وقت التدريب.",
+      "forecast.period": "الشهر",
+      "forecast.value": "التوقع",
+      "forecast.range": "النطاق",
+      "forecast.model": "النموذج",
+      "forecast.mae": "متوسط الخطأ المطلق",
+      "forecast.mape": "متوسط نسبة الخطأ",
+      "forecast.models": "نتيجة كل نموذج على شهور الاختبار",
+      "forecast.none": "مفيش تاريخ كفاية للتوقع لسه.",
+      "forecast.model.naive": "آخر قيمة مكررة",
+      "forecast.model.seasonal_naive": "نفس الشهر من السنة اللي فاتت",
+      "forecast.model.linear_trend": "خط اتجاه مستقيم"
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();

@@ -138,3 +138,16 @@ Keep a Changelog; versions follow semantic versioning.
 - Stock is computed as a level (each item's latest row), not as a sum across rows.
 - An unavailable KPI stays empty instead of showing zero.
 - `docs/ANALYTICS.md` and eight endpoint tests (173 in total).
+
+## [Unreleased] - Data gaps closed, analytics and forecasting
+
+### Added
+
+- Filling missing values: constant, column mean or most common value, recorded in the cleaning run.
+- Column mapping onto business roles, stored per dataset and used by the KPI layer ahead of name
+  detection (migration `a98ff88f62f3`).
+- Importing every worksheet of a workbook in one action, each sheet as its own dataset.
+- Saved views per organisation (migration `57516ec86ce3`).
+- Forecasting with three models scored on a holdout window, a chosen model, a range and a plain
+  statement that a forecast is a projection with an error (`docs/FORECASTING.md`).
+- `docs/ANALYTICS.md`, `docs/FORECASTING.md` and 13 more tests (197 in total).

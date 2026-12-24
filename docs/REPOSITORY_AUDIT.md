@@ -14,9 +14,9 @@ unless the code that implements it was read.
 | `backend/app/db/` | Engine, session factory, declarative base, database health check |
 | `backend/app/modules/identity/` | Models, password hashing, sessions, permissions, roles, seed data, tenancy helpers |
 | `backend/app/modules/audit/` | Audit model and append-only writer |
-| `backend/app/web/` | The served user interface: `index.html`, `login.html`, `app.html`, `assets/` (CSS, i18n, JS, two screenshots) |
-| `backend/tests/` | 17 test modules plus `conftest.py` |
-| `migrations/` | One Alembic revision, `bfeabdab24a7` (identity, tenancy, audit) |
+| `backend/app/web/` | The served user interface: `index.html`, `login.html`, `app.html`, `executive.html`, `assets/` (CSS, i18n, JS, two screenshots) |
+| `backend/tests/` | 19 test modules plus `conftest.py` |
+| `migrations/` | Seven Alembic revisions: identity and audit (`bfeabdab24a7`), data management (`f152ba35d929`, `8195ca604040`, `22fc90b8a803`, `9cbde731ac7d`), saved views (`57516ec86ce3`), column mapping (`a98ff88f62f3`) |
 | `docs/` | 13 documents (charter, architecture, database, API, security, testing, deployment-adjacent guides) |
 | root | `README.md`, `STATUS.md`, `START_HERE.txt`, `start.bat`, `create-owner.bat`, `reset-password.bat`, `start-web.bat`, `alembic.ini`, `docker-compose.yml`, `.github/workflows/ci.yml` |
 | `website/` | A Next.js copy that is **not** the running application and is not used by the install path |
@@ -68,7 +68,7 @@ level and is covered by tests that attempt cross-tenant reads.
 
 ## D. API endpoint inventory
 
-Business endpoints (prefix `/api/v1`):
+Business endpoints (prefix `/api/v1`), data and analytics included:
 
 | Method | Path | Purpose | Auth |
 | --- | --- | --- | --- |
@@ -79,8 +79,21 @@ Business endpoints (prefix `/api/v1`):
 | POST | `/api/v1/auth/logout` | Revoke the current session | bearer |
 | GET | `/api/v1/auth/me` | Principal, role and permissions for the token | bearer |
 | GET | `/api/v1/audit` | Newest audit records for the caller's organisation | bearer + `audit.read` |
+| POST | `/api/v1/data/datasets` | Upload a CSV or XLSX (or every worksheet of a workbook) | bearer + `data.import` |
+| GET | `/api/v1/data/datasets` | Datasets in the caller's organisation | bearer + `data.import` |
+| GET | `/api/v1/data/datasets/{id}` | One dataset with its column profile and issues | bearer + `data.import` |
+| POST | `/api/v1/data/datasets/{id}/clean` | Drop duplicates, drop incomplete rows, fill missing values | bearer + `data.import` |
+| POST | `/api/v1/data/datasets/{id}/columns` | Rename, drop or retype a column | bearer + `data.import` |
+| POST | `/api/v1/data/datasets/{id}/mapping` | Map columns onto business roles | bearer + `data.import` |
+| POST | `/api/v1/data/sheets` | List worksheets before importing | bearer + `data.import` |
+| GET | `/api/v1/data/datasets/{id}/runs` | Import and cleaning history | bearer + `data.import` |
+| GET | `/api/v1/data/datasets/{id}/dashboard` | Aggregates computed from the stored rows | bearer + `data.import` |
+| GET | `/api/v1/data/datasets/{id}/analytics` | KPI catalogue, period filter, comparison | bearer + `data.import` |
+| GET | `/api/v1/data/datasets/{id}/rows` | The rows behind a KPI, paginated | bearer + `data.import` |
+| GET | `/api/v1/data/datasets/{id}/forecast` | Monthly forecast with model scores | bearer + `data.import` |
+| POST/GET/DELETE | `/api/v1/data/views` | Saved dataset and period combinations | bearer + `data.import` |
 
-Static and documentation routes: `GET /`, `GET /login`, `GET /app`, `GET /assets/*`,
+Static and documentation routes: `GET /`, `GET /login`, `GET /app`, `GET /executive`, `GET /assets/*`,
 `GET /docs` (Swagger UI with Authorize), `GET /redoc`, `GET /openapi.json`.
 There is one non-HTTP entry point: the owner bootstrap script (`create-owner.bat` ->
 `python -m app.cli create-owner`), plus the password reset command.
@@ -88,7 +101,7 @@ There is one non-HTTP entry point: the owner bootstrap script (`create-owner.bat
 ## E. Frontend assessment
 
 - Served by FastAPI; there is no separate front end process and no Node dependency at runtime.
-- Three pages: marketing home, login, application shell.
+- Four pages: marketing home, login, application shell, executive dashboard.
 - Bilingual with a genuine right-to-left layout for Arabic (logical CSS properties plus `dir`),
   English by default, choice stored in a cookie and in `localStorage`.
 - The session token is kept in `sessionStorage` and mirrored into a cookie so a page refresh keeps
@@ -161,11 +174,13 @@ of this build environment, so it was run in per-file groups; every group was gre
 | Append-only audit trail | Implemented and tested |
 | Owner bootstrap and password reset | Implemented and tested |
 | Served web UI, English and Arabic RTL | Implemented and inspected in a browser |
-| Data management (upload, profiling, cleaning, quality score) | **Not built** |
-| Analytics and KPIs | **Not built** (UI shows an honest empty state) |
-| Forecasting, optimisation, decision management | **Not built** |
+| Data management: upload, profiling, quality score, cleaning, column operations, mapping, multi-sheet import, history | Implemented and tested |
+| Analytics: KPI catalogue with definitions and formulas, period filter, comparison, drill-down, saved views, executive page | Implemented and tested |
+| Forecasting: naive, seasonal naive and linear trend, scored on a holdout window | Implemented and tested on synthetic series; **not validated on a real company history** |
+| Optimisation, decision management | **Not built** |
 | Reporting and exports | **Not built** |
 | Invitations acceptance flow | Schema exists, endpoint **not built** |
+| Rate limiting, `httpOnly` cookies with CSRF, dependency lock file | **Not built** (debt, listed in section H) |
 
 ## J. Prioritized roadmap
 

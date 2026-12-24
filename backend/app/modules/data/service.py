@@ -332,6 +332,7 @@ def clean_dataset(
     *,
     drop_duplicates: bool = False,
     drop_incomplete: bool = False,
+    fill: dict[str, Any] | None = None,
 ) -> Dataset:
     """Apply a cleaning rule to a stored dataset and re-profile the result.
 
@@ -345,7 +346,7 @@ def clean_dataset(
 
     enforce_permission(session, principal, "data.import", entity_type="dataset")
     dataset = get_dataset(session, principal, dataset_id)
-    if not drop_duplicates and not drop_incomplete:
+    if not drop_duplicates and not drop_incomplete and not fill:
         raise DataError("no_rule", "Choose at least one cleaning rule.")
 
     columns = columns_for(session, dataset)
@@ -358,6 +359,13 @@ def clean_dataset(
         )
     )
     original_rows = [list(row.values) for row in stored]
+
+    filled = 0
+    fill_column_name: str | None = None
+    fill_strategy: str | None = None
+    if fill:
+        kept_rows, filled, fill_column_name, fill_strategy = _apply_fill(original_rows, columns, fill)
+        original_rows = kept_rows
 
     kept: list[list[str]] = []
     seen: set[tuple[str, ...]] = set()
@@ -440,6 +448,9 @@ def clean_dataset(
         payload={
             "drop_duplicates": drop_duplicates,
             "drop_incomplete": drop_incomplete,
+            "fill_column": fill_column_name,
+            "fill_strategy": fill_strategy,
+            "cells_filled": filled,
             "rows_before": len(original_rows),
             "rows_after": fresh.row_count,
             "duplicates_removed": removed_duplicates,
@@ -601,7 +612,8 @@ def analytics(
     ]
     shaped = [Column(name=c.name, position=c.position, detected_type=c.detected_type) for c in columns]
 
-    current = compute_kpis(shaped, rows, start=start, end=end)
+    override = dataset.column_roles or None
+    current = compute_kpis(shaped, rows, start=start, end=end, override=override)
     payload: dict[str, Any] = {
         "dataset_id": str(dataset.id),
         "dataset_name": dataset.name,
@@ -611,13 +623,15 @@ def analytics(
             "end": end.isoformat() if end else None,
         },
         "kpis": current,
-        "series": series(shaped, rows, start=start, end=end),
+        "series": series(shaped, rows, start=start, end=end, override=override),
         "comparison": None,
     }
 
     if compare == "previous" and (start or end):
         previous_start, previous_end = previous_period(start, end)
-        before = compute_kpis(shaped, rows, start=previous_start, end=previous_end)
+        before = compute_kpis(
+            shaped, rows, start=previous_start, end=previous_end, override=override
+        )
         before_by_code = {item["code"]: item for item in before}
         for item in payload["kpis"]:
             earlier = before_by_code.get(item["code"])
@@ -767,3 +781,180 @@ def delete_view(session: Session, principal: Principal, view_id: uuid.UUID) -> N
     )
     session.delete(view)
     session.flush()
+
+
+def _apply_fill(
+    rows: list[list[Any]],
+    columns: list[DatasetColumn],
+    fill: dict[str, Any],
+) -> tuple[list[list[Any]], int, str, str]:
+    """Fill the empty cells of one column and report how many were filled.
+
+    Three strategies, and none of them guesses silently:
+
+    * ``constant`` - every empty cell gets the value the user typed;
+    * ``mean`` - the average of the column's own non-empty numeric values;
+    * ``mode`` - the most frequent non-empty value.
+
+    ``mean`` is refused on a column whose detected type is not numeric, because
+    an average of text is not a number anyone should act on.
+    """
+
+    from app.modules.analytics.kpis import _number
+
+    name = str(fill.get("column") or "").strip()
+    strategy = str(fill.get("strategy") or "constant").strip()
+    column = next((item for item in columns if item.name == name), None)
+    if column is None:
+        raise DataError("column_not_found", f"There is no column called '{name}'.")
+    if strategy not in {"constant", "mean", "mode"}:
+        raise DataError(
+            "invalid_strategy", "The fill strategy must be constant, mean or mode."
+        )
+
+    present = [
+        str(row[column.position]).strip()
+        for row in rows
+        if column.position < len(row) and str(row[column.position]).strip()
+    ]
+    if strategy == "constant":
+        value = fill.get("value")
+        if value is None or str(value).strip() == "":
+            raise DataError("value_required", "A value is required to fill with a constant.")
+        replacement = str(value).strip()
+    elif strategy == "mean":
+        if column.detected_type not in {"integer", "number"}:
+            raise DataError(
+                "mean_needs_numbers",
+                f"The column '{name}' is not numeric, so it cannot be filled with a mean.",
+            )
+        numbers = [number for number in (_number(item) for item in present) if number is not None]
+        if not numbers:
+            raise DataError("no_numbers", f"The column '{name}' has no numbers to average.")
+        replacement = str(round(sum(numbers) / len(numbers), 2))
+    else:
+        if not present:
+            raise DataError("no_values", f"The column '{name}' has no values to copy.")
+        counts: dict[str, int] = {}
+        for item in present:
+            counts[item] = counts.get(item, 0) + 1
+        replacement = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))[0][0]
+
+    filled = 0
+    updated: list[list[Any]] = []
+    for row in rows:
+        values = list(row)
+        if column.position < len(values) and not str(values[column.position]).strip():
+            values[column.position] = replacement
+            filled += 1
+        updated.append(values)
+    return updated, filled, name, strategy
+
+
+def set_mapping(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    mapping: dict[str, str],
+) -> Dataset:
+    """Store which column plays which business role for this dataset."""
+
+    from app.modules.analytics.kpis import MAPPABLE_ROLES
+
+    enforce_permission(session, principal, "data.import", entity_type="dataset")
+    dataset = get_dataset(session, principal, dataset_id)
+    names = {column.name for column in columns_for(session, dataset)}
+    clean: dict[str, str] = {}
+    for role, column_name in (mapping or {}).items():
+        if role not in MAPPABLE_ROLES:
+            raise DataError(
+                "invalid_role",
+                "Unknown role '" + str(role) + "'. Valid roles: " + ", ".join(MAPPABLE_ROLES) + ".",
+            )
+        if column_name is None or str(column_name).strip() == "":
+            continue
+        if str(column_name) not in names:
+            raise DataError(
+                "column_not_found",
+                "This dataset has no column called '" + str(column_name) + "'.",
+            )
+        clean[role] = str(column_name)
+
+    dataset.column_roles = clean or None
+    record_audit(
+        session,
+        action="data.mapping.set",
+        entity_type="dataset",
+        entity_id=dataset.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"mapping": clean},
+    )
+    session.flush()
+    return dataset
+
+
+def store_upload_all_sheets(
+    session: Session,
+    principal: Principal,
+    *,
+    filename: str,
+    content: bytes,
+    name: str | None = None,
+) -> list[Dataset]:
+    """Import every worksheet of a workbook as its own dataset.
+
+    A workbook whose sheets are unrelated (a summary and a line list, say) should
+    not be forced into one table, so each sheet becomes a dataset with its own
+    profile and its own import run. Nothing is merged silently.
+    """
+
+    from app.modules.data.profiling import list_sheets
+
+    enforce_permission(session, principal, "data.import", entity_type="dataset")
+    if not filename.lower().endswith(".xlsx"):
+        raise DataError(
+            "not_a_workbook", "Importing every worksheet only applies to an .xlsx file."
+        )
+    try:
+        sheets = list_sheets(content)
+    except ProfileError as error:
+        raise DataError(error.code, error.message, 422) from error
+    if not sheets:
+        raise DataError("no_sheets", "This workbook has no worksheets.")
+
+    created: list[Dataset] = []
+    for sheet in sheets:
+        label = f"{(name or filename.rsplit('.', 1)[0])} - {sheet}"
+        created.append(
+            store_upload(
+                session,
+                principal,
+                filename=filename,
+                content=content,
+                name=label,
+                sheet_name=sheet,
+            )
+        )
+    return created
+
+
+def forecast(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    periods: int = 3,
+    holdout: int = 3,
+) -> dict[str, Any]:
+    """Monthly forecast for a dataset, with the error of every model measured."""
+
+    from app.modules.analytics.forecast import build_forecast
+
+    payload = analytics(session, principal, dataset_id)
+    result = build_forecast(payload["series"], periods=periods, holdout=holdout)
+    result["dataset_id"] = payload["dataset_id"]
+    result["dataset_name"] = payload["dataset_name"]
+    result["source_file"] = payload["source_file"]
+    result["measure"] = payload.get("measure_column") or "value"
+    return result

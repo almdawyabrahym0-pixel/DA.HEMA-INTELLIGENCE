@@ -322,3 +322,12 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .view-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(20, 34, 58, 0.9); font-size: 13.5px; }
 .link-button { background: none; border: none; color: var(--cyan); font: inherit; cursor: pointer; padding: 0 2px; }
 .link-button.danger { color: #ff9a9a; }
+
+/* ---------------- fill, mapping, forecast ---------------- */
+.check.inline { display: inline-flex; align-items: center; gap: 8px; margin-block-start: 14px; font-size: 15px; color: var(--muted); }
+.check.inline.hidden { display: none; }
+.map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-block: 10px 16px; }
+.map-cell { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.map-role { color: var(--muted); font-size: 14.5px; }
+#fill-row select, #fill-row input { padding: 8px 10px; border-radius: 10px; background: rgba(16, 28, 50, 0.9); color: var(--text); border: 1px solid var(--line); font-size: 14.5px; }
+#forecast table.grid { margin-block-start: 10px; }

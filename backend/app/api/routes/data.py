@@ -143,19 +143,25 @@ def _detail(session: Session, dataset, run) -> DatasetDetail:
     )
 
 
+class DatasetBundle(BaseModel):
+    count: int
+    datasets: list["DatasetDetail"]
+
+
 @router.post(
     "/datasets",
     status_code=status.HTTP_201_CREATED,
     summary="Upload a CSV or XLSX file, profile it and keep the import record",
-    response_model=DatasetDetail,
+    response_model=DatasetDetail | DatasetBundle,
 )
 def upload_dataset(
     file: UploadFile = File(..., description="A .csv or .xlsx file. Formulas are never executed."),
     name: str | None = Form(default=None, description="Optional display name for the dataset"),
     sheet: str | None = Form(default=None, description="Worksheet name for an XLSX file"),
+    all_sheets: bool = Form(default=False, description="Import every worksheet as its own dataset"),
     principal: Principal = Depends(require_permission("data.import")),
     session: Session = Depends(get_db),
-) -> DatasetDetail:
+) -> DatasetDetail | DatasetBundle:
     filename = (file.filename or "upload.csv").strip()
     content = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
@@ -164,6 +170,17 @@ def upload_dataset(
             detail=f"The file is larger than the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
         )
     try:
+        if all_sheets:
+            datasets = service.store_upload_all_sheets(
+                session, principal, filename=filename, content=content, name=name
+            )
+            session.commit()
+            return DatasetBundle(
+                count=len(datasets),
+                datasets=[
+                    _detail(session, item, service.latest_run(session, item)) for item in datasets
+                ],
+            )
         dataset = service.store_upload(
             session,
             principal,
@@ -180,9 +197,16 @@ def upload_dataset(
     return _detail(session, dataset, run)
 
 
+class FillRequest(BaseModel):
+    column: str
+    strategy: str = "constant"
+    value: str | None = None
+
+
 class CleanRequest(BaseModel):
     drop_duplicates: bool = False
     drop_incomplete: bool = False
+    fill: FillRequest | None = None
 
 
 @router.post(
@@ -203,6 +227,7 @@ def clean_dataset(
             dataset_id,
             drop_duplicates=payload.drop_duplicates,
             drop_incomplete=payload.drop_incomplete,
+            fill=payload.fill.model_dump() if payload.fill else None,
         )
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
@@ -303,6 +328,10 @@ class SheetListResponse(BaseModel):
     sheets: list[str]
 
 
+class MappingRequest(BaseModel):
+    mapping: dict[str, str] = {}
+
+
 class ViewRequest(BaseModel):
     name: str
     dataset_id: uuid.UUID
@@ -340,6 +369,38 @@ class RowsResponse(BaseModel):
     rows: list[RowBody]
 
 
+class HistoryPoint(BaseModel):
+    period: str
+    value: float
+
+
+class ModelScore(BaseModel):
+    name: str
+    mae: float
+    mape: float | None
+
+
+class ForecastPoint(BaseModel):
+    period: str
+    value: float
+    low: float
+    high: float
+
+
+class ForecastResponse(BaseModel):
+    dataset_id: str
+    dataset_name: str
+    source_file: str
+    measure: str
+    history: list[HistoryPoint]
+    models: list[ModelScore]
+    chosen: str | None
+    forecast: list[ForecastPoint]
+    periods: int
+    holdout: int
+    note: str | None = None
+
+
 class KpiBody(BaseModel):
     code: str
     name: str
@@ -372,6 +433,27 @@ class AnalyticsResponse(BaseModel):
     kpis: list[KpiBody]
     series: list[SeriesPoint]
     comparison: PeriodBody | None = None
+
+
+@router.post(
+    "/datasets/{dataset_id}/mapping",
+    summary="Map the dataset's columns onto business roles",
+    response_model=DatasetDetail,
+)
+def set_mapping(
+    dataset_id: uuid.UUID,
+    payload: MappingRequest,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DatasetDetail:
+    try:
+        dataset = service.set_mapping(session, principal, dataset_id, payload.mapping)
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    return _detail(session, dataset, service.latest_run(session, dataset))
 
 
 @router.post(
@@ -440,6 +522,27 @@ def _view_body(view) -> ViewBody:
         compare=view.compare,
         created_at=view.created_at.isoformat() if view.created_at else None,
     )
+
+
+@router.get(
+    "/datasets/{dataset_id}/forecast",
+    summary="Monthly forecast with every model scored on a holdout window",
+    response_model=ForecastResponse,
+)
+def dataset_forecast(
+    dataset_id: uuid.UUID,
+    periods: int = Query(default=3, ge=1, le=24),
+    holdout: int = Query(default=3, ge=1, le=12),
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> ForecastResponse:
+    try:
+        payload = service.forecast(
+            session, principal, dataset_id, periods=periods, holdout=holdout
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return ForecastResponse(**payload)
 
 
 @router.get(

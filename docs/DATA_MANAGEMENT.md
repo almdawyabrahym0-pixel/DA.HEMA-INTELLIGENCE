@@ -91,7 +91,7 @@ an empty database, and downgrading to base leaves only `alembic_version`.
 - Column operations, worksheet choice, history and coded issues add 20 more, so the module carries 47
   tests of its own.
 
-Full suite at this commit: 165 tests, 0 failures.
+Full suite at this commit: 197 tests, 0 failures.
 
 ## Localisation
 
@@ -118,6 +118,32 @@ run records rows before, rows after and what was removed.
 | `drop` | Removes the column and its values from every stored row, renumbers the remaining columns, and refuses to remove the last column |
 | `type` | Sets a type by hand. The column is marked `type_source: manual` so the report shows which types were detected and which were chosen |
 
+## Filling missing values
+
+`POST /api/v1/data/datasets/{id}/clean` also accepts a `fill` object:
+
+```json
+{"fill": {"column": "units", "strategy": "constant", "value": "0"}}
+```
+
+Three strategies: `constant` (the value you type), `mean` (the average of the column's own non-empty
+numbers, refused on a text column) and `mode` (the most common non-empty value). The number of cells
+filled is recorded in the cleaning run and in the audit payload. Nothing is guessed: a column with no
+numbers cannot be filled with a mean, and the refusal says why.
+
+## Column mapping
+
+`POST /api/v1/data/datasets/{id}/mapping` stores which column plays which role for this dataset:
+`date`, `revenue`, `units`, `stock`, `reorder`, `cost`, `sku`, `region`. An explicit mapping wins over
+name detection, so a column called `gmv_egp` can be declared the revenue column and the KPI layer uses
+it. Unknown roles and unknown columns are refused, and the mapping is audited as `data.mapping.set`.
+
+## Importing every worksheet
+
+The upload accepts `all_sheets=true` for an `.xlsx` file. Each worksheet becomes its own dataset with
+its own profile, import run and quality report, named after the sheet. Nothing is merged silently.
+The endpoint then returns a bundle with the count and the datasets instead of a single dataset.
+
 ## Worksheets and history
 
 - `POST /api/v1/data/sheets` lists the worksheets of an XLSX file before importing anything.
@@ -129,9 +155,6 @@ run records rows before, rows after and what was removed.
 
 ## Not built yet
 
-- Filling a missing value with a chosen value or a computed one (only removal exists today).
-- Manual column mapping onto a target schema.
-- Importing several worksheets of one workbook in a single action.
 - Scheduled or repeated imports, and imports from a database connection.
 - Deleting a dataset from the interface (the API does not expose a delete yet, on purpose: an import
   is evidence and should not disappear without a decision).

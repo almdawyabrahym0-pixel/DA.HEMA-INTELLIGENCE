@@ -40,8 +40,18 @@ class Column:
     detected_type: str
 
 
-def detect_roles(columns: Sequence[Column]) -> dict[str, list[Column]]:
-    """Map the dataset's columns onto business roles by name, then by type."""
+MAPPABLE_ROLES = ("date", "revenue", "units", "stock", "reorder", "cost", "sku", "region")
+
+
+def detect_roles(
+    columns: Sequence[Column], override: dict[str, str] | None = None
+) -> dict[str, list[Column]]:
+    """Map the dataset's columns onto business roles.
+
+    An explicit mapping wins over name detection: if a person said column
+    "amount_egp" is the revenue column, that is the column used, whatever its
+    name looks like.
+    """
 
     roles: dict[str, list[Column]] = {}
     for column in columns:
@@ -55,6 +65,13 @@ def detect_roles(columns: Sequence[Column]) -> dict[str, list[Column]]:
                 roles.setdefault("date", []).append(column)
             elif column.detected_type in {"integer", "number"}:
                 roles.setdefault("measure", []).append(column)
+
+    if override:
+        by_name = {column.name: column for column in columns}
+        for role, name in override.items():
+            if role not in MAPPABLE_ROLES or name not in by_name:
+                continue
+            roles[role] = [by_name[name]]
     return roles
 
 
@@ -87,10 +104,11 @@ def compute_kpis(
     *,
     start: date | None = None,
     end: date | None = None,
+    override: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Compute the KPI list for the rows inside the requested period."""
 
-    roles = detect_roles(columns)
+    roles = detect_roles(columns, override)
     date_column = roles.get("date", [None])[0]
 
     filtered: list[Sequence[Any]] = []
@@ -299,10 +317,11 @@ def series(
     *,
     start: date | None = None,
     end: date | None = None,
+    override: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Monthly series for the first measure column, inside the period."""
 
-    roles = detect_roles(columns)
+    roles = detect_roles(columns, override)
     date_column = roles.get("date", [None])[0]
     measure = (roles.get("revenue") or roles.get("units") or [None])[0]
     if date_column is None or measure is None:

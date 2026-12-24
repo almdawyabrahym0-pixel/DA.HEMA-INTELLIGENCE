@@ -81,6 +81,12 @@
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (payload) { if (payload) render(payload); });
 
+    fetch("/api/v1/data/datasets/" + datasetId + "/forecast?periods=3&holdout=3", {
+      headers: headers({}), cache: "no-store"
+    })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) { if (payload) renderForecast(payload); });
+
     fetch("/api/v1/data/datasets/" + datasetId + "/dashboard", {
       headers: headers({}), cache: "no-store"
     })
@@ -267,6 +273,58 @@
         });
       })
       .catch(function (error) { alertBox(error.message, "bad"); });
+  }
+
+
+  function renderForecast(payload) {
+    var wrap = document.getElementById("forecast");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+
+    if (!payload.forecast || !payload.forecast.length) {
+      wrap.appendChild(node("p", "muted", payload.note || t("forecast.none")));
+      return;
+    }
+
+    var table = node("table", "grid");
+    var thead = node("thead");
+    var head = node("tr");
+    [t("forecast.period"), t("forecast.value"), t("forecast.range")].forEach(function (label) {
+      head.appendChild(node("th", null, label));
+    });
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var tbody = node("tbody");
+    payload.forecast.forEach(function (point) {
+      var row = node("tr");
+      row.appendChild(node("td", "mono", point.period));
+      row.appendChild(node("td", "mono", number(point.value)));
+      row.appendChild(node("td", "mono", number(point.low) + " – " + number(point.high)));
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+
+    var models = node("table", "grid");
+    var mhead = node("thead");
+    var mrow = node("tr");
+    [t("forecast.model"), t("forecast.mae"), t("forecast.mape")].forEach(function (label) {
+      mrow.appendChild(node("th", null, label));
+    });
+    mhead.appendChild(mrow);
+    models.appendChild(mhead);
+    var mbody = node("tbody");
+    (payload.models || []).forEach(function (model) {
+      var row = node("tr");
+      row.appendChild(node("td", null, t("forecast.model." + model.name) + (model.name === payload.chosen ? " ✓" : "")));
+      row.appendChild(node("td", "mono", number(model.mae)));
+      row.appendChild(node("td", "mono", model.mape === null ? "-" : number(model.mape) + "%"));
+      mbody.appendChild(row);
+    });
+    models.appendChild(mbody);
+    wrap.appendChild(node("h3", null, t("forecast.models")));
+    wrap.appendChild(models);
+    wrap.appendChild(node("p", "muted", payload.note || ""));
   }
 
   function init() {

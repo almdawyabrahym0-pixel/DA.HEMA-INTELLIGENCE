@@ -713,3 +713,225 @@ def test_saved_views_are_scoped_to_the_organisation(api_client, owner_headers, s
     headers = _login(api_client, "eighth@data.test", "correct horse battery")
     assert api_client.get("/api/v1/data/views", headers=headers).json()["count"] == 0
     assert api_client.delete(f"/api/v1/data/views/{view['id']}", headers=headers).status_code == 404
+
+
+def test_fill_missing_values_with_a_constant(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    assert created["missing_cells"] == 1
+    response = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"fill": {"column": "units", "strategy": "constant", "value": "0"}},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["missing_cells"] == 0
+    assert body["rows"] == 4
+
+
+def test_fill_with_the_column_mean(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    response = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"fill": {"column": "units", "strategy": "mean"}},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["missing_cells"] == 0
+    rows = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/rows", headers=owner_headers
+    ).json()["rows"]
+    units = [row["values"][3] for row in rows]
+    # 10, 12, 12 and one empty cell -> mean of the three present values is 11.33
+    assert "11.33" in units
+
+
+def test_mean_is_refused_on_a_text_column(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    response = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"fill": {"column": "region", "strategy": "mean"}},
+    )
+    assert response.status_code == 422
+    assert "not numeric" in response.text
+
+
+def test_fill_with_the_mode_and_an_unknown_column(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    mode = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"fill": {"column": "region", "strategy": "mode"}},
+    )
+    assert mode.status_code == 200, mode.text
+    unknown = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"fill": {"column": "nope", "strategy": "constant", "value": "x"}},
+    )
+    assert unknown.status_code == 422
+    assert "no column called" in unknown.text.lower()
+
+
+def test_fill_is_recorded_in_the_import_history(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"fill": {"column": "units", "strategy": "constant", "value": "0"}},
+    )
+    runs = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/runs", headers=owner_headers
+    ).json()["runs"]
+    assert len(runs) == 2
+
+
+MAPPED_CSV = (
+    "day,item,gmv_egp,qty,stock_left\n"
+    "2026-04-01,ITEM-1,1000,10,50\n"
+    "2026-04-02,ITEM-2,500,5,20\n"
+)
+
+
+def test_mapping_makes_an_unfamiliar_column_the_revenue_column(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, MAPPED_CSV.encode()).json()
+    before = _analytics(api_client, owner_headers, created["id"]).json()
+    revenue_before = [kpi for kpi in before["kpis"] if kpi["code"] == "revenue"][0]
+    assert revenue_before["available"] is False, "nothing should be detected as revenue yet"
+
+    response = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/mapping",
+        headers=owner_headers,
+        json={"mapping": {"date": "day", "revenue": "gmv_egp", "units": "qty", "sku": "item"}},
+    )
+    assert response.status_code == 200, response.text
+
+    after = _analytics(api_client, owner_headers, created["id"]).json()
+    kpis = {kpi["code"]: kpi for kpi in after["kpis"]}
+    assert kpis["revenue"]["available"] is True
+    assert kpis["revenue"]["value"] == 1500
+    assert kpis["revenue"]["columns_used"] == ["gmv_egp"]
+    assert kpis["units"]["value"] == 15
+    assert [point["period"] for point in after["series"]] == ["2026-04"]
+
+
+def test_mapping_refuses_unknown_roles_and_columns(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, MAPPED_CSV.encode()).json()
+    bad_role = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/mapping",
+        headers=owner_headers,
+        json={"mapping": {"profit": "gmv_egp"}},
+    )
+    assert bad_role.status_code == 422
+    assert "Unknown role" in bad_role.text
+    bad_column = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/mapping",
+        headers=owner_headers,
+        json={"mapping": {"revenue": "nope"}},
+    )
+    assert bad_column.status_code == 422
+    assert "no column called" in bad_column.text.lower()
+
+
+def test_mapping_is_audited_and_scoped(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, MAPPED_CSV.encode()).json()
+    api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/mapping",
+        headers=owner_headers,
+        json={"mapping": {"revenue": "gmv_egp"}},
+    )
+    actions = session.scalars(
+        select(AuditLog.action).where(AuditLog.action == "data.mapping.set")
+    ).all()
+    assert actions
+
+    other_user = create_user(
+        session, email="ninth@data.test", full_name="Ninth", password="correct horse battery"
+    )
+    create_organization(session, name="Ninth Co", slug="ninth-co", owner=other_user)
+    session.commit()
+    headers = _login(api_client, "ninth@data.test", "correct horse battery")
+    assert api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/mapping",
+        headers=headers,
+        json={"mapping": {"revenue": "gmv_egp"}},
+    ).status_code == 404
+
+
+def test_all_sheets_imports_each_worksheet_as_a_dataset(api_client, owner_headers):
+    files = {"file": ("book.xlsx", _two_sheet_workbook(), "application/octet-stream")}
+    response = api_client.post(
+        "/api/v1/data/datasets", headers=owner_headers, files=files, data={"all_sheets": "true"}
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["count"] == 2
+    names = [item["name"] for item in body["datasets"]]
+    assert any("Summary" in name for name in names)
+    assert any("Lines" in name for name in names)
+    sheets = sorted(item["sheet_name"] for item in body["datasets"])
+    assert sheets == ["Lines", "Summary"]
+    listing = api_client.get("/api/v1/data/datasets", headers=owner_headers).json()
+    assert listing["count"] == 2
+
+
+def test_all_sheets_is_refused_for_a_csv(api_client, owner_headers):
+    files = {"file": ("sales.csv", SALES_CSV.encode(), "text/csv")}
+    response = api_client.post(
+        "/api/v1/data/datasets", headers=owner_headers, files=files, data={"all_sheets": "true"}
+    )
+    assert response.status_code == 422
+    assert "xlsx" in response.text.lower()
+
+
+def _trend_csv(months: int = 9) -> bytes:
+    lines = ["date,sku,units,revenue"]
+    for index in range(months):
+        year = 2026
+        month = index + 1
+        lines.append(f"{year}-{month:02d}-15,SKU-1,{10 + index},{1000 + 100 * index}")
+    return ("\n".join(lines) + "\n").encode()
+
+
+def test_forecast_scores_models_and_picks_the_best(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, _trend_csv(9)).json()
+    response = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/forecast?periods=3&holdout=3",
+        headers=owner_headers,
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["chosen"] == "linear_trend"
+    assert len(body["forecast"]) == 3
+    assert body["forecast"][0]["period"] == "2026-10"
+    assert body["forecast"][0]["value"] == 1900.0
+    names = [model["name"] for model in body["models"]]
+    assert "naive" in names and "linear_trend" in names
+    trend = [model for model in body["models"] if model["name"] == "linear_trend"][0]
+    assert trend["mae"] == 0.0, "a perfectly straight line should be forecast without error"
+    assert body["note"] and "not a fact" in body["note"]
+
+
+def test_forecast_refuses_to_invent_history(api_client, owner_headers):
+    short = b"date,sku,revenue\n2026-01-15,A,100\n2026-02-15,A,120\n"
+    created = _upload(api_client, owner_headers, short).json()
+    body = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/forecast", headers=owner_headers
+    ).json()
+    assert body["forecast"] == []
+    assert body["chosen"] is None
+    assert "at least 6 months" in body["note"].lower()
+
+
+def test_forecast_is_scoped_to_the_organisation(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, _trend_csv(9)).json()
+    other_user = create_user(
+        session, email="tenth@data.test", full_name="Tenth", password="correct horse battery"
+    )
+    create_organization(session, name="Tenth Co", slug="tenth-co", owner=other_user)
+    session.commit()
+    headers = _login(api_client, "tenth@data.test", "correct horse battery")
+    assert api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/forecast", headers=headers
+    ).status_code == 404
