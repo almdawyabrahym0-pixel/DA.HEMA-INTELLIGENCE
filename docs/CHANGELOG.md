@@ -110,3 +110,19 @@ Keep a Changelog; versions follow semantic versioning.
 - Fresh install on an empty database: `alembic upgrade head` (12 tables), reference data seeded
   (16 permissions, 7 roles, 68 role grants), owner created, sign-in succeeded, `/api/v1/audit`
   returned 200 with a token and 401 without one.
+
+## [Unreleased] - Module 02, data management (first slice)
+
+### Added
+
+- `POST /api/v1/data/datasets` (multipart), `GET /api/v1/data/datasets`,
+  `GET /api/v1/data/datasets/{id}` and `GET /api/v1/data/datasets/{id}/dashboard`, all requiring
+  `data.import` and scoped to the caller's organisation.
+- CSV and XLSX reading that never executes a formula: XLSX is read with `data_only=True` cached
+  values, CSV through the standard library, with hard limits of 25 MB, 200,000 rows and 200 columns.
+- Column type detection, missing values, duplicate rows, a quality score and a plain-language issue
+  list.
+- `datasets`, `dataset_columns`, `import_runs`, `import_issues` and `dataset_rows` tables in two
+  migrations (`f152ba35d929`, `8195ca604040`), both verified up and down on an empty database.
+- Drag-and-drop upload, quality report and dashboard panels in the served app, in English and Arabic.
+- `docs/DATA_MANAGEMENT.md` and 27 new tests (145 in total).

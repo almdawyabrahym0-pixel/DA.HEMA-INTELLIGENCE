@@ -99,6 +99,10 @@ Landed so far:
   duplicate rows, a quality score and a plain-language issue list. 15 tests.
 - Suite at this point: 133 tests, 0 failures.
 
-Still to build: the upload and preview endpoints with permission enforcement and audit writes, the
-drag-and-drop upload screen, the quality report screen, the executive dashboard on real uploaded
-sales and inventory data, and this module's own documentation.
+Delivered since: the upload, list, detail and dashboard endpoints with `data.import` enforced and
+tenant scoping in the service; the drag-and-drop upload panel; the quality report; the dashboard with
+KPI cards and SVG charts computed from the imported rows; `docs/DATA_MANAGEMENT.md`; 27 tests for this
+module. Full suite: 145 tests, 0 failures.
+
+Still to build in this module: cleaning actions, column mapping and type override, multi-sheet
+selection, an import history screen, and scheduled imports.
