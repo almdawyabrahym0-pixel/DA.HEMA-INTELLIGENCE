@@ -71,6 +71,9 @@ class Dataset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     runs: Mapped[list["ImportRun"]] = relationship(
         back_populates="dataset", cascade="all, delete-orphan"
     )
+    rows: Mapped[list["DatasetRow"]] = relationship(
+        back_populates="dataset", cascade="all, delete-orphan"
+    )
 
 
 class DatasetColumn(UUIDPrimaryKeyMixin, Base):
@@ -137,3 +140,24 @@ class ImportIssue(UUIDPrimaryKeyMixin, Base):
     message: Mapped[str] = mapped_column(Text, nullable=False)
 
     run: Mapped[ImportRun] = relationship(back_populates="issues")
+
+
+class DatasetRow(UUIDPrimaryKeyMixin, Base):
+    """One accepted data row, stored as a list of values in column order.
+
+    Rows are stored so the dashboard can compute real aggregates from the
+    imported file instead of from a profile summary. Values are kept as text
+    exactly as they were read; typing happens at analysis time, which keeps the
+    raw import auditable.
+    """
+
+    __tablename__ = "dataset_rows"
+    __table_args__ = (Index("ix_dataset_rows_dataset_row", "dataset_id", "row_number"),)
+
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False
+    )
+    row_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    values: Mapped[list[Any]] = mapped_column(JSON, nullable=False)
+
+    dataset: Mapped[Dataset] = relationship(back_populates="rows")

@@ -1,0 +1,321 @@
+"""Data management: store an upload, keep its profile, and answer questions
+about it inside one organisation.
+
+Every function takes a ``Principal`` and scopes its queries by
+``principal.organization_id``. Nothing here trusts an id from the caller
+without checking that the row belongs to the caller's organisation.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.modules.audit.service import record_audit
+from app.modules.data.models import (
+    Dataset,
+    DatasetColumn,
+    DatasetRow,
+    ImportIssue,
+    ImportRun,
+)
+from app.modules.data.profiling import Profile, ProfileError, profile_file
+from app.modules.identity.access import Principal, enforce_permission
+
+MAX_STORED_ROWS = 50_000
+MAX_STORED_ISSUES = 500
+DASHBOARD_TOP_VALUES = 6
+
+
+class DataError(ValueError):
+    """A file or a request that cannot be accepted, with a code for the API."""
+
+    def __init__(self, code: str, message: str, status_code: int = 422) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.status_code = status_code
+
+
+class DatasetNotFoundError(LookupError):
+    """The dataset does not exist in the caller's organisation."""
+
+
+def store_upload(
+    session: Session,
+    principal: Principal,
+    *,
+    filename: str,
+    content: bytes,
+    name: str | None = None,
+) -> Dataset:
+    """Profile an uploaded file and store it with its import record.
+
+    The file is read as data only (see ``profiling``): nothing in it is executed.
+    A file that cannot be read is refused and the refusal is audited.
+    """
+
+    enforce_permission(session, principal, "data.import", entity_type="dataset")
+
+    try:
+        table, profile = profile_file(filename, content)
+    except ProfileError as error:
+        record_audit(
+            session,
+            action="data.import.rejected",
+            entity_type="dataset",
+            entity_id=None,
+            organization_id=principal.organization_id,
+            actor_user_id=principal.user_id,
+            payload={"filename": filename, "code": error.code, "reason": error.message},
+        )
+        raise DataError(error.code, error.message, 422) from error
+
+    stored_rows = table.rows[:MAX_STORED_ROWS]
+    dataset = Dataset(
+        organization_id=principal.organization_id,
+        created_by_user_id=principal.user_id,
+        name=(name or filename).strip()[:200],
+        source_filename=filename[:255],
+        mime_type="text/csv" if filename.lower().endswith((".csv", ".txt")) else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        byte_size=len(content),
+        sheet_name=table.sheet_name,
+        row_count=profile.row_count,
+        column_count=profile.column_count,
+        status="imported",
+        content_hash=hashlib.sha256(content).hexdigest(),
+    )
+    session.add(dataset)
+    session.flush()
+
+    for column in profile.columns:
+        session.add(
+            DatasetColumn(
+                dataset_id=dataset.id,
+                position=column.position,
+                name=column.name,
+                detected_type=column.detected_type,
+                null_count=column.null_count,
+                distinct_count=column.distinct_count,
+                sample_values=column.sample_values,
+            )
+        )
+
+    for index, row in enumerate(stored_rows, start=2):
+        session.add(DatasetRow(dataset_id=dataset.id, row_number=index, values=list(row)))
+
+    run = ImportRun(
+        organization_id=principal.organization_id,
+        dataset_id=dataset.id,
+        created_by_user_id=principal.user_id,
+        status="imported",
+        rows_total=profile.row_count,
+        rows_accepted=profile.row_count,
+        rows_rejected=0,
+        quality_score=profile.quality_score,
+        report=_report_payload(profile, stored=len(stored_rows)),
+    )
+    session.add(run)
+    session.flush()
+
+    for issue in profile.issues[:MAX_STORED_ISSUES]:
+        session.add(
+            ImportIssue(
+                import_run_id=run.id,
+                row_number=issue.get("row_number"),
+                column_name=issue.get("column_name"),
+                issue_type=str(issue.get("issue_type")),
+                message=str(issue.get("message")),
+            )
+        )
+
+    record_audit(
+        session,
+        action="data.import",
+        entity_type="dataset",
+        entity_id=dataset.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={
+            "filename": filename,
+            "rows": profile.row_count,
+            "columns": profile.column_count,
+            "quality_score": profile.quality_score,
+            "stored_rows": len(stored_rows),
+        },
+    )
+    session.flush()
+    return dataset
+
+
+def _report_payload(profile: Profile, *, stored: int) -> dict[str, Any]:
+    report = profile.as_dict()
+    report["stored_rows"] = stored
+    report["truncated"] = stored < profile.row_count
+    if stored < profile.row_count:
+        report["note"] = (
+            f"Only the first {stored:,} rows are stored for analysis; the profile covers all "
+            f"{profile.row_count:,} rows."
+        )
+    return report
+
+
+def list_datasets(session: Session, principal: Principal, *, limit: int = 50) -> list[Dataset]:
+    statement = (
+        select(Dataset)
+        .where(Dataset.organization_id == principal.organization_id)
+        .order_by(Dataset.created_at.desc())
+        .limit(limit)
+    )
+    return list(session.scalars(statement))
+
+
+def get_dataset(session: Session, principal: Principal, dataset_id: uuid.UUID) -> Dataset:
+    dataset = session.get(Dataset, dataset_id)
+    if dataset is None or dataset.organization_id != principal.organization_id:
+        raise DatasetNotFoundError("dataset not found")
+    return dataset
+
+
+def latest_run(session: Session, dataset: Dataset) -> ImportRun | None:
+    statement = (
+        select(ImportRun)
+        .where(ImportRun.dataset_id == dataset.id)
+        .order_by(ImportRun.created_at.desc())
+        .limit(1)
+    )
+    return session.scalar(statement)
+
+
+def issues_for_run(session: Session, run: ImportRun | None, *, limit: int = 100) -> list[ImportIssue]:
+    if run is None:
+        return []
+    statement = (
+        select(ImportIssue)
+        .where(ImportIssue.import_run_id == run.id)
+        .order_by(ImportIssue.issue_type, ImportIssue.row_number)
+        .limit(limit)
+    )
+    return list(session.scalars(statement))
+
+
+def columns_for(session: Session, dataset: Dataset) -> list[DatasetColumn]:
+    statement = (
+        select(DatasetColumn)
+        .where(DatasetColumn.dataset_id == dataset.id)
+        .order_by(DatasetColumn.position)
+    )
+    return list(session.scalars(statement))
+
+
+def dashboard(session: Session, principal: Principal, dataset_id: uuid.UUID) -> dict[str, Any]:
+    """Aggregate the stored rows into numbers the dashboard can show.
+
+    Everything here is computed from the rows that were actually imported. A
+    column is only summed when its detected type is numeric, and the response
+    says which columns were used, so a chart can never claim a total that was
+    not computed.
+    """
+
+    dataset = get_dataset(session, principal, dataset_id)
+    columns = columns_for(session, dataset)
+    rows = list(
+        session.scalars(
+            select(DatasetRow)
+            .where(DatasetRow.dataset_id == dataset.id)
+            .order_by(DatasetRow.row_number)
+        )
+    )
+
+    numeric_columns = [c for c in columns if c.detected_type in {"integer", "number"}]
+    date_columns = [c for c in columns if c.detected_type == "date"]
+    text_columns = [c for c in columns if c.detected_type in {"text", "boolean"}]
+
+    totals: dict[str, float] = {}
+    for column in numeric_columns:
+        total = 0.0
+        for row in rows:
+            value = _to_float(row.values[column.position] if column.position < len(row.values) else "")
+            if value is not None:
+                total += value
+        totals[column.name] = round(total, 2)
+
+    top_values: dict[str, list[dict[str, Any]]] = {}
+    for column in text_columns[:2]:
+        counts: dict[str, int] = {}
+        for row in rows:
+            value = str(row.values[column.position] if column.position < len(row.values) else "").strip()
+            if not value:
+                continue
+            counts[value] = counts.get(value, 0) + 1
+        ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:DASHBOARD_TOP_VALUES]
+        top_values[column.name] = [{"value": name, "count": count} for name, count in ordered]
+
+    trend: list[dict[str, Any]] = []
+    if date_columns:
+        date_column = date_columns[0]
+        measure = numeric_columns[0] if numeric_columns else None
+        buckets: dict[str, dict[str, float]] = {}
+        for row in rows:
+            raw = row.values[date_column.position] if date_column.position < len(row.values) else ""
+            period = _period(str(raw))
+            if period is None:
+                continue
+            bucket = buckets.setdefault(period, {"rows": 0.0, "measure": 0.0})
+            bucket["rows"] += 1
+            if measure is not None:
+                value = _to_float(row.values[measure.position] if measure.position < len(row.values) else "")
+                if value is not None:
+                    bucket["measure"] += value
+        trend = [
+            {
+                "period": period,
+                "rows": int(values["rows"]),
+                "measure": round(values["measure"], 2) if measure is not None else None,
+            }
+            for period, values in sorted(buckets.items())
+        ]
+
+    return {
+        "dataset_id": str(dataset.id),
+        "name": dataset.name,
+        "rows": dataset.row_count,
+        "columns": dataset.column_count,
+        "stored_rows": len(rows),
+        "numeric_totals": totals,
+        "measure_column": numeric_columns[0].name if numeric_columns else None,
+        "date_column": date_columns[0].name if date_columns else None,
+        "top_values": top_values,
+        "trend": trend,
+    }
+
+
+def _to_float(value: Any) -> float | None:
+    try:
+        return float(str(value).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _period(text: str) -> str | None:
+    """Turn a date cell into a YYYY-MM bucket, trying the same formats as profiling."""
+
+    from datetime import datetime
+
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(text.strip(), fmt).strftime("%Y-%m")
+        except ValueError:
+            continue
+    return None
+
+
+def dataset_count(session: Session, principal: Principal) -> int:
+    statement = select(func.count()).select_from(Dataset).where(
+        Dataset.organization_id == principal.organization_id
+    )
+    return int(session.scalar(statement) or 0)

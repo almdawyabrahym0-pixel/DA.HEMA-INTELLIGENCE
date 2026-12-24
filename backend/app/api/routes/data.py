@@ -1,0 +1,219 @@
+"""Data management endpoints: upload a file, read its profile, read the dashboard.
+
+Every endpoint requires a bearer token and the ``data.import`` permission, and
+every query is scoped to the caller's organisation in the service layer.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_db, require_permission
+from app.modules.data import service
+from app.modules.data.service import DataError, DatasetNotFoundError
+from app.modules.identity.access import Principal
+
+router = APIRouter(prefix="/data", tags=["data"])
+
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+
+
+class ColumnBody(BaseModel):
+    position: int
+    name: str
+    detected_type: str
+    null_count: int
+    distinct_count: int
+    sample_values: list[str] | None = None
+
+
+class IssueBody(BaseModel):
+    row_number: int | None
+    column_name: str | None
+    issue_type: str
+    message: str
+
+
+class DatasetSummary(BaseModel):
+    id: str
+    name: str
+    source_filename: str
+    sheet_name: str | None
+    rows: int
+    columns: int
+    byte_size: int
+    status: str
+    quality_score: float
+    missing_cells: int
+    duplicate_rows: int
+    created_at: str | None
+
+
+class DatasetDetail(DatasetSummary):
+    column_profiles: list[ColumnBody]
+    issues: list[IssueBody]
+    stored_rows: int
+
+
+class DatasetListResponse(BaseModel):
+    count: int
+    datasets: list[DatasetSummary]
+
+
+class TrendPoint(BaseModel):
+    period: str
+    rows: int
+    measure: float | None
+
+
+class TopValue(BaseModel):
+    value: str
+    count: int
+
+
+class DashboardResponse(BaseModel):
+    dataset_id: str
+    name: str
+    rows: int
+    columns: int
+    stored_rows: int
+    numeric_totals: dict[str, float]
+    measure_column: str | None
+    date_column: str | None
+    top_values: dict[str, list[TopValue]]
+    trend: list[TrendPoint]
+
+
+def _summary(dataset, run) -> DatasetSummary:
+    report = (run.report if run else None) or {}
+    return DatasetSummary(
+        id=str(dataset.id),
+        name=dataset.name,
+        source_filename=dataset.source_filename,
+        sheet_name=dataset.sheet_name,
+        rows=dataset.row_count,
+        columns=dataset.column_count,
+        byte_size=dataset.byte_size,
+        status=dataset.status,
+        quality_score=float(run.quality_score) if run else 0.0,
+        missing_cells=int(report.get("missing_cells", 0)),
+        duplicate_rows=int(report.get("duplicate_rows", 0)),
+        created_at=dataset.created_at.isoformat() if dataset.created_at else None,
+    )
+
+
+def _detail(session: Session, dataset, run) -> DatasetDetail:
+    summary = _summary(dataset, run)
+    report = (run.report if run else None) or {}
+    columns = [
+        ColumnBody(
+            position=column.position,
+            name=column.name,
+            detected_type=column.detected_type,
+            null_count=column.null_count,
+            distinct_count=column.distinct_count,
+            sample_values=column.sample_values,
+        )
+        for column in service.columns_for(session, dataset)
+    ]
+    issues = [
+        IssueBody(
+            row_number=issue.row_number,
+            column_name=issue.column_name,
+            issue_type=issue.issue_type,
+            message=issue.message,
+        )
+        for issue in service.issues_for_run(session, run)
+    ]
+    return DatasetDetail(
+        **summary.model_dump(),
+        column_profiles=columns,
+        issues=issues,
+        stored_rows=int(report.get("stored_rows", 0)),
+    )
+
+
+@router.post(
+    "/datasets",
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a CSV or XLSX file, profile it and keep the import record",
+    response_model=DatasetDetail,
+)
+def upload_dataset(
+    file: UploadFile = File(..., description="A .csv or .xlsx file. Formulas are never executed."),
+    name: str | None = Form(default=None, description="Optional display name for the dataset"),
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DatasetDetail:
+    filename = (file.filename or "upload.csv").strip()
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"The file is larger than the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
+        )
+    try:
+        dataset = service.store_upload(
+            session, principal, filename=filename, content=content, name=name
+        )
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+
+    session.commit()
+    run = service.latest_run(session, dataset)
+    return _detail(session, dataset, run)
+
+
+@router.get(
+    "/datasets",
+    summary="Datasets in the caller's organisation, newest first",
+    response_model=DatasetListResponse,
+)
+def list_datasets(
+    limit: int = Query(default=50, ge=1, le=200),
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DatasetListResponse:
+    datasets = service.list_datasets(session, principal, limit=limit)
+    return DatasetListResponse(
+        count=len(datasets),
+        datasets=[_summary(dataset, service.latest_run(session, dataset)) for dataset in datasets],
+    )
+
+
+@router.get(
+    "/datasets/{dataset_id}",
+    summary="One dataset with its column profile and its issue list",
+    response_model=DatasetDetail,
+)
+def get_dataset(
+    dataset_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DatasetDetail:
+    try:
+        dataset = service.get_dataset(session, principal, dataset_id)
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return _detail(session, dataset, service.latest_run(session, dataset))
+
+
+@router.get(
+    "/datasets/{dataset_id}/dashboard",
+    summary="KPIs and series computed from the imported rows",
+    response_model=DashboardResponse,
+)
+def dataset_dashboard(
+    dataset_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DashboardResponse:
+    try:
+        payload = service.dashboard(session, principal, dataset_id)
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return DashboardResponse(**payload)

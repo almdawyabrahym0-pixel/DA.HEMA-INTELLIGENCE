@@ -1,0 +1,199 @@
+"""Data management endpoints: upload, profile, list, detail, dashboard, isolation."""
+
+from __future__ import annotations
+
+import io
+
+import pytest
+from openpyxl import Workbook
+from sqlalchemy import select
+
+from app.modules.audit.models import AuditLog
+from app.modules.identity.auth import add_member, create_organization, create_user
+
+SALES_CSV = (
+    "date,sku,region,units,revenue\n"
+    "2026-01-05,A-100,Cairo,10,500.5\n"
+    "2026-01-20,A-100,Giza,12,610\n"
+    "2026-02-03,B-200,Cairo,7,300\n"
+    "2026-02-18,B-200,Cairo,,280\n"
+)
+
+
+def _login(api_client, email: str, password: str) -> dict[str, str]:
+    response = api_client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+@pytest.fixture()
+def owner(session, seeded):
+    user = create_user(
+        session, email="owner@data.test", full_name="Data Owner", password="correct horse battery"
+    )
+    create_organization(session, name="Data Co", slug="data-co", owner=user)
+    session.commit()
+    return {"email": "owner@data.test", "password": "correct horse battery"}
+
+
+@pytest.fixture()
+def owner_headers(api_client, owner):
+    return _login(api_client, owner["email"], owner["password"])
+
+
+def _upload(api_client, headers, content: bytes, filename: str = "sales.csv", name: str | None = None):
+    files = {"file": (filename, content, "text/csv")}
+    data = {"name": name} if name else None
+    return api_client.post("/api/v1/data/datasets", headers=headers, files=files, data=data)
+
+
+def test_upload_returns_the_profile_and_the_import_record(api_client, owner_headers):
+    response = _upload(api_client, owner_headers, SALES_CSV.encode(), name="January sales")
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["name"] == "January sales"
+    assert body["rows"] == 4
+    assert body["columns"] == 5
+    assert body["stored_rows"] == 4
+    assert 0 < body["quality_score"] <= 100
+    types = {column["name"]: column["detected_type"] for column in body["column_profiles"]}
+    assert types["date"] == "date"
+    assert types["units"] == "integer"
+    assert types["revenue"] == "number"
+    assert body["missing_cells"] == 1
+
+
+def test_upload_writes_an_audit_record(api_client, owner_headers, session):
+    _upload(api_client, owner_headers, SALES_CSV.encode())
+    actions = session.scalars(select(AuditLog.action).where(AuditLog.action == "data.import")).all()
+    assert actions, "the upload should be recorded in the audit trail"
+
+
+def test_list_and_detail_read_back_the_same_dataset(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    listing = api_client.get("/api/v1/data/datasets", headers=owner_headers).json()
+    assert listing["count"] == 1
+    assert listing["datasets"][0]["id"] == created["id"]
+
+    detail = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}", headers=owner_headers
+    ).json()
+    assert detail["id"] == created["id"]
+    assert len(detail["column_profiles"]) == 5
+
+
+def test_dashboard_is_computed_from_the_imported_rows(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    response = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/dashboard", headers=owner_headers
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["rows"] == 4
+    assert body["stored_rows"] == 4
+    assert body["numeric_totals"]["units"] == 29
+    assert body["numeric_totals"]["revenue"] == 1690.5
+    assert body["measure_column"] == "units"
+    assert body["date_column"] == "date"
+    assert [point["period"] for point in body["trend"]] == ["2026-01", "2026-02"]
+    assert body["trend"][0]["measure"] == 22
+    assert body["top_values"]["region"][0] == {"value": "Cairo", "count": 3}
+
+
+def test_a_second_organisation_cannot_read_the_dataset(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+
+    other_user = create_user(
+        session, email="other@data.test", full_name="Other", password="correct horse battery"
+    )
+    create_organization(session, name="Other Co", slug="other-co", owner=other_user)
+    session.commit()
+    other_headers = _login(api_client, "other@data.test", "correct horse battery")
+
+    assert api_client.get(
+        f"/api/v1/data/datasets/{created['id']}", headers=other_headers
+    ).status_code == 404
+    assert api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/dashboard", headers=other_headers
+    ).status_code == 404
+    assert api_client.get("/api/v1/data/datasets", headers=other_headers).json()["count"] == 0
+
+
+def test_a_role_without_the_permission_is_refused(api_client, session, seeded):
+    admin = create_user(
+        session, email="admin@data.test", full_name="Admin", password="correct horse battery"
+    )
+    organization = create_organization(session, name="Perm Co", slug="perm-co", owner=admin)
+    viewer = create_user(
+        session, email="viewer@data.test", full_name="Viewer", password="correct horse battery"
+    )
+    add_member(session, organization=organization, user=viewer, role_slug="viewer")
+    session.commit()
+
+    headers = _login(api_client, "viewer@data.test", "correct horse battery")
+    response = _upload(api_client, headers, SALES_CSV.encode())
+    assert response.status_code == 403
+    assert "data.import" in response.text
+
+
+def test_upload_without_a_token_is_401(api_client):
+    response = api_client.post(
+        "/api/v1/data/datasets", files={"file": ("sales.csv", b"a,b\n1,2\n", "text/csv")}
+    )
+    assert response.status_code == 401
+
+
+def test_unsupported_file_is_refused_and_nothing_is_stored(api_client, owner_headers):
+    response = _upload(api_client, owner_headers, b"%PDF-1.4 not a table", filename="notes.pdf")
+    assert response.status_code == 422
+    listing = api_client.get("/api/v1/data/datasets", headers=owner_headers).json()
+    assert listing["count"] == 0
+
+
+def test_legacy_xls_is_refused_with_a_useful_message(api_client, owner_headers):
+    response = _upload(api_client, owner_headers, b"whatever", filename="old.xls")
+    assert response.status_code == 422
+    assert "xlsx" in response.text.lower()
+
+
+def test_empty_file_is_refused(api_client, owner_headers):
+    response = _upload(api_client, owner_headers, b"", filename="empty.csv")
+    assert response.status_code == 422
+
+
+def test_oversized_upload_is_413(api_client, owner_headers):
+    big = b"a,b\n" + b"1,2\n" * ((25 * 1024 * 1024) // 4 + 10)
+    response = _upload(api_client, owner_headers, big, filename="huge.csv")
+    assert response.status_code == 413
+
+
+def _xlsx_bytes() -> bytes:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Stock"
+    sheet.append(["sku", "on_hand", "reorder_level"])
+    sheet.append(["A-100", 40, 20])
+    sheet.append(["B-200", 5, 15])
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
+
+
+def test_xlsx_upload_is_profiled(api_client, owner_headers):
+    files = {
+        "file": (
+            "stock.xlsx",
+            _xlsx_bytes(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+    }
+    response = api_client.post("/api/v1/data/datasets", headers=owner_headers, files=files)
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["sheet_name"] == "Stock"
+    assert body["rows"] == 2
+    assert {column["name"] for column in body["column_profiles"]} == {
+        "sku",
+        "on_hand",
+        "reorder_level",
+    }
