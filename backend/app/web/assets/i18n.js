@@ -400,3 +400,28 @@ window.DAHEMA_I18N = {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+/* Issue sentences, rendered from the code and its parameters. */
+(function () {
+  var extra = {
+    en: {
+      "issue.column_empty": "The column \"{column}\" is empty in every row.",
+      "issue.missing_share": "{missing} of {total} rows have no value in \"{column}\" ({percent}%).",
+      "issue.mixed_type": "The column \"{column}\" mixes numbers, dates or text, so it cannot be treated as one type.",
+      "issue.negative_values": "{count} rows in \"{column}\" are negative.",
+      "issue.duplicate_row": "Row {row} repeats an earlier row exactly.",
+      "issue.no_rows": "The file has a header but no data rows."
+    },
+    ar: {
+      "issue.column_empty": "العمود \"{column}\" فاضي في كل الصفوف.",
+      "issue.missing_share": "{missing} من {total} صف مفيهمش قيمة في \"{column}\" ({percent}%).",
+      "issue.mixed_type": "العمود \"{column}\" فيه أرقام وتواريخ ونصوص مخلوطة، فمينفعش يتعامل كنوع واحد.",
+      "issue.negative_values": "{count} صف في \"{column}\" بقيم سالبة.",
+      "issue.duplicate_row": "الصف {row} مكرر نسخة طبق الأصل من صف سابق.",
+      "issue.no_rows": "الملف فيه عناوين أعمدة بس مفيش صفوف بيانات."
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();

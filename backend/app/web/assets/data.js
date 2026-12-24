@@ -199,6 +199,19 @@
       });
   }
 
+
+  /* Turn a coded issue into a sentence in the current language. The server
+     sentence is only a fallback for a code this page does not know yet. */
+  function issueText(issue) {
+    if (!issue || !issue.code) return issue && issue.message ? issue.message : "";
+    var template = t("issue." + issue.code);
+    if (!template || template === "issue." + issue.code) return issue.message || "";
+    var params = issue.params || {};
+    return template.replace(/\{(\w+)\}/g, function (match, name) {
+      return params[name] === undefined || params[name] === null ? match : String(params[name]);
+    });
+  }
+
   /* ---------------- quality report ---------------- */
 
   function showReport(dataset) {
@@ -269,7 +282,7 @@
       } else {
         var list = node("ul", "issues");
         dataset.issues.forEach(function (issue) {
-          var item = node("li", null, issue.message);
+          var item = node("li", null, issueText(issue));
           if (issue.column_name) item.setAttribute("data-column", issue.column_name);
           list.appendChild(item);
         });
