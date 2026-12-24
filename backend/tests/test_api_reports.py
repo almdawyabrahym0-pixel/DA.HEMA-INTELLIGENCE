@@ -144,3 +144,33 @@ def test_report_pdf_is_a_real_pdf_file(api_client, owner_headers, dataset_id):
     assert response.content.rstrip().endswith(b"%%EOF")
     assert b"Board pack" in response.content
     assert b"/Type /Page " in response.content
+
+
+def test_report_eml_is_a_sendable_email_with_the_pdf_attached(api_client, owner_headers, dataset_id):
+    from email import policy
+    from email.parser import BytesParser
+
+    created = _generate(api_client, owner_headers, dataset_id, name="Board pack").json()
+    response = api_client.get(
+        f"/api/v1/reports/{created['id']}/email.eml?to=owner%40data.test&sender=reports%40dahema.test",
+        headers=owner_headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("message/rfc822")
+    message = BytesParser(policy=policy.default).parsebytes(response.content)
+    assert message["To"] == "owner@data.test"
+    assert message["From"] == "reports@dahema.test"
+    assert "Board pack" in message["Subject"]
+    body = message.get_body(preferencelist=("plain",)).get_content()
+    assert "Key figures" in body
+    attachments = [part for part in message.iter_attachments()]
+    assert attachments and attachments[0].get_filename().endswith(".pdf")
+    assert attachments[0].get_content().startswith(b"%PDF-1.4")
+
+
+def test_an_eml_request_with_a_bad_address_is_refused(api_client, owner_headers, dataset_id):
+    created = _generate(api_client, owner_headers, dataset_id).json()
+    response = api_client.get(
+        f"/api/v1/reports/{created['id']}/email.eml?to=not-an-address", headers=owner_headers
+    )
+    assert response.status_code == 422

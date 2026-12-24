@@ -174,6 +174,88 @@ def to_pdf(session: Session, principal: Principal, report_id: uuid.UUID) -> tupl
     return f"{_slug(report.name)}.pdf", data
 
 
+def to_eml(
+    session: Session,
+    principal: Principal,
+    report_id: uuid.UUID,
+    *,
+    sender: str,
+    recipient: str,
+    note: str | None = None,
+) -> tuple[str, bytes]:
+    """A ready-to-send email file: the summary in the body, the PDF attached.
+
+    Nothing is transmitted here. The file is handed to a mail client, which is
+    the only way to deliver without a mail server this project does not have.
+    """
+
+    from email.message import EmailMessage
+
+    from app.modules.reports.pdf import render_report
+
+    report = get_report(session, principal, report_id)
+    payload = report.payload
+    period = (
+        "all data"
+        if not report.period_start and not report.period_end
+        else "%s to %s" % (report.period_start or "start", report.period_end or "end")
+    )
+    pdf = render_report(
+        report.payload,
+        report_name=report.name,
+        generated_at=report.created_at.strftime("%Y-%m-%d %H:%M"),
+        period=period,
+    )
+
+    message = EmailMessage()
+    message["From"] = sender
+    message["To"] = recipient
+    message["Subject"] = "Report: " + report.name
+    lines = [
+        note.strip() if note else "",
+        "",
+        "Report: " + report.name,
+        "Dataset: " + str(payload.get("dataset_name", "")),
+        "Source file: " + str(payload.get("source_file", "")),
+        "Period: " + period,
+        "Generated: " + report.created_at.strftime("%Y-%m-%d %H:%M"),
+        "",
+        "Key figures:",
+    ]
+    for item in payload.get("kpis") or []:
+        value = item.get("value")
+        shown = "Not available" if value is None else str(value)
+        lines.append("  - %s: %s" % (item.get("label") or item.get("code"), shown))
+    forecast = payload.get("forecast") or {}
+    lines.append("")
+    if forecast.get("forecast"):
+        lines.append("Forecast (" + str(forecast.get("chosen")) + "):")
+        for point in forecast["forecast"]:
+            lines.append("  - %s: %s" % (point.get("period"), point.get("value")))
+    if forecast.get("note"):
+        lines.append(str(forecast["note"]))
+    lines.append("")
+    lines.append("The full report is attached as a PDF.")
+    message.set_content("\n".join([line for line in lines if line is not None]).strip() + "\n")
+    message.add_attachment(
+        pdf,
+        maintype="application",
+        subtype="pdf",
+        filename=_slug(report.name) + ".pdf",
+    )
+    record_audit(
+        session,
+        action="report.exported_eml",
+        entity_type="report",
+        entity_id=report.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"recipient": recipient},
+    )
+    session.commit()
+    return _slug(report.name) + ".eml", bytes(message)
+
+
 def _csv_bytes(rows: list[list[Any]]) -> bytes:
     import csv
     import io

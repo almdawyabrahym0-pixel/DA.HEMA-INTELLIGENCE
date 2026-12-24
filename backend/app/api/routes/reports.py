@@ -178,3 +178,31 @@ def download_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.get(
+    "/{report_id}/email.eml",
+    summary="Download the report as a ready-to-send email file",
+    response_class=Response,
+)
+def download_eml(
+    report_id: uuid.UUID,
+    to: str = Query(description="Recipient address for the email file"),
+    sender: str = Query(default="reports@localhost", description="From address written into the file"),
+    note: str | None = Query(default=None),
+    principal: Principal = Depends(require_permission("analytics.read")),
+    session: Session = Depends(get_db),
+) -> Response:
+    if "@" not in to or "@" not in sender:
+        raise HTTPException(status_code=422, detail="Both addresses must look like email addresses.")
+    try:
+        filename, content = service.to_eml(
+            session, principal, report_id, sender=sender, recipient=to, note=note
+        )
+    except ReportNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(
+        content=content,
+        media_type="message/rfc822",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
