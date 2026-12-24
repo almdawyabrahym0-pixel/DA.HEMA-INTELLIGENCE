@@ -4,8 +4,10 @@ Each module lists what it must do, its acceptance criteria and its current
 status. Status vocabulary: **Planned**, **In development**, **Implemented**,
 **Tested**, **Production ready**.
 
-No module below is implemented. Phase 0 delivered only the shared foundation
-described in [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md).
+Module 01 is **in development**: its identity, tenancy, role and audit half is implemented and
+tested (see [REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md) section I for the exact split). Every other
+module is **Planned**. Phase 0 delivered the shared foundation described in
+[SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md).
 
 ---
 
@@ -17,6 +19,12 @@ invitations, audit logs, notifications, localisation (Arabic RTL and English).
 
 **Roles:** Super Admin, Organisation Owner, Administrator, Executive, Manager,
 Analyst, Operational User, Viewer.
+
+**Status: In development.** Implemented and tested: login, logout, session revocation, password
+hashing (Argon2id), password reset, organisations, branches, departments, memberships, RBAC with 16
+permissions and 7 system roles, tenant isolation, append-only audit log, localisation with a real
+Arabic right-to-left layout, owner bootstrap. Not built yet: self-registration from the interface,
+invitation acceptance, organisation settings screens, notifications, super-admin screens.
 
 **Acceptance:** a user of each role sees exactly the capabilities of that role,
 verified by authorisation tests; a user of one organisation can never read

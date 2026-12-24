@@ -1,5 +1,9 @@
 # Phase 0 Report - DA.HEMA Intelligence
 
+> **Historical document.** This report covers Phase 0 only and is kept as it was written at the
+> time. For the current state of the repository read [REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md);
+> where the two disagree, the audit describes the code as it is.
+
 **Date:** 24 December 2026
 **Scope:** Phase 0 foundation only, as defined in the brief and
 [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).

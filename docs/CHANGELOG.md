@@ -29,7 +29,7 @@ Keep a Changelog; versions follow semantic versioning.
 
 - `scripts/create_owner.py`: creates the first organisation and its owner, prompts for the password twice without echo, hashes it with Argon2id, refuses to overwrite an existing account, and supports `--password-stdin` for automated runs.
 - `create-owner.bat` for a double-click on Windows, and `start-web.bat` to run the website.
-- `website/`: Next.js 15 application with the public site, the sign-in screen wired to `POST /api/v1/auth/login`, the application shell with sidebar and header, and English/Arabic with a real RTL layout.
+- `website/`: an early Next.js copy of the interface. It is **not** the running application: it is not built, not served and not used by the install path. The interface that runs is `backend/app/web/`, served by FastAPI with no build step. See `website/README.md`.
 
 ### Added (password reset and diagnosis)
 
@@ -84,3 +84,29 @@ Keep a Changelog; versions follow semantic versioning.
 - Business modules 02-09.
 - The Next.js website.
 - Any use of PostgreSQL in a running deployment.
+
+## [Unreleased] - Landing page revision, audit and stage review
+
+### Changed
+
+- The served home page was reworked after the design review: larger body and caption type, shorter
+  sections, a real screenshot of the signed-in application beside the headline, and new sections for
+  a live product preview, how it works, security and trust, pricing plans and an FAQ, in that order.
+- Every new section has English and Egyptian Arabic copy; Arabic is a genuine right-to-left layout.
+- Pricing is presentational only: no billing system exists, no price is charged, and the plan
+  buttons say so.
+
+### Added
+
+- `docs/REPOSITORY_AUDIT.md`: inventory, architecture, schema, endpoint inventory, front end,
+  security assessment with the gaps named, test results, technical debt, implemented-versus-planned
+  matrix and prioritized roadmap.
+- `docs/STAGE_REVIEW.md`: the stage review with the evidence for each of the seven checks.
+- `website/README.md`: states that the Next.js copy is not the running application.
+
+### Verified at this stage
+
+- Full suite: 118 tests, 0 failures, 0 errors, no skips.
+- Fresh install on an empty database: `alembic upgrade head` (12 tables), reference data seeded
+  (16 permissions, 7 roles, 68 role grants), owner created, sign-in succeeded, `/api/v1/audit`
+  returned 200 with a token and 401 without one.
