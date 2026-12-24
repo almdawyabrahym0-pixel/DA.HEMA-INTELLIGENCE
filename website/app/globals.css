@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+body { @apply bg-navy-900 text-slate-200 antialiased; }
+/* Logical utilities only, so Arabic mirrors without a second stylesheet. */
+.card { @apply rounded-2xl border border-white/10 bg-navy-800/70 p-6; }

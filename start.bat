@@ -1,5 +1,8 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
+REM Uvicorn colour codes show as escape garbage in cmd, so they are turned off.
+set "NO_COLOR=1"
+set "PYTHONUNBUFFERED=1"
 title DA.HEMA Intelligence - local start
 cd /d "%~dp0"
 
@@ -74,7 +77,7 @@ echo     API documentation:           http://127.0.0.1:8000/docs
 echo.
 echo     Leave this window open while you work. Ctrl+C stops it.
 echo.
-"%VPY%" -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+"%VPY%" -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --no-use-colors
 if errorlevel 1 goto :fail_server
 goto :end
 

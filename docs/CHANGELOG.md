@@ -25,6 +25,12 @@ Keep a Changelog; versions follow semantic versioning.
 - 34 more tests (110 in total), including one test per system role and the two-organisation exit test.
 - Windows one-click runner `start.bat` with `START_HERE.txt`.
 
+### Added (bootstrap and website)
+
+- `scripts/create_owner.py`: creates the first organisation and its owner, prompts for the password twice without echo, hashes it with Argon2id, refuses to overwrite an existing account, and supports `--password-stdin` for automated runs.
+- `create-owner.bat` for a double-click on Windows, and `start-web.bat` to run the website.
+- `website/`: Next.js 15 application with the public site, the sign-in screen wired to `POST /api/v1/auth/login`, the application shell with sidebar and header, and English/Arabic with a real RTL layout.
+
 ### Fixed
 
 - A refused request rolled back its own `access.denied` audit record. The refusal is now committed before the 403 is returned.

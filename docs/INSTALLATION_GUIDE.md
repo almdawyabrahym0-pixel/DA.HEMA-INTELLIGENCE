@@ -99,6 +99,16 @@ role grants created: 68
 
 To undo the schema entirely: `python -m alembic downgrade base`.
 
+### A7b. Create your own account
+
+```powershell
+python scripts\create_owner.py
+```
+
+Or double-click `create-owner.bat`. It asks for an email, your name, an
+organisation name and a password typed twice (not shown). Running it again with
+the same email changes nothing.
+
 ### A8. Start the service
 
 ```powershell

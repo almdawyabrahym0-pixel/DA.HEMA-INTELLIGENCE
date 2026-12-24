@@ -41,6 +41,9 @@ started, `[~]` partly done, `[!]` written but not executed.
 - [x] Permission enforcement in the service layer, one test per system role
 - [x] Phase 1 exit test: two organisations, four roles, cross-tenant isolation
 - [x] Windows one-click runner (start.bat) and START_HERE.txt
+- [x] Owner bootstrap: scripts/create_owner.py and create-owner.bat
+- [~] Website: source written (public site, sign-in, app shell, Arabic RTL), not installed or built here
+- [!] start-web.bat written, unexecuted (needs a built website)
 - [ ] PostgreSQL run and row-level security policies
 - [ ] Website shell
 

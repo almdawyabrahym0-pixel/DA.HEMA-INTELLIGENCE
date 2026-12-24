@@ -1,0 +1,78 @@
+export type Lang = "en" | "ar";
+
+export const dictionary = {
+  en: {
+    product: "DA.HEMA Intelligence",
+    tagline: "Turn business data into smarter decisions.",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    email: "Email",
+    password: "Password",
+    signingIn: "Signing in...",
+    loginHint: "Use the account the seed script created.",
+    loginFailed: "Those credentials were refused.",
+    apiDown: "The API is not answering. Start it with start.bat first.",
+    role: "Role",
+    switchLanguage: "العربية",
+    emptyTitle: "Nothing here yet",
+    emptyBody: "This area is a shell. The data and charts arrive with the module behind it.",
+    dashboardTitle: "Dashboard",
+    dashboardIntro: "A summary of the business. Every figure below is empty until the data modules exist.",
+    revenue: "Revenue",
+    margin: "Contribution margin",
+    stockouts: "Stockouts",
+    openDecisions: "Open decisions",
+    noData: "No data",
+    notAllowed: "Your role does not include this area.",
+    auditTitle: "Audit trail",
+    auditIntro: "Every sign-in, change and refused action, newest first.",
+    auditEmpty: "No audit records yet.",
+    nav: {
+      dashboard: "Dashboard",
+      analytics: "Analytics",
+      forecasts: "Forecasts",
+      decisions: "Decisions",
+      audit: "Audit trail",
+    },
+  },
+  ar: {
+    product: "DA.HEMA Intelligence",
+    tagline: "حوّل بيانات العمل إلى قرارات أذكى.",
+    signIn: "تسجيل الدخول",
+    signOut: "تسجيل الخروج",
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور",
+    signingIn: "جارٍ تسجيل الدخول...",
+    loginHint: "استخدم الحساب الذي أنشأه سكربت التهيئة.",
+    loginFailed: "البيانات غير صحيحة.",
+    apiDown: "الخدمة لا تستجيب. شغّل start.bat أولًا.",
+    role: "الدور",
+    switchLanguage: "English",
+    emptyTitle: "لا يوجد شيء بعد",
+    emptyBody: "هذا القسم هيكل فقط. البيانات والرسوم تأتي مع الوحدة الخاصة به.",
+    dashboardTitle: "لوحة المعلومات",
+    dashboardIntro: "ملخص للعمل. كل رقم هنا فارغ حتى توجد وحدات البيانات.",
+    revenue: "الإيرادات",
+    margin: "هامش المساهمة",
+    stockouts: "نقص المخزون",
+    openDecisions: "قرارات مفتوحة",
+    noData: "لا توجد بيانات",
+    notAllowed: "دورك لا يشمل هذا القسم.",
+    auditTitle: "سجل التدقيق",
+    auditIntro: "كل دخول وتغيير ومحاولة مرفوضة، الأحدث أولًا.",
+    auditEmpty: "لا توجد سجلات بعد.",
+    nav: {
+      dashboard: "لوحة المعلومات",
+      analytics: "التحليلات",
+      forecasts: "التوقعات",
+      decisions: "القرارات",
+      audit: "سجل التدقيق",
+    },
+  },
+} as const;
+
+export type Dictionary = (typeof dictionary)["en"];
+
+export function getDictionary(lang: Lang): Dictionary {
+  return dictionary[lang];
+}

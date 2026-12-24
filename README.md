@@ -28,6 +28,7 @@ cd DA.HEMA-INTELLIGENCE
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python scripts/create_owner.py     # create your own organisation and owner account
 python -m alembic upgrade head     # create the identity and audit schema
 python scripts/seed_reference_data.py
 python -m pytest -v                # 110 tests
@@ -51,6 +52,24 @@ troubleshooting: [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
 | `GET /api/v1/audit` | Audit trail for the caller's organisation (needs `audit.read`) |
 | `GET /docs` | Interactive API documentation |
 
+## Your own account
+
+Double-click `create-owner.bat` (Windows) or run `python scripts/create_owner.py`.
+It asks for an email, a name, an organisation and a password typed twice without
+echo. The password is hashed with Argon2id and never written to a file. Running
+it again with the same email changes nothing.
+
+## Website
+
+`website/` holds the Next.js application: the public site, the sign-in screen and
+the application shell, English by default with a real Arabic RTL layout.
+Windows: double-click `start-web.bat` after `start.bat` is running. It expects
+the API on `127.0.0.1:8000` and serves the site on `127.0.0.1:3000`.
+
+**Status of the website: source written, not yet installed or built here.** The
+packages could not finish installing in the build environment, so the build and
+the rendered pages are unverified. Do not treat it as working until it builds.
+
 ## Structure
 
 ```
@@ -66,6 +85,7 @@ docs/               charter, architecture, database, modules, API, security,
                     roadmap, testing, installation, user guide, contributing
 infrastructure/     Docker files (written, not executed)
 scripts/            run_dev.sh, run_dev.ps1, smoke_test.py
+website/            Next.js site and application shell (unverified build)
 sample_data/        demo datasets (added in Phase 2)
 ```
 
