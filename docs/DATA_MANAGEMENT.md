@@ -83,6 +83,17 @@ an empty database, and downgrading to base leaves only `alembic_version`.
 
 Full suite at this commit: 145 tests, 0 failures.
 
+## Known limitation in the Arabic interface
+
+The panels, labels, buttons and headings are translated and the layout mirrors properly in Arabic.
+Two things stay in English by design or by omission:
+
+- column names and the dataset name are shown exactly as they appear in the uploaded file, because
+  renaming them would misrepresent the source data;
+- issue messages produced by the server (for example "This row repeats an earlier row exactly") are
+  written in English. Translating them needs the issue to carry a code and parameters rather than a
+  finished sentence, which is the next change to this module's issue model.
+
 ## Not built yet
 
 - Cleaning actions (drop duplicate rows, fill or drop missing values, rename or drop columns) and a
