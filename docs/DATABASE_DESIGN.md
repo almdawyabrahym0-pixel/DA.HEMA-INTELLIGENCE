@@ -1,90 +1,291 @@
-# Database Design - DA.HEMA Intelligence
+# Database design
 
-**Status:** the identity, tenancy and audit schema exists and is created by a
-real migration. Modules 02-09 have no tables yet. Section 7 lists exactly what
-was executed and what was not.
+19 tables, defined once in SQLAlchemy models and created by nine Alembic migrations. SQLite locally and on the current host; PostgreSQL is supported by the same migrations.
 
-## 1. Engine strategy
+## Tables
 
-| Environment | Engine | Reason |
-| --- | --- | --- |
-| Local development | SQLite (`sqlite:///./dahema_dev.db`) | Zero configuration, no server to install, works offline. |
-| Production | PostgreSQL 16 | Row-level security, real concurrency, JSONB, window functions. |
+### `audit_logs`
 
-Both are reached through SQLAlchemy 2.0 with one set of models. Portable column
-types only (no SQLite-only or PostgreSQL-only types in shared models), so the
-same schema builds on both.
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | yes |  |
+| actor_user_id | CHAR(32) | yes |  |
+| actor_type | VARCHAR(20) | no |  |
+| action | VARCHAR(80) | no |  |
+| entity_type | VARCHAR(60) | no |  |
+| entity_id | VARCHAR(64) | yes |  |
+| payload | JSON | yes |  |
+| ip_address | VARCHAR(45) | yes |  |
+| user_agent | VARCHAR(255) | yes |  |
+| created_at | DATETIME | no |  |
+| id | CHAR(32) | no | PK |
 
-## 2. Tenancy model
+Foreign keys: `actor_user_id` → `users.id`, `organization_id` → `organizations.id`
 
-Shared database, shared schema, tenant column on every tenant-owned table.
+### `branches`
 
-- `organizations` is the tenant root; every tenant-owned row carries `organization_id`.
-- Every query is scoped by `organization_id` taken from the authenticated session, never from the request body.
-- PostgreSQL row-level security policies are added in Phase 1 as defence in depth, with a `SET LOCAL app.organization_id` per transaction.
-- Cross-tenant reads are covered by automated tests, not by review.
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| name | VARCHAR(200) | no |  |
+| code | VARCHAR(40) | no |  |
+| is_active | BOOLEAN | no |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
 
-## 3. Planned entity groups
+Foreign keys: `organization_id` → `organizations.id`
 
-| Group | Tables |
-| --- | --- |
-| Identity and tenancy | organizations, branches, departments, users, memberships, roles, permissions, role_permissions, invitations, sessions |
-| Master data | products, product_categories, warehouses, customers, suppliers, units_of_measure |
-| Transactions | sales_orders, sales_order_lines, purchase_orders, purchase_order_lines, inventory_movements, production_orders, production_order_lines, finance_entries |
-| Data management | data_sources, datasets, dataset_versions, import_jobs, import_errors, data_quality_reports |
-| Intelligence | forecasts, forecast_runs, forecast_metrics, optimization_runs, optimization_results, scenarios, scenario_runs |
-| Decisions | recommendations, recommendation_evidence, approvals, decision_outcomes, decision_reviews |
-| Platform | audit_logs, notifications, job_runs, attachments |
+### `dataset_columns`
 
-## 4. Conventions
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| dataset_id | CHAR(32) | no |  |
+| position | INTEGER | no |  |
+| name | VARCHAR(200) | no |  |
+| detected_type | VARCHAR(20) | no |  |
+| type_source | VARCHAR(10) | no |  |
+| null_count | INTEGER | no |  |
+| distinct_count | INTEGER | no |  |
+| sample_values | JSON | yes |  |
+| id | CHAR(32) | no | PK |
 
-- Primary keys: UUID v4 in PostgreSQL; stored as `CHAR(36)`-compatible strings in SQLite via the same SQLAlchemy `Uuid` type.
-- Timestamps: `created_at`, `updated_at` in UTC.
-- Money: `NUMERIC(18, 4)` with an explicit currency column; never floating point.
-- Enumerations: constrained strings, validated in the model layer.
-- Foreign keys always declared with explicit delete behaviour. No silent cascade on business data.
-- Every table that a user can change carries an audit trail entry through the audit service.
+Foreign keys: `dataset_id` → `datasets.id`
 
-## 5. Migrations
+### `dataset_rows`
 
-Alembic, starting in Phase 1. Rules:
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| dataset_id | CHAR(32) | no |  |
+| row_number | INTEGER | no |  |
+| values | JSON | no |  |
+| id | CHAR(32) | no | PK |
 
-- One migration per change, generated and reviewed, never edited after it has been applied.
-- Migrations run forward only; rollback scripts are written for destructive changes.
-- Seed data lives in `scripts/`, not in migrations.
+Foreign keys: `dataset_id` → `datasets.id`
 
-## 6. Integrity and quality
+### `datasets`
 
-- Referential integrity enforced by the database, not only by the ORM.
-- Import pipelines never discard invalid rows silently: every rejected row is written to `import_errors` with the reason, and the import report shows the counts.
-- Unique constraints where the business rule demands it (for example one active membership per user per organisation).
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| created_by_user_id | CHAR(32) | yes |  |
+| name | VARCHAR(200) | no |  |
+| source_filename | VARCHAR(255) | no |  |
+| mime_type | VARCHAR(120) | no |  |
+| byte_size | INTEGER | no |  |
+| sheet_name | VARCHAR(120) | yes |  |
+| row_count | INTEGER | no |  |
+| column_count | INTEGER | no |  |
+| status | VARCHAR(20) | no |  |
+| content_hash | VARCHAR(64) | yes |  |
+| column_roles | JSON | yes |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
 
-## 7. What is verified today
+Foreign keys: `created_by_user_id` → `users.id`, `organization_id` → `organizations.id`
 
-Migration `bfeabdab24a7` creates eleven tables: `organizations`, `branches`,
-`departments`, `users`, `roles`, `permissions`, `role_permissions`,
-`memberships`, `invitations`, `sessions`, `audit_logs`.
+### `decisions`
 
-| Item | Status |
-| --- | --- |
-| Engine factory for SQLite and PostgreSQL URLs | Implemented and tested |
-| Connection round trip through the readiness probe | Tested |
-| Failure reporting when the database is unreachable | Tested |
-| Initial migration: upgrade creates the schema | Tested |
-| Initial migration: downgrade to base removes it | Tested |
-| Unique constraints (organisation slug, branch and department code per organisation, membership per organisation and user, user email, role slug per organisation) | Tested |
-| Foreign keys enforced (SQLite pragma switched on per connection) | Tested |
-| Cascade delete of branches, restrict delete of a role in use, set-null of a department's branch | Tested |
-| Append-only audit trail (UPDATE and DELETE refused) | Tested |
-| Tenant scoping helper | Tested |
-| Permission catalogue and system roles, seeded idempotently | Tested |
-| PostgreSQL execution of the migration | **Not run** (no PostgreSQL server in the build environment) |
-| Row-level security policies | Planned |
-| Tables for modules 02-09 | Planned |
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| dataset_id | CHAR(32) | yes |  |
+| kind | VARCHAR(40) | no |  |
+| title | VARCHAR(200) | no |  |
+| summary | TEXT | no |  |
+| payload | JSON | no |  |
+| status | VARCHAR(20) | no |  |
+| proposed_by_user_id | CHAR(32) | yes |  |
+| decided_by_user_id | CHAR(32) | yes |  |
+| decided_at | DATETIME | yes |  |
+| decision_note | TEXT | yes |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
 
-## 8. Why the schema is portable
+Foreign keys: `dataset_id` → `datasets.id`, `decided_by_user_id` → `users.id`, `organization_id` → `organizations.id`, `proposed_by_user_id` → `users.id`
 
-Only portable column types are used (`Uuid`, `String`, `Boolean`,
-`DateTime(timezone=True)`, `JSON`, `Numeric`). SQLite stores a `Uuid` as a
-32-character string and PostgreSQL as a native `uuid`, from the same model, so a
-laptop and a server run the same code.
+### `departments`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| branch_id | CHAR(32) | yes |  |
+| name | VARCHAR(200) | no |  |
+| code | VARCHAR(40) | no |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
+
+Foreign keys: `branch_id` → `branches.id`, `organization_id` → `organizations.id`
+
+### `import_issues`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| import_run_id | CHAR(32) | no |  |
+| row_number | INTEGER | yes |  |
+| column_name | VARCHAR(200) | yes |  |
+| issue_type | VARCHAR(40) | no |  |
+| code | VARCHAR(40) | yes |  |
+| params | JSON | yes |  |
+| message | TEXT | no |  |
+| id | CHAR(32) | no | PK |
+
+Foreign keys: `import_run_id` → `import_runs.id`
+
+### `import_runs`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| dataset_id | CHAR(32) | no |  |
+| created_by_user_id | CHAR(32) | yes |  |
+| status | VARCHAR(20) | no |  |
+| rows_total | INTEGER | no |  |
+| rows_accepted | INTEGER | no |  |
+| rows_rejected | INTEGER | no |  |
+| quality_score | FLOAT | no |  |
+| report | JSON | yes |  |
+| created_at | DATETIME | no |  |
+| id | CHAR(32) | no | PK |
+
+Foreign keys: `created_by_user_id` → `users.id`, `dataset_id` → `datasets.id`, `organization_id` → `organizations.id`
+
+### `invitations`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| email | VARCHAR(320) | no |  |
+| role_id | CHAR(32) | no |  |
+| token_hash | VARCHAR(128) | no |  |
+| invited_by_user_id | CHAR(32) | yes |  |
+| expires_at | DATETIME | no |  |
+| accepted_at | DATETIME | yes |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
+
+Foreign keys: `invited_by_user_id` → `users.id`, `organization_id` → `organizations.id`, `role_id` → `roles.id`
+
+### `memberships`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| user_id | CHAR(32) | no |  |
+| role_id | CHAR(32) | no |  |
+| status | VARCHAR(20) | no |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
+
+Foreign keys: `organization_id` → `organizations.id`, `role_id` → `roles.id`, `user_id` → `users.id`
+
+### `organizations`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| name | VARCHAR(200) | no |  |
+| slug | VARCHAR(80) | no |  |
+| status | VARCHAR(20) | no |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
+
+### `permissions`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| code | VARCHAR(80) | no |  |
+| module | VARCHAR(40) | no |  |
+| description | VARCHAR(300) | no |  |
+| id | CHAR(32) | no | PK |
+
+### `reports`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| dataset_id | CHAR(32) | no |  |
+| created_by_user_id | CHAR(32) | yes |  |
+| name | VARCHAR(160) | no |  |
+| period_start | VARCHAR(10) | yes |  |
+| period_end | VARCHAR(10) | yes |  |
+| payload | JSON | no |  |
+| created_at | DATETIME | no |  |
+| id | CHAR(32) | no | PK |
+
+Foreign keys: `created_by_user_id` → `users.id`, `dataset_id` → `datasets.id`, `organization_id` → `organizations.id`
+
+### `role_permissions`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| role_id | CHAR(32) | no | PK |
+| permission_id | CHAR(32) | no | PK |
+
+Foreign keys: `permission_id` → `permissions.id`, `role_id` → `roles.id`
+
+### `roles`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | yes |  |
+| slug | VARCHAR(60) | no |  |
+| name | VARCHAR(120) | no |  |
+| description | VARCHAR(400) | yes |  |
+| is_system | BOOLEAN | no |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
+
+Foreign keys: `organization_id` → `organizations.id`
+
+### `saved_views`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| organization_id | CHAR(32) | no |  |
+| dataset_id | CHAR(32) | no |  |
+| created_by_user_id | CHAR(32) | yes |  |
+| name | VARCHAR(120) | no |  |
+| period_start | VARCHAR(10) | yes |  |
+| period_end | VARCHAR(10) | yes |  |
+| compare | VARCHAR(10) | no |  |
+| created_at | DATETIME | no |  |
+| id | CHAR(32) | no | PK |
+
+Foreign keys: `created_by_user_id` → `users.id`, `dataset_id` → `datasets.id`, `organization_id` → `organizations.id`
+
+### `sessions`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| user_id | CHAR(32) | no |  |
+| token_hash | VARCHAR(128) | no |  |
+| created_at | DATETIME | no |  |
+| expires_at | DATETIME | no |  |
+| revoked_at | DATETIME | yes |  |
+| ip_address | VARCHAR(45) | yes |  |
+| user_agent | VARCHAR(255) | yes |  |
+| id | CHAR(32) | no | PK |
+
+Foreign keys: `user_id` → `users.id`
+
+### `users`
+
+| Column | Type | Null | Key |
+| --- | --- | --- | --- |
+| email | VARCHAR(320) | no |  |
+| full_name | VARCHAR(200) | no |  |
+| password_hash | VARCHAR(255) | no |  |
+| is_active | BOOLEAN | no |  |
+| is_superadmin | BOOLEAN | no |  |
+| last_login_at | DATETIME | yes |  |
+| id | CHAR(32) | no | PK |
+| created_at | DATETIME | no |  |
+| updated_at | DATETIME | no |  |
+

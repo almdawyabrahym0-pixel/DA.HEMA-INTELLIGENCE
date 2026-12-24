@@ -1,153 +1,60 @@
-# Changelog - DA.HEMA Intelligence
+# Changelog
 
-All notable changes to this project are recorded here. Format follows
-Keep a Changelog; versions follow semantic versioning.
+Newest first. Every entry corresponds to a commit that is in the repository.
 
-## [Unreleased] - Phase 1 groundwork
 
-### Added
+## 2026-12-25
 
-- Identity, tenancy and audit schema: organizations, branches, departments, users, roles, permissions, role_permissions, memberships, invitations, sessions, audit_logs.
-- Alembic migrations with an initial revision that creates all eleven tables; downgrade to base removes them.
-- Tenant scoping helper (`TenantContext`) that refuses to build a query without an organisation and refuses to move another tenant's row.
-- Append-only audit trail with mapper-level guards against UPDATE and DELETE, plus a tenant-scoped reader.
-- Password hashing with Argon2id and a minimum length policy.
-- Permission catalogue (16 permissions) and seven system roles (owner, administrator, executive, manager, analyst, operational user, viewer), seeded idempotently by `scripts/seed_reference_data.py`.
-- SQLite foreign-key enforcement switched on for every connection.
-- 48 new tests (76 in total), including migration upgrade and downgrade.
+- `5abeff9` detect a hosted run from the platform itself: production settings, secure cookies and absolute links with no variables set
+- `6b89bea` one database resolver, a start script that stops instead of serving an unmigrated schema, and a start-up schema check
+- `ac64c4d` deploy on a container host with zero configuration: Dockerfile, volume-aware defaults, persisted secret, proxy headers, first-run setup page, PDF wording fixes
 
-### Added (authentication)
+## 2026-12-24
 
-- Login, logout, session revocation and revoke-all, with server-side sessions that store only a SHA-256 hash of the token.
-- Session expiry (12 hours), rejection of disabled accounts and suspended memberships, and `last_login_at` tracking.
-- Permission enforcement in the service layer (`Principal.require`, `enforce_permission`) with refusals recorded as `access.denied`.
-- HTTP surface: `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `GET /api/v1/audit`.
-- 34 more tests (110 in total), including one test per system role and the two-organisation exit test.
-- Windows one-click runner `start.bat` with `START_HERE.txt`.
-
-### Added (bootstrap and website)
-
-- `scripts/create_owner.py`: creates the first organisation and its owner, prompts for the password twice without echo, hashes it with Argon2id, refuses to overwrite an existing account, and supports `--password-stdin` for automated runs.
-- `create-owner.bat` for a double-click on Windows, and `start-web.bat` to run the website.
-- `website/`: an early Next.js copy of the interface. It is **not** the running application: it is not built, not served and not used by the install path. The interface that runs is `backend/app/web/`, served by FastAPI with no build step. See `website/README.md`.
-
-### Added (password reset and diagnosis)
-
-- `--reset-password` on `scripts/create_owner.py` plus `reset-password.bat`: changes an existing account's password, signs out every open session, refuses an unknown email, and never prints the password.
-- `GET /api/v1/meta` now reports `database.driver` and, for SQLite, the absolute `database.path`, so it is obvious which file the API is reading.
-
-### Added (the website that actually renders)
-
-- The API now serves the site: `/` (public page), `/login`, `/app` and `/assets`, from plain HTML, CSS and JavaScript with no build step.
-- English default with a full Arabic dictionary and a real RTL layout: the direction attribute flips the page and the CSS uses logical properties, so nothing is merely translated.
-- Sign-in posts to the real `/api/v1/auth/login`, keeps the token in sessionStorage and mirrors it to a cookie so a refresh keeps the session.
-- The app shell shows the signed-in email and role, KPI placeholders with explicit empty states, and the live audit trail (with a "your role does not include this" panel on 403).
-- The service identity moved to `/api/v1/identity`; `/` is now the site.
-
-### Fixed
-
-- A refused request rolled back its own `access.denied` audit record. The refusal is now committed before the 403 is returned.
-
-### Not yet
-
-- PostgreSQL execution of the migrations and row-level security.
-- Tables for modules 02-09.
-- Password change and invitation acceptance endpoints.
-
-## [0.1.0] - 2026-12-24 - Phase 0 foundation
-
-### Added
-
-- Project structure with separated backend, documentation, infrastructure and scripts.
-- FastAPI application factory with configurable settings (`DAHEMA_` environment prefix).
-- `GET /` service identity endpoint.
-- `GET /health` liveness probe, independent of the database.
-- `GET /health/ready` readiness probe performing a real database round trip and returning 503 with the failing component.
-- `GET /api/v1/meta` build and capability metadata, including implemented and planned capabilities.
-- Structured JSON logging with request correlation.
-- `RequestIDMiddleware` that reuses or mints `X-Request-ID` and echoes it on every response.
-- One error envelope for HTTP, validation and unhandled errors, with no internal detail leaked to the client.
-- SQLAlchemy engine factory supporting SQLite and PostgreSQL URLs.
-- Configuration validation: supported database schemes, log levels, API prefix normalisation.
-- 28 automated tests across 7 test files, all passing.
-- Documentation set: charter, architecture, database design, module specifications, API specification, security design, roadmap, testing strategy, installation guide, user guide, contributing, changelog, phase 0 report.
-- `requirements.txt` with pinned, free and open-source dependencies.
-- `.env.example`, `.gitignore`.
-- `scripts/run_dev.sh`, `scripts/run_dev.ps1`, `scripts/smoke_test.py` (smoke test executed against a live server).
-- `docker-compose.yml` and `infrastructure/docker/Dockerfile.api` (written, not executed).
-- GitHub Actions workflow for the test suite (written, not executed).
-
-### Not included in this release
-
-- Database schema and migrations.
-- Authentication, organisations, roles, permissions.
-- Business modules 02-09.
-- The Next.js website.
-- Any use of PostgreSQL in a running deployment.
-
-## [Unreleased] - Landing page revision, audit and stage review
-
-### Changed
-
-- The served home page was reworked after the design review: larger body and caption type, shorter
-  sections, a real screenshot of the signed-in application beside the headline, and new sections for
-  a live product preview, how it works, security and trust, pricing plans and an FAQ, in that order.
-- Every new section has English and Egyptian Arabic copy; Arabic is a genuine right-to-left layout.
-- Pricing is presentational only: no billing system exists, no price is charged, and the plan
-  buttons say so.
-
-### Added
-
-- `docs/REPOSITORY_AUDIT.md`: inventory, architecture, schema, endpoint inventory, front end,
-  security assessment with the gaps named, test results, technical debt, implemented-versus-planned
-  matrix and prioritized roadmap.
-- `docs/STAGE_REVIEW.md`: the stage review with the evidence for each of the seven checks.
-- `website/README.md`: states that the Next.js copy is not the running application.
-
-### Verified at this stage
-
-- Full suite: 118 tests, 0 failures, 0 errors, no skips.
-- Fresh install on an empty database: `alembic upgrade head` (12 tables), reference data seeded
-  (16 permissions, 7 roles, 68 role grants), owner created, sign-in succeeded, `/api/v1/audit`
-  returned 200 with a token and 401 without one.
-
-## [Unreleased] - Module 02, data management (first slice)
-
-### Added
-
-- `POST /api/v1/data/datasets` (multipart), `GET /api/v1/data/datasets`,
-  `GET /api/v1/data/datasets/{id}` and `GET /api/v1/data/datasets/{id}/dashboard`, all requiring
-  `data.import` and scoped to the caller's organisation.
-- CSV and XLSX reading that never executes a formula: XLSX is read with `data_only=True` cached
-  values, CSV through the standard library, with hard limits of 25 MB, 200,000 rows and 200 columns.
-- Column type detection, missing values, duplicate rows, a quality score and a plain-language issue
-  list.
-- `datasets`, `dataset_columns`, `import_runs`, `import_issues` and `dataset_rows` tables in two
-  migrations (`f152ba35d929`, `8195ca604040`), both verified up and down on an empty database.
-- Drag-and-drop upload, quality report and dashboard panels in the served app, in English and Arabic.
-- `docs/DATA_MANAGEMENT.md` and 27 new tests (145 in total).
-
-## [Unreleased] - Analytics KPI layer
-
-### Added
-
-- `GET /api/v1/data/datasets/{id}/analytics` with a period filter, an optional previous-period
-  comparison and a monthly series.
-- A KPI catalogue where every entry carries a definition, a formula and the columns it used, mapped
-  from English and Arabic column names.
-- Stock is computed as a level (each item's latest row), not as a sum across rows.
-- An unavailable KPI stays empty instead of showing zero.
-- `docs/ANALYTICS.md` and eight endpoint tests (173 in total).
-
-## [Unreleased] - Data gaps closed, analytics and forecasting
-
-### Added
-
-- Filling missing values: constant, column mean or most common value, recorded in the cleaning run.
-- Column mapping onto business roles, stored per dataset and used by the KPI layer ahead of name
-  detection (migration `a98ff88f62f3`).
-- Importing every worksheet of a workbook in one action, each sheet as its own dataset.
-- Saved views per organisation (migration `57516ec86ce3`).
-- Forecasting with three models scored on a holdout window, a chosen model, a range and a plain
-  statement that a forecast is a projection with an error (`docs/FORECASTING.md`).
-- `docs/ANALYTICS.md`, `docs/FORECASTING.md` and 13 more tests (197 in total).
+- `2e94d5d` customer guides in the repository, English and Egyptian Arabic
+- `ff36c8c` user guides in the repository, English and Egyptian Arabic
+- `2a2cbe3` a clean-install smoke script and a CI job that starts the server, so a missing runtime dependency cannot ship again
+- `6a4d567` fix: python-multipart was missing from requirements, so a clean install could not start; add a start-up check that refuses to boot without it
+- `7159c53` email action reports the unconfigured state plainly and hands over the .eml
+- `b69bab0` SMTP sending behind config, unset by default; email action with .eml fallback
+- `90728a5` report email file: a complete .eml with the PDF attached, sent by a person not by the app
+- `e481ef2` PDF writer: a real file written by code, wired to reports as download.pdf
+- `ba7313c` optimisation with a dependency-free simplex, decision records with approvals, /decisions page
+- `26a0920` invitations: hashed one-time tokens, acceptance page, membership on accept
+- `cf4f948` sessions in an httpOnly cookie with a CSRF token on every state-changing request
+- `f6f7bd8` reports table: readable column spacing at narrow widths
+- `ef8aee0` reporting and exports: frozen reports, CSV and Excel downloads, login rate limiting
+- `66798fd` feat: close the data gaps, add analytics drill-down, saved views and forecasting
+- `e4a8746` feat(analytics): saved views per organisation
+- `4b2383c` feat(analytics): executive dashboard page
+- `98e2eb8` feat(analytics): drill down from a KPI to the rows behind it
+- `44d04fe` feat(analytics): gross profit and gross margin KPIs
+- `a7e9343` feat(analytics): KPI layer with definitions, period filter and comparison
+- `b505d73` feat(data): column operations, worksheet choice and import history
+- `c7cf538` feat(web): render coded issues as sentences in the page language
+- `2f3563d` feat(data): issues carry a code and params so they can be localised
+- `72ac2bf` feat(data): cleaning rules that remove rows and re-profile
+- `5c8f507` docs: record the Arabic limitation in the data module
+- `ca3a086` docs: data management module guide, status and changelog
+- `65e71b1` feat(web): drag and drop upload, quality report and dashboard in the app
+- `888491b` feat(data): upload, profile, detail and dashboard endpoints
+- `f4539c8` docs: record Module 02 progress in STATUS
+- `85d0e72` feat(data): read and profile uploaded CSV and XLSX files
+- `074637d` feat(data): Module 02 schema for datasets, columns, import runs and issues
+- `fcdb159` docs: bring the five stale documents in line with the code
+- `dfbea7c` docs: stage review with evidence for the landing revision and audit
+- `660d831` docs: repository audit, SQLite decision, website folder labelled
+- `67931ae` feat(web): rework the landing page after the design review
+- `e22ed58` feat: serve a real website from the API, no build step
+- `ecd70bb` fix: give the auth, audit and meta routes real response models
+- `70fa92e` feat: add password reset and report the database path
+- `e32c507` feat: declare the bearer scheme so Swagger shows an Authorize button
+- `6704e58` feat: add the owner bootstrap and the Next.js website source
+- `50874d1` feat: add login, logout, sessions and permission enforcement
+- `2ddc775` ci: add the backend test workflow
+- `60f2b1e` feat: add the identity, tenancy and audit schema with migrations
+- `d688143` chore: add the local docker compose stack
+- `95db093` docs: add the phase 0 documentation set
+- `1562abb` test: cover the api, configuration, error envelope and database probe
+- `799e989` feat: add FastAPI service with health probes
+- `373612e` chore: initialize project foundation
