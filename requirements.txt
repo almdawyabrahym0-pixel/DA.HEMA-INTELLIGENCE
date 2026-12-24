@@ -1,0 +1,15 @@
+# DA.HEMA Intelligence - backend runtime and test dependencies.
+# All packages below are free and open source (MIT / BSD / Apache-2.0).
+# Versions are the ones installed and verified in the Phase 0 environment
+# (Python 3.10.12, Linux). See docs/PHASE_0_REPORT.md.
+
+# --- runtime ---
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+pydantic-settings==2.15.0
+SQLAlchemy==2.0.59
+
+# --- tests ---
+pytest==9.2.0
+httpx==0.29.0

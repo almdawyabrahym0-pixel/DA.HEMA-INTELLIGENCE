@@ -1,0 +1,50 @@
+# Progress checklist
+
+Updated at the end of every phase. Legend: `[x]` done and verified, `[ ]` not
+started, `[~]` partly done, `[!]` written but not executed.
+
+## Phase 0 - foundation
+
+- [x] Environment inspection recorded (Python 3.10.12, Node 22.24.0, git 2.34.1, no Docker, no PostgreSQL)
+- [x] Repository structure with meaningful modules only
+- [x] FastAPI service with application factory
+- [x] `GET /` identity endpoint
+- [x] `GET /health` liveness endpoint (independent of the database)
+- [x] `GET /health/ready` readiness endpoint with a real database round trip
+- [x] `GET /api/v1/meta` capability metadata
+- [x] Structured JSON logging, request ids, timing header
+- [x] One error envelope with no internal detail leaked
+- [x] Configuration validation from the environment
+- [x] SQLAlchemy engine factory (SQLite and PostgreSQL URLs)
+- [x] Virtual environment created and dependencies installed
+- [x] 28 automated tests written and passing
+- [x] Service started with uvicorn and every route exercised over HTTP
+- [x] Smoke test script executed against a live server (7/7 checks)
+- [x] Documentation set (12 required documents plus the phase report)
+- [x] Windows PowerShell installation guide
+- [x] Local git repository with phase commits
+- [ ] GitHub publication (blocked: no repository credential available)
+- [!] Docker Compose stack (written, Docker unavailable to verify)
+- [!] GitHub Actions workflow (written, not yet executed)
+
+## Modules
+
+- [ ] 01 Core platform (identity, tenancy, RBAC, audit)
+- [ ] 02 Data management
+- [ ] 03 Business intelligence
+- [ ] 04 Demand intelligence
+- [ ] 05 Inventory and supply
+- [ ] 06 Procurement and production
+- [ ] 07 Finance
+- [ ] 08 Intelligence and optimisation engines
+- [ ] 09 Decision management
+- [~] 10 Security, audit and administration (foundation controls only)
+
+## Surfaces
+
+- [ ] Public website
+- [ ] Customer portal
+- [ ] Executive dashboard
+- [ ] Operational dashboard
+- [ ] Super admin portal
+- [ ] Arabic RTL interface

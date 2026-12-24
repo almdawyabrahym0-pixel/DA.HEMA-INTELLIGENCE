@@ -1,0 +1,10 @@
+[project]
+name = "dahema-intelligence"
+version = "0.1.0"
+description = "DA.HEMA Intelligence - Decision Intelligence Operating System (Phase 0 foundation)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]
+addopts = "-q --strict-markers"
