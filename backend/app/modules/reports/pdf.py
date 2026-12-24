@@ -199,7 +199,10 @@ def _figure(value, unit) -> str:
         return str(value)
     text = ("%d" % number) if abs(number - round(number)) < 1e-9 else ("%.2f" % number)
     if unit and unit not in ("money", "ratio"):
-        return text + " " + str(unit)
+        label = str(unit)
+        if abs(number - 1) < 1e-9 and label.endswith("s") and not label.endswith("ss"):
+            label = label[:-1]  # "1 item", not "1 items"
+        return text + " " + label
     return text
 
 
@@ -257,17 +260,30 @@ def render_report(payload: dict, *, report_name: str, generated_at: str, period:
     if forecast.get("forecast"):
         document.text("Model chosen: " + str(forecast.get("chosen")), size=10.5)
         for point in forecast["forecast"]:
-            document.text(
-                "%s: %s (range %s to %s)"
-                % (
-                    point.get("period"),
-                    _figure(point.get("value"), None),
-                    _figure(point.get("low"), None),
-                    _figure(point.get("high"), None),
-                ),
-                size=10.5,
-                indent=12,
-            )
+            low = point.get("low")
+            high = point.get("high")
+            shown = _figure(point.get("value"), None)
+            if low is not None and high is not None and abs(float(high) - float(low)) < 1e-9:
+                # A perfectly straight line leaves nothing to spread: say that,
+                # rather than printing a range that is not there.
+                document.text(
+                    "%s: %s (the fitted line is straight, so it gives no spread to quote)"
+                    % (point.get("period"), shown),
+                    size=10.5,
+                    indent=12,
+                )
+            else:
+                document.text(
+                    "%s: %s (range %s to %s)"
+                    % (
+                        point.get("period"),
+                        shown,
+                        _figure(low, None),
+                        _figure(high, None),
+                    ),
+                    size=10.5,
+                    indent=12,
+                )
         for model in forecast.get("models") or []:
             document.text(
                 "Scored model %s · error %s · error %% %s"

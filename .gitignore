@@ -24,3 +24,7 @@ out/
 .idea/
 .DS_Store
 Thumbs.db
+
+# A generated secret on a local run or a volume mount
+.secret_key
+uploads/

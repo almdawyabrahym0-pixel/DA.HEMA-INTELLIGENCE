@@ -87,3 +87,23 @@ def test_a_report_renders_with_its_figures_and_the_forecast_note():
     assert b"Sum of revenue over the period." in data
     assert b"projection with a measured error" in data
     assert b"Page 1 of 1" in data
+
+
+def test_a_straight_line_forecast_says_there_is_no_spread_instead_of_a_fake_range():
+    payload = {
+        "dataset_name": "Trend",
+        "source_file": "trend.csv",
+        "quality": {},
+        "kpis": [{"code": "items", "label": "items", "value": 1, "unit": "items", "definition": "d", "formula": "f", "columns": ["sku"]}],
+        "forecast": {
+            "chosen": "linear_trend",
+            "forecast": [{"period": "2026-10", "value": 1900, "low": 1900, "high": 1900}],
+            "models": [],
+            "note": "A forecast is a projection with a measured error, not a fact.",
+        },
+    }
+    data = render_report(payload, report_name="Straight", generated_at="2026-12-24 22:00", period="all data")
+    assert b"no spread to quote" in data
+    assert b"range 1900 to 1900" not in data
+    assert b"1 item" in data
+    assert b"1 items" not in data

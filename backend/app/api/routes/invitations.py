@@ -8,7 +8,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import CSRF_COOKIE, SESSION_COOKIE, current_principal, get_db, require_permission
+from app.api.deps import (
+    CSRF_COOKIE,
+    SESSION_COOKIE,
+    csrf_value_for,
+    current_principal,
+    get_db,
+    require_permission,
+)
 from app.modules.identity.access import Principal
 from app.modules.identity.auth import login_user
 from app.modules.identity.invitations import (
@@ -56,6 +63,15 @@ class AcceptResponse(BaseModel):
     role: str
 
 
+def _link(token: str) -> str:
+    """An absolute invitation link when the public address is known."""
+
+    from app.core.config import get_settings
+
+    base = get_settings().public_base_url.strip().rstrip("/")
+    return (base + "/invite/" + token) if base else ("/invite/" + token)
+
+
 def _body(invitation, token: str | None = None) -> InvitationBody:
     return InvitationBody(
         id=str(invitation.id),
@@ -63,7 +79,7 @@ def _body(invitation, token: str | None = None) -> InvitationBody:
         role=getattr(invitation, "role_slug", "") or "",
         expires_at=invitation.expires_at.isoformat(),
         accepted_at=invitation.accepted_at.isoformat() if invitation.accepted_at else None,
-        link=f"/invite/{token}" if token else None,
+        link=_link(token) if token else None,
     )
 
 
@@ -146,11 +162,26 @@ def accept_invitation(
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("user-agent"),
     )
+    from app.core.config import get_settings
+
+    settings = get_settings()
     response.set_cookie(
-        SESSION_COOKIE, access_token, httponly=True, samesite="lax", path="/", max_age=43200, secure=False
+        SESSION_COOKIE,
+        access_token,
+        httponly=True,
+        samesite="lax",
+        path="/",
+        max_age=43200,
+        secure=settings.cookie_secure,
     )
     response.set_cookie(
-        CSRF_COOKIE, secrets.token_urlsafe(32), httponly=False, samesite="lax", path="/", max_age=43200, secure=False
+        CSRF_COOKIE,
+        csrf_value_for(access_token),
+        httponly=False,
+        samesite="lax",
+        path="/",
+        max_age=43200,
+        secure=settings.cookie_secure,
     )
     return AcceptResponse(
         access_token=access_token, organization=organization.name, role=principal.role_slug

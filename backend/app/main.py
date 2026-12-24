@@ -25,6 +25,7 @@ from app.api.routes import (
     meta,
     optimization,
     reports,
+    setup,
 )
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
@@ -52,6 +53,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url="/redoc",
         openapi_url="/openapi.json",
     )
+    from app.core.runtime import prepare
+
+    settings = prepare(settings)
     app.state.settings = settings
     app.state.engine = build_engine(settings)
     app.state.session_factory = sessionmaker(
@@ -78,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(invitations.router, prefix=settings.api_v1_prefix)
     app.include_router(optimization.router, prefix=settings.api_v1_prefix)
     app.include_router(decisions.router, prefix=settings.api_v1_prefix)
+    app.include_router(setup.router, prefix=settings.api_v1_prefix)
 
     # Refuse to start if a file-upload route exists without python-multipart,
     # with a message that names the fix instead of a bare import error.
@@ -106,6 +111,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/invite/{token}", include_in_schema=False)
     def invite_page(token: str) -> FileResponse:
         return FileResponse(WEB_DIR / "invite.html")
+
+    @app.get("/setup", include_in_schema=False)
+    def setup_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "setup.html")
 
     @app.get("/decisions", include_in_schema=False)
     def decisions_page() -> FileResponse:

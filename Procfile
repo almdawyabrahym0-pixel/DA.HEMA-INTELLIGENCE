@@ -1,0 +1,1 @@
+web: alembic upgrade head && PYTHONPATH=backend python scripts/seed_reference_data.py && PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips="*"

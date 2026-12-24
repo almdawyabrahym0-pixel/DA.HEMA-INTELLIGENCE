@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>First setup - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/"><span class="dot"></span> DA.HEMA Intelligence</a>
+  </div>
+</header>
+
+<main class="wrap" style="max-width:540px;padding-block:56px">
+  <h1 class="page">First setup</h1>
+  <p class="page-sub">This installation has no account yet. Create the owner account once; this page closes itself afterwards.</p>
+  <div class="alert hidden" id="setup-alert"></div>
+  <form id="setup-form" class="panel">
+    <label for="email">Your email</label>
+    <input type="email" id="email" required dir="ltr" autocomplete="username" />
+    <label for="full_name">Your name</label>
+    <input type="text" id="full_name" required autocomplete="name" />
+    <label for="organization">Organisation name</label>
+    <input type="text" id="organization" required />
+    <label for="password">Password</label>
+    <input type="password" id="password" required minlength="10" autocomplete="new-password" />
+    <p class="muted">At least 10 characters. This is the owner account: it can do everything in this organisation.</p>
+    <button class="btn btn-primary" type="submit" id="setup-submit">Create the account</button>
+  </form>
+</main>
+
+<script src="/assets/setup.js"></script>
+</body>
+</html>

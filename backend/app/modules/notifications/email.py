@@ -1,0 +1,115 @@
+"""Sending one prepared message, over SMTP or over an HTTPS email API.
+
+Free application hosts commonly block outbound SMTP, so the transport is a
+setting rather than an assumption: ``smtp`` for a local install or a host that
+allows it, ``resend`` for an HTTPS API that works where SMTP is blocked. The
+message itself is built once, by the report layer, and handed here unchanged.
+"""
+
+from __future__ import annotations
+
+import json
+import smtplib
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from email.message import EmailMessage
+
+from app.core.config import Settings, get_settings, smtp_configured
+
+RESEND_ENDPOINT = "https://api.resend.com/emails"
+
+
+class MailNotConfigured(RuntimeError):
+    """No transport on this installation can send mail."""
+
+
+class MailSendFailed(RuntimeError):
+    """The transport refused the message, and says why."""
+
+
+@dataclass
+class Delivery:
+    provider: str
+    recipient: str
+
+
+def configured(settings: Settings | None = None) -> bool:
+    settings = settings or get_settings()
+    if settings.email_provider == "resend":
+        return bool(settings.resend_api_key.strip() and settings.resend_from.strip())
+    return smtp_configured(settings)
+
+
+def not_configured_message(settings: Settings | None = None) -> str:
+    settings = settings or get_settings()
+    if settings.email_provider == "resend":
+        return (
+            "Sending is not configured on this installation. Set DAHEMA_RESEND_API_KEY and "
+            "DAHEMA_RESEND_FROM, or download the .eml file and send it from your own mail client."
+        )
+    return (
+        "Sending is not configured on this installation. Download the .eml file and send it "
+        "from your own mail client, or set the SMTP settings in .env."
+    )
+
+
+def _send_resend(message: EmailMessage, settings: Settings) -> None:
+    body = {
+        "from": settings.resend_from,
+        "to": [message["To"]],
+        "subject": message["Subject"],
+        "text": message.get_body(preferencelist=("plain",)).get_content(),
+    }
+    attachments = []
+    for part in message.iter_attachments():
+        attachments.append(
+            {
+                "filename": part.get_filename(),
+                "content": __import__("base64").b64encode(part.get_content()).decode("ascii"),
+            }
+        )
+    if attachments:
+        body["attachments"] = attachments
+    request = urllib.request.Request(
+        RESEND_ENDPOINT,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Authorization": "Bearer " + settings.resend_api_key,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310
+            if response.status >= 300:
+                raise MailSendFailed("the email API answered " + str(response.status))
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", "replace")[:200]
+        raise MailSendFailed("the email API refused the message: " + detail) from error
+    except urllib.error.URLError as error:
+        raise MailSendFailed("the email API could not be reached: " + str(error.reason)) from error
+
+
+def _send_smtp(message: EmailMessage, settings: Settings) -> None:
+    try:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as client:
+            if settings.smtp_starttls:
+                client.starttls()
+            if settings.smtp_user:
+                client.login(settings.smtp_user, settings.smtp_password)
+            client.send_message(message)
+    except Exception as error:  # the reason matters more than the class
+        raise MailSendFailed("the mail server refused the message: " + str(error)[:200]) from error
+
+
+def send(message: EmailMessage, *, settings: Settings | None = None) -> Delivery:
+    settings = settings or get_settings()
+    if not configured(settings):
+        raise MailNotConfigured(not_configured_message(settings))
+    recipient = str(message["To"])
+    if settings.email_provider == "resend":
+        _send_resend(message, settings)
+        return Delivery(provider="resend", recipient=recipient)
+    _send_smtp(message, settings)
+    return Delivery(provider="smtp", recipient=recipient)

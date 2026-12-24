@@ -169,3 +169,5 @@ Decision records: [docs/DECISIONS.md](docs/DECISIONS.md).
 User guides (owner): [English](docs/USER_GUIDE_EN.md) · [بالعربي المصري](docs/USER_GUIDE_AR.md).
 
 Customer guides: [English](docs/CUSTOMER_GUIDE_EN.md) · [بالعربي المصري](docs/CUSTOMER_GUIDE_AR.md).
+
+Deployment on Railway: [English](docs/DEPLOY_RAILWAY.md) · [بالعربي](docs/DEPLOY_RAILWAY_AR.md).

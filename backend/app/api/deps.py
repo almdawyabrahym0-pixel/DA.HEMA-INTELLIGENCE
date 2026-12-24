@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import hashlib
+import hmac
 import secrets
 
 from fastapi import Depends, HTTPException, Request, status
@@ -28,6 +30,31 @@ def get_db(request: Request) -> Iterator[Session]:
 
 # Declaring the scheme (not just reading the header) is what puts the
 # Authorize button on the Swagger page, so a token can be pasted there once.
+def csrf_value_for(token: str) -> str:
+    """The CSRF value for a session: derived from the secret when one is set.
+
+    Deriving it means the value is not stored anywhere and cannot be replayed
+    against a different session. Without a secret (a local install), a random
+    value is used and compared against the cookie.
+    """
+
+    from app.core.config import get_settings
+
+    secret = get_settings().secret_key
+    if not secret:
+        return secrets.token_urlsafe(32)
+    return hmac.new(secret.encode("utf-8"), token.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def expected_csrf_for(token: str) -> str | None:
+    from app.core.config import get_settings
+
+    secret = get_settings().secret_key
+    if not secret:
+        return None
+    return hmac.new(secret.encode("utf-8"), token.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 SESSION_COOKIE = "dahema_session"
 CSRF_COOKIE = "dahema_csrf"
 CSRF_HEADER = "X-CSRF-Token"
@@ -58,7 +85,12 @@ def bearer_token(
     if token and from_cookie and request.method in UNSAFE_METHODS:
         sent = request.headers.get(CSRF_HEADER, "")
         expected = request.cookies.get(CSRF_COOKIE, "")
-        if not sent or not expected or not secrets.compare_digest(sent, expected):
+        derived = expected_csrf_for(token)
+        if derived is not None:
+            valid = bool(sent) and secrets.compare_digest(sent, derived)
+        else:
+            valid = bool(sent) and bool(expected) and secrets.compare_digest(sent, expected)
+        if not valid:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="missing or invalid CSRF token",

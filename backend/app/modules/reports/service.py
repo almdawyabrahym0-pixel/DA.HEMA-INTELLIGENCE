@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
 from app.modules.data import service as data_service
+from app.core.config import get_settings
 from app.modules.data.service import DataError
 from app.modules.data.models import Report
 from app.modules.identity.access import Principal, enforce_permission
@@ -175,8 +176,13 @@ def to_pdf(session: Session, principal: Principal, report_id: uuid.UUID) -> tupl
     return f"{_slug(report.name)}.pdf", data
 
 
-class MailNotConfigured(RuntimeError):
-    """There is no mail server configured on this installation."""
+from app.modules.notifications.email import (  # noqa: E402
+    MailNotConfigured,
+    MailSendFailed,
+    configured as mail_configured,
+    not_configured_message,
+    send as send_mail,
+)
 
 
 def _build_message(report, *, sender: str, recipient: str, note: str | None = None):
@@ -240,33 +246,20 @@ def send_report(
     recipient: str,
     note: str | None = None,
 ) -> dict[str, Any]:
-    """Send a report by email, if this installation has a mail server configured."""
+    """Send a report by email, through whichever transport this host allows."""
 
-    import smtplib
-
-    from app.core.config import get_settings, smtp_configured
-
-    settings = get_settings()
     report = get_report(session, principal, report_id)
-    if not smtp_configured(settings):
-        raise MailNotConfigured(
-            "Sending is not configured on this installation. Download the .eml file and send it "
-            "from your own mail client, or set the SMTP settings in .env."
-        )
+    if not mail_configured():
+        raise MailNotConfigured(not_configured_message())
     if "@" not in recipient:
         raise DataError("invalid_recipient", "That does not look like an email address.")
 
-    message = _build_message(
-        report, sender=settings.smtp_from, recipient=recipient, note=note
-    )
+    settings = get_settings()
+    sender = settings.resend_from if settings.email_provider == "resend" else settings.smtp_from
+    message = _build_message(report, sender=sender, recipient=recipient, note=note)
     try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as client:
-            if settings.smtp_starttls:
-                client.starttls()
-            if settings.smtp_user:
-                client.login(settings.smtp_user, settings.smtp_password)
-            client.send_message(message)
-    except Exception as error:  # the reason matters more than the class
+        delivery = send_mail(message)
+    except MailSendFailed as error:
         record_audit(
             session,
             action="report.emailed",
@@ -277,7 +270,7 @@ def send_report(
             payload={"recipient": recipient, "status": "failed", "reason": str(error)[:300]},
         )
         session.commit()
-        raise DataError("send_failed", "The mail server refused the message: " + str(error)[:200]) from error
+        raise DataError("send_failed", str(error)) from error
 
     record_audit(
         session,
@@ -286,10 +279,15 @@ def send_report(
         entity_id=report.id,
         organization_id=principal.organization_id,
         actor_user_id=principal.user_id,
-        payload={"recipient": recipient, "status": "sent"},
+        payload={"recipient": recipient, "status": "sent", "provider": delivery.provider},
     )
     session.commit()
-    return {"status": "sent", "recipient": recipient, "report": report.name}
+    return {
+        "status": "sent",
+        "recipient": recipient,
+        "report": report.name,
+        "provider": delivery.provider,
+    }
 
 
 def to_eml(

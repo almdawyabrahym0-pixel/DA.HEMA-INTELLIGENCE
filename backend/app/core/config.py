@@ -7,10 +7,12 @@ paid plan or a paid API.
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["local", "test", "staging", "production"]
@@ -36,7 +38,18 @@ class Settings(BaseSettings):
     log_level: LogLevel = "INFO"
     api_v1_prefix: str = "/api/v1"
     database_url: str = "sqlite:///./dahema_dev.db"
+    port: int = 8000
+    secret_key: str = ""
+    uploads_dir: str = "./uploads"
     cors_origins: list[str] = []
+
+    # Cookies: set DAHEMA_COOKIE_SECURE=true on any HTTPS deployment so the
+    # session cookie is never sent over plain HTTP.
+    cookie_secure: bool = False
+
+    # The public address, when the app is served behind a proxy, so anything
+    # that needs an absolute link can build one.
+    public_base_url: str = ""
 
     # Outgoing mail. Empty by default: with nothing set, the application says
     # sending is not configured instead of pretending to send.
@@ -46,6 +59,28 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = ""
     smtp_starttls: bool = True
+
+    # Some hosts block outbound SMTP. With email_provider="resend" the same
+    # message goes out over HTTPS instead, and SMTP stays available locally.
+    email_provider: Literal["smtp", "resend"] = "smtp"
+    resend_api_key: str = ""
+    resend_from: str = ""
+
+    @model_validator(mode="after")
+    def _defaults_for_a_hosted_run(self) -> "Settings":
+        """On a host with a mounted volume, keep data there unless told otherwise.
+
+        The volume is the only place that survives a redeploy, so a database that
+        defaults to the working directory would be wiped on every deploy.
+        """
+
+        volume = Path("/data")
+        if volume.is_dir():
+            if "DAHEMA_DATABASE_URL" not in os.environ and self.database_url.endswith("dahema_dev.db"):
+                object.__setattr__(self, "database_url", "sqlite:////data/app.db")
+            if "DAHEMA_UPLOADS_DIR" not in os.environ and self.uploads_dir == "./uploads":
+                object.__setattr__(self, "uploads_dir", "/data/uploads")
+        return self
 
     @field_validator("api_v1_prefix")
     @classmethod

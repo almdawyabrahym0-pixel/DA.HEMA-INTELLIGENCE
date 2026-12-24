@@ -9,9 +9,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.api.deps import (
     CSRF_COOKIE,
     SESSION_COOKIE,
+    csrf_value_for,
     bearer_token,
     current_principal,
     get_db,
@@ -103,6 +105,7 @@ def login(
     # can never read it. A separate, readable CSRF cookie is paired with it and
     # must come back in the X-CSRF-Token header on every state-changing request.
     # secure=True is the right setting as soon as the app is served over HTTPS.
+    settings = get_settings()
     response.set_cookie(
         SESSION_COOKIE,
         token,
@@ -110,16 +113,16 @@ def login(
         samesite="lax",
         path="/",
         max_age=43200,
-        secure=False,
+        secure=settings.cookie_secure,
     )
     response.set_cookie(
         CSRF_COOKIE,
-        secrets.token_urlsafe(32),
+        csrf_value_for(token),
         httponly=False,
         samesite="lax",
         path="/",
         max_age=43200,
-        secure=False,
+        secure=settings.cookie_secure,
     )
     return LoginResponse(
         access_token=token,
