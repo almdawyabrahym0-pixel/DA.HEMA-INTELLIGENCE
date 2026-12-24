@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Settings - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/app"><span class="dot"></span> DA.HEMA Intelligence</a>
+    <nav class="nav">
+      <a href="/app" data-i18n="app.nav.overview">Overview</a>
+      <a href="/executive" data-i18n="exec.title">Executive dashboard</a>
+      <a href="/reports" data-i18n="reports.title">Reports</a>
+      <a href="/decisions" data-i18n="decisions.title">Decisions</a>
+      <a href="/settings" class="active" data-i18n="settings.title">Settings</a>
+      <a href="/docs" data-i18n="nav.docs">Documentation</a>
+    </nav>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="who" class="muted"></span>
+      <button class="btn btn-ghost" id="lang" type="button">العربية</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" style="max-width:640px;padding-block:34px 70px">
+  <h1 class="page" data-i18n="settings.title">Settings</h1>
+  <p class="page-sub" data-i18n="settings.sub">How the interface reads numbers and dates for you. These are your own settings, not the organisation's.</p>
+  <div class="alert hidden" id="settings-alert"></div>
+  <form class="panel settings-form" id="settings-form">
+    <label class="field" for="language">
+      <span data-i18n="settings.language">Language</span>
+      <select id="language">
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </label>
+
+    <label class="field" for="timezone">
+      <span data-i18n="settings.timezone">Timezone</span>
+      <input type="text" id="timezone" dir="ltr" placeholder="Africa/Cairo" />
+    </label>
+
+    <label class="field" for="date_format">
+      <span data-i18n="settings.dateFormat">Date format</span>
+      <select id="date_format">
+        <option value="YYYY-MM-DD">2026-12-25</option>
+        <option value="DD/MM/YYYY">25/12/2026</option>
+        <option value="MM/DD/YYYY">12/25/2026</option>
+        <option value="DD-MM-YYYY">25-12-2026</option>
+      </select>
+    </label>
+
+    <label class="field" for="currency">
+      <span data-i18n="settings.currency">Currency label</span>
+      <input type="text" id="currency" dir="ltr" placeholder="EGP" maxlength="8" />
+    </label>
+    <p class="muted field-note" data-i18n="settings.currencyNote">A label only: the figures come from your files, this changes how the unit is shown.</p>
+
+    <button class="btn btn-primary" type="submit" id="settings-save" data-i18n="settings.save">Save</button>
+  </form>
+</main>
+
+<script src="/assets/i18n.js"></script>
+<script>window.DAHEMA_PAGE = "settings";</script>
+<script src="/assets/app.js"></script>
+<script src="/assets/settings.js"></script>
+</body>
+</html>

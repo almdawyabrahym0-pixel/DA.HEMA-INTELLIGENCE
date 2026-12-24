@@ -24,6 +24,7 @@ from app.api.routes import (
     invitations,
     meta,
     optimization,
+    preferences,
     reports,
     setup,
 )
@@ -86,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(optimization.router, prefix=settings.api_v1_prefix)
     app.include_router(decisions.router, prefix=settings.api_v1_prefix)
     app.include_router(setup.router, prefix=settings.api_v1_prefix)
+    app.include_router(preferences.router, prefix=settings.api_v1_prefix)
 
     # Refuse to start if a file-upload route exists without python-multipart,
     # with a message that names the fix instead of a bare import error.
@@ -118,6 +120,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/invite/{token}", include_in_schema=False)
     def invite_page(token: str) -> FileResponse:
         return FileResponse(WEB_DIR / "invite.html")
+
+    @app.get("/settings", include_in_schema=False)
+    def settings_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "settings.html")
 
     @app.get("/setup", include_in_schema=False)
     def setup_page() -> FileResponse:

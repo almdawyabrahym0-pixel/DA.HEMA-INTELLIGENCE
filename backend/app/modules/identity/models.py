@@ -179,3 +179,21 @@ class UserSession(UUIDPrimaryKeyMixin, Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ip_address: Mapped[str | None] = mapped_column(String(45))
     user_agent: Mapped[str | None] = mapped_column(String(255))
+
+
+class UserPreference(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One row per user: how they want the interface to behave.
+
+    Kept per user rather than per organisation, because two people in the same
+    organisation may read numbers in different currencies and dates.
+    """
+
+    __tablename__ = "user_preferences"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
+    )
+    language: Mapped[str] = mapped_column(String(8), nullable=False, default="en")
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
+    date_format: Mapped[str] = mapped_column(String(20), nullable=False, default="YYYY-MM-DD")
+    currency: Mapped[str] = mapped_column(String(8), nullable=False, default="")

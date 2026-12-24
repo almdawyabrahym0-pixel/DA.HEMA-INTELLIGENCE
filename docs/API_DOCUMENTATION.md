@@ -39,6 +39,8 @@ Every endpoint is under `/api/v1` except `/health`. Authentication is a bearer t
 | POST | `/api/v1/invitations/{token}/accept` | Accept an invitation and sign in (public) | invitations |
 | GET | `/api/v1/invitations/{token}/preview` | What the acceptance page may show (public) | invitations |
 | GET | `/api/v1/meta` | Build and capability metadata | meta |
+| GET | `/api/v1/me/preferences` | The caller's own interface preferences | preferences |
+| PUT | `/api/v1/me/preferences` | Change the caller's own interface preferences | preferences |
 | POST | `/api/v1/optimize` | Maximise margin subject to a budget and a storage limit | optimisation |
 | POST | `/api/v1/reports` | Generate a report and keep its figures | reports |
 | GET | `/api/v1/reports` | Reports in the caller's organisation | reports |

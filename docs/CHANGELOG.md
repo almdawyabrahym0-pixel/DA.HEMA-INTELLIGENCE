@@ -5,6 +5,7 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- `eece74c` per-user interface preferences: language, timezone, date format and currency label, saved on /settings and adopted by every page
 - `5abeff9` detect a hosted run from the platform itself: production settings, secure cookies and absolute links with no variables set
 - `6b89bea` one database resolver, a start script that stops instead of serving an unmigrated schema, and a start-up schema check
 - `ac64c4d` deploy on a container host with zero configuration: Dockerfile, volume-aware defaults, persisted secret, proxy headers, first-run setup page, PDF wording fixes

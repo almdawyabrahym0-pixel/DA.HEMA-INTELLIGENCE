@@ -338,3 +338,17 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 #reports-table td:nth-child(1) { white-space: normal; min-width: 180px; }
 .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row-actions .btn { padding: 5px 11px; font-size: 12.5px; }
+
+/* Settings: stacked field rows */
+.settings-form { padding: 26px 28px 28px; }
+.settings-form .field { display: block; margin-block-end: 18px; }
+.settings-form .field span { display: block; margin-block-end: 7px; font-size: 13px; color: var(--muted); }
+.settings-form .field select,
+.settings-form .field input[type="text"] {
+  width: 100%; padding: 11px 13px; border-radius: 10px;
+  background: rgba(16, 28, 50, 0.9); color: var(--text);
+  border: 1px solid var(--line); font-size: 15px; font-family: inherit;
+}
+.settings-form .field select:focus,
+.settings-form .field input[type="text"]:focus { border-color: var(--electric); outline: none; }
+.settings-form .field-note { margin: -6px 0 22px; font-size: 13.5px; line-height: 1.6; }

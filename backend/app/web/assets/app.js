@@ -15,6 +15,32 @@
     return saved === "ar" ? "ar" : "en";
   }
 
+  function hasExplicitLang() {
+    if (localStorage.getItem(LANG_KEY)) return true;
+    return /(?:^|;\s*)dahema_lang=/.test(document.cookie);
+  }
+
+  /* The language saved on the settings page is the default. The local toggle
+     still wins, so a visitor who flipped the switch on the public site keeps
+     their choice. */
+  function adoptSavedLanguage() {
+    if (hasExplicitLang()) return;
+    fetch("/api/v1/me/preferences", { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (prefs) {
+        if (!prefs || (prefs.language !== "ar" && prefs.language !== "en")) return;
+        document.cookie = "dahema_lang=" + prefs.language + "; path=/; max-age=31536000; samesite=lax";
+        applyLanguage();
+      })
+      .catch(function () {});
+  }
+
+  function setLanguage(next) {
+    localStorage.setItem(LANG_KEY, next);
+    document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
+    applyLanguage();
+  }
+
   function t(key) {
     var table = dict[lang()] || dict.en;
     return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : (dict.en[key] || key);
@@ -224,7 +250,9 @@
   }
 
   /* ---------------- boot ---------------- */
+  window.DAHEMA_SET_LANG = setLanguage;
   applyLanguage();
+  adoptSavedLanguage();
   var langButton = document.getElementById("lang");
   if (langButton) langButton.addEventListener("click", toggleLanguage);
 
