@@ -22,23 +22,44 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(min_length=3, max_length=320)
-    password: str = Field(min_length=1, max_length=256)
+    email: str = Field(min_length=3, max_length=320, examples=["owner@example.com"])
+    password: str = Field(min_length=1, max_length=256, examples=["your password"])
     organization_id: uuid.UUID | None = None
 
 
-def _principal_body(principal: Principal) -> dict[str, object]:
-    return {
+class PrincipalBody(BaseModel):
+    user_id: str
+    email: str
+    organization_id: str
+    role: str
+    permissions: list[str]
+
+
+class LoginResponse(BaseModel):
+    access_token: str = Field(description="Send this as: Authorization: Bearer <access_token>")
+    token_type: str = "bearer"
+    expires_at: str
+    principal: PrincipalBody
+
+
+class LogoutResponse(BaseModel):
+    revoked: bool
+
+
+def _principal_body(principal: Principal) -> PrincipalBody:
+    return PrincipalBody(**{
         "user_id": str(principal.user_id),
         "email": principal.email,
         "organization_id": str(principal.organization_id),
         "role": principal.role_slug,
         "permissions": sorted(principal.permissions),
-    }
+    })
 
 
 @router.post("/login", summary="Exchange credentials for a session token")
-def login(payload: LoginRequest, request: Request, session: Session = Depends(get_db)) -> dict:
+def login(
+    payload: LoginRequest, request: Request, session: Session = Depends(get_db)
+) -> LoginResponse:
     client = request.client
     try:
         token, principal, expires_at = login_user(
@@ -58,21 +79,21 @@ def login(payload: LoginRequest, request: Request, session: Session = Depends(ge
             status_code=status.HTTP_403_FORBIDDEN, detail=str(error)
         ) from error
 
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "expires_at": expires_at.isoformat(),
-        "principal": _principal_body(principal),
-    }
+    return LoginResponse(
+        access_token=token,
+        token_type="bearer",
+        expires_at=expires_at.isoformat(),
+        principal=_principal_body(principal),
+    )
 
 
 @router.post("/logout", summary="Revoke the current session")
 def logout_route(
     token: str = Depends(bearer_token), session: Session = Depends(get_db)
-) -> dict[str, bool]:
-    return {"revoked": logout(session, token)}
+) -> LogoutResponse:
+    return LogoutResponse(revoked=logout(session, token))
 
 
 @router.get("/me", summary="Who the current token belongs to")
-def me(principal: Principal = Depends(current_principal)) -> dict:
+def me(principal: Principal = Depends(current_principal)) -> PrincipalBody:
     return _principal_body(principal)
