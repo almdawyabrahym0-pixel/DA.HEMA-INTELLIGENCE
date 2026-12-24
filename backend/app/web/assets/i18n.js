@@ -786,3 +786,19 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "dec.reject": "رفض",
   "dec.failed": "الإجراء فشل."
 });
+Object.assign(window.DAHEMA_I18N["en"], {
+  "reports.emailTo": "Send to",
+  "reports.email": "Email",
+  "reports.needAddress": "Type the recipient address first.",
+  "reports.sentTo": "Report sent to",
+  "reports.emailFailed": "The email could not be sent.",
+  "reports.fallbackNote": "Downloaded the email file instead: open it and press send in your mail client."
+});
+Object.assign(window.DAHEMA_I18N["ar"], {
+  "reports.emailTo": "ابعت لـ",
+  "reports.email": "إيميل",
+  "reports.needAddress": "اكتب إيميل المستلم الأول.",
+  "reports.sentTo": "التقرير اتبعت لـ",
+  "reports.emailFailed": "الإيميل مبعوتش.",
+  "reports.fallbackNote": "نزّلنا ملف الإيميل بدلًا منه: افتحه وابعت من برنامج الميل عندك."
+});

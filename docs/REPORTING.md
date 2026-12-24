@@ -67,6 +67,12 @@ Limits, stated plainly: text only, no charts, no images, no embedded fonts, and
 characters outside WinAnsi are printed as "?". A very long report runs to more
 pages, which the writer handles, with "Page n of m" in the footer.
 
+## Sending
+
+Sending is available only when SMTP settings exist in `.env`; with none set, the
+send action refuses and offers the `.eml` file. The settings and the tests are in
+[EMAIL.md](EMAIL.md).
+
 ## The email file
 
 `GET /api/v1/reports/{id}/email.eml?to=someone@example.com` returns a complete

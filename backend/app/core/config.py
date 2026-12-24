@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./dahema_dev.db"
     cors_origins: list[str] = []
 
+    # Outgoing mail. Empty by default: with nothing set, the application says
+    # sending is not configured instead of pretending to send.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True
+
     @field_validator("api_v1_prefix")
     @classmethod
     def _normalise_prefix(cls, value: str) -> str:
@@ -54,6 +63,12 @@ class Settings(BaseSettings):
                 "database_url must be a sqlite:// or postgresql:// URL, got: " + value
             )
         return value
+
+
+def smtp_configured(settings: "Settings") -> bool:
+    """True only when a host and a from address are both set."""
+
+    return bool(settings.smtp_host.strip() and settings.smtp_from.strip())
 
 
 @lru_cache

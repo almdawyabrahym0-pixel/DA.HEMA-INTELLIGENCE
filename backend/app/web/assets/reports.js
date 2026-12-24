@@ -89,6 +89,10 @@
             });
             actions.appendChild(link);
           });
+          var email = node("button", "btn btn-ghost", t("reports.email"));
+          email.type = "button";
+          email.addEventListener("click", function () { emailReport(report.id); });
+          actions.appendChild(email);
           var remove = node("button", "btn btn-ghost", t("reports.delete"));
           remove.type = "button";
           remove.addEventListener("click", function () { removeReport(report.id); });
@@ -119,6 +123,54 @@
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
         alertBox(t("reports.downloaded") + " " + result.name);
+      })
+      .catch(function (error) { alertBox(error.message); });
+  }
+
+  function emailReport(id) {
+    var field = document.getElementById("email-to");
+    var address = field && field.value.trim() ? field.value.trim() : "";
+    if (!address || address.indexOf("@") < 0) { alertBox(t("reports.needAddress")); return; }
+    fetch("/api/v1/reports/" + id + "/send", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      credentials: "same-origin",
+      body: JSON.stringify({ to: address })
+    })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          if (response.ok) return { sent: true };
+          var detail = body.error ? body.error.detail || body.error.message : body.detail;
+          if (detail && detail.code === "smtp_not_configured") {
+            return { sent: false, message: detail.message, fallback: true };
+          }
+          throw new Error(typeof detail === "object" ? detail.message : (detail || t("reports.emailFailed")));
+        });
+      })
+      .then(function (result) {
+        if (result.sent) { alertBox(t("reports.sentTo") + " " + address); return; }
+        alertBox(result.message + " " + t("reports.fallbackNote"));
+        downloadEml(id, address);
+      })
+      .catch(function (error) { alertBox(error.message); });
+  }
+
+  function downloadEml(id, address) {
+    fetch("/api/v1/reports/" + id + "/email.eml?to=" + encodeURIComponent(address) +
+          "&sender=" + encodeURIComponent("reports@localhost"), { headers: headers({}), credentials: "same-origin" })
+      .then(function (response) {
+        if (!response.ok) throw new Error(t("reports.downloadFailed"));
+        return response.blob();
+      })
+      .then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "report.eml";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
       })
       .catch(function (error) { alertBox(error.message); });
   }

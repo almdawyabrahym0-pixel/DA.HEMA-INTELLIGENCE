@@ -206,3 +206,40 @@ def download_eml(
         media_type="message/rfc822",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+class SendRequest(BaseModel):
+    to: str = Field(min_length=3, max_length=320)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+@router.post("/{report_id}/send", summary="Email a report, if SMTP is configured")
+def send_report(
+    report_id: uuid.UUID,
+    payload: SendRequest,
+    principal: Principal = Depends(require_permission("analytics.read")),
+    session: Session = Depends(get_db),
+) -> dict:
+    from app.modules.data.service import DataError
+    from app.modules.reports.service import MailNotConfigured
+
+    try:
+        return service.send_report(
+            session, principal, report_id, recipient=payload.to.strip(), note=payload.note
+        )
+    except ReportNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except MailNotConfigured as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "smtp_not_configured",
+                "message": str(error),
+                "fallback": f"/api/v1/reports/{report_id}/email.eml?to={payload.to.strip()}",
+            },
+        ) from error
+    except DataError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": error.code, "message": error.message},
+        ) from error
