@@ -137,6 +137,8 @@ class ImportIssue(UUIDPrimaryKeyMixin, Base):
     row_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     column_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     issue_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    params: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     message: Mapped[str] = mapped_column(Text, nullable=False)
 
     run: Mapped[ImportRun] = relationship(back_populates="issues")

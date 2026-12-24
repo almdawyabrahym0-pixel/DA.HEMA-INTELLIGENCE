@@ -318,6 +318,8 @@ def profile(table: Table) -> Profile:
             issues.append(
                 {
                     "issue_type": "missing_value",
+                    "code": "column_empty",
+                    "params": {"column": name},
                     "column_name": name,
                     "row_number": None,
                     "message": f"The column '{name}' is empty in every row.",
@@ -329,6 +331,13 @@ def profile(table: Table) -> Profile:
                 issues.append(
                     {
                         "issue_type": "missing_value",
+                        "code": "missing_share",
+                        "params": {
+                            "column": name,
+                            "missing": null_count,
+                            "total": row_count,
+                            "percent": round(share * 100),
+                        },
                         "column_name": name,
                         "row_number": None,
                         "message": (
@@ -341,6 +350,8 @@ def profile(table: Table) -> Profile:
             issues.append(
                 {
                     "issue_type": "type_mismatch",
+                    "code": "mixed_type",
+                    "params": {"column": name},
                     "column_name": name,
                     "row_number": None,
                     "message": (
@@ -355,6 +366,8 @@ def profile(table: Table) -> Profile:
                 issues.append(
                     {
                         "issue_type": "negative_value",
+                        "code": "negative_values",
+                        "params": {"column": name, "count": len(negatives)},
                         "column_name": name,
                         "row_number": None,
                         "message": f"{len(negatives)} rows in '{name}' are negative.",
@@ -363,7 +376,10 @@ def profile(table: Table) -> Profile:
 
     seen_rows: set[tuple[str, ...]] = set()
     duplicate_rows = 0
-    for row in table.rows:
+    for position, row in enumerate(table.rows):
+        # The row number is the position in the file (header is row 1), so the
+        # report points at the duplicate itself, not at the row it repeats.
+        row_number = position + 2
         key = tuple(row)
         if key in seen_rows:
             duplicate_rows += 1
@@ -371,8 +387,10 @@ def profile(table: Table) -> Profile:
                 issues.append(
                     {
                         "issue_type": "duplicate_row",
+                        "code": "duplicate_row",
+                        "params": {"row": row_number},
                         "column_name": None,
-                        "row_number": table.rows.index(row) + 2,
+                        "row_number": row_number,
                         "message": "This row repeats an earlier row exactly.",
                     }
                 )
@@ -394,6 +412,8 @@ def profile(table: Table) -> Profile:
         issues.append(
             {
                 "issue_type": "missing_value",
+                "code": "no_rows",
+                "params": {},
                 "column_name": None,
                 "row_number": None,
                 "message": "The file has a header but no data rows.",

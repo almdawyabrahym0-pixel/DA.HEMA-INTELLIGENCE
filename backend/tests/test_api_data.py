@@ -277,3 +277,14 @@ def test_clean_cannot_touch_another_organisations_dataset(api_client, owner_head
         json={"drop_duplicates": True, "drop_incomplete": False},
     )
     assert response.status_code == 404
+
+
+def test_issue_carries_a_code_and_params_for_localisation(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    issues = created["issues"]
+    assert issues, "the duplicate row and the missing cell should both be reported"
+    duplicate = [issue for issue in issues if issue["issue_type"] == "duplicate_row"][0]
+    assert duplicate["code"] == "duplicate_row"
+    assert duplicate["params"]["row"] == 4
+    # the English sentence stays as a fallback for clients that do not translate
+    assert duplicate["message"]

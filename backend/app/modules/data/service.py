@@ -129,6 +129,8 @@ def store_upload(
                 row_number=issue.get("row_number"),
                 column_name=issue.get("column_name"),
                 issue_type=str(issue.get("issue_type")),
+                code=issue.get("code"),
+                params=issue.get("params"),
                 message=str(issue.get("message")),
             )
         )
@@ -420,6 +422,8 @@ def clean_dataset(
                 row_number=issue.get("row_number"),
                 column_name=issue.get("column_name"),
                 issue_type=str(issue.get("issue_type")),
+                code=issue.get("code"),
+                params=issue.get("params"),
                 message=str(issue.get("message")),
             )
         )

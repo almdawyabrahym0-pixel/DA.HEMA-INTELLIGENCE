@@ -35,6 +35,8 @@ class IssueBody(BaseModel):
     row_number: int | None
     column_name: str | None
     issue_type: str
+    code: str | None = None
+    params: dict | None = None
     message: str
 
 
@@ -125,6 +127,8 @@ def _detail(session: Session, dataset, run) -> DatasetDetail:
             row_number=issue.row_number,
             column_name=issue.column_name,
             issue_type=issue.issue_type,
+            code=issue.code,
+            params=issue.params,
             message=issue.message,
         )
         for issue in service.issues_for_run(session, run)
