@@ -159,3 +159,5 @@ The current state of the code, including what is built and what is not, is recor
 Not yet chosen. Until one is added, all rights are reserved by the author.
 
 Session handling and CSRF protection: [docs/SECURITY.md](docs/SECURITY.md).
+
+Invitations: [docs/INVITATIONS.md](docs/INVITATIONS.md).
