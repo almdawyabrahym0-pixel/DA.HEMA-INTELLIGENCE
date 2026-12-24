@@ -63,29 +63,37 @@ class AcceptResponse(BaseModel):
     role: str
 
 
-def _link(token: str) -> str:
-    """An absolute invitation link when the public address is known."""
+def _link(token: str, request: Request | None = None) -> str:
+    """An invitation link that a person can actually click.
+
+    The configured public address wins; otherwise the address the request
+    arrived on is used, which already honours the proxy headers, so a hosted
+    install produces an absolute https link without anyone setting a variable.
+    """
 
     from app.core.config import get_settings
 
     base = get_settings().public_base_url.strip().rstrip("/")
+    if not base and request is not None:
+        base = str(request.base_url).rstrip("/")
     return (base + "/invite/" + token) if base else ("/invite/" + token)
 
 
-def _body(invitation, token: str | None = None) -> InvitationBody:
+def _body(invitation, token: str | None = None, request: Request | None = None) -> InvitationBody:
     return InvitationBody(
         id=str(invitation.id),
         email=invitation.email,
         role=getattr(invitation, "role_slug", "") or "",
         expires_at=invitation.expires_at.isoformat(),
         accepted_at=invitation.accepted_at.isoformat() if invitation.accepted_at else None,
-        link=_link(token) if token else None,
+        link=_link(token, request) if token else None,
     )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Invite someone to the organisation")
 def create(
     payload: CreateRequest,
+    request: Request,
     principal: Principal = Depends(require_permission("user.manage")),
     session: Session = Depends(get_db),
 ) -> InvitationBody:
@@ -95,7 +103,7 @@ def create(
         )
     except InvitationError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
-    body = _body(invitation, token)
+    body = _body(invitation, token, request)
     body.role = payload.role
     return body
 

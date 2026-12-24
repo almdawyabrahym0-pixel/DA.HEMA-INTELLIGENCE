@@ -332,3 +332,45 @@ def test_the_image_and_the_platform_use_the_same_start_script():
     assert "container_start.sh" in dockerfile
     assert deploy["deploy"]["startCommand"].endswith("container_start.sh")
     assert deploy["build"]["builder"] == "DOCKERFILE"
+
+
+def test_a_hosted_run_is_detected_without_any_variable_set(tmp_path, monkeypatch):
+    """The deployed log read environment=local and cookie_secure=False, which is
+    wrong on a public https host. The host now identifies itself."""
+
+    from app.core import runtime
+
+    monkeypatch.chdir(tmp_path)
+    for name in ("DAHEMA_ENVIRONMENT", "DAHEMA_DATABASE_URL", "DAHEMA_SECRET_KEY", "DAHEMA_COOKIE_SECURE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
+    monkeypatch.setenv("RAILWAY_PUBLIC_DOMAIN", "da-hema-production.up.railway.app")
+
+    prepared = runtime.prepare(Settings(volume_dir=str(tmp_path / "no-volume")))
+
+    assert prepared.environment == "production"
+    assert prepared.cookie_secure is True
+    assert prepared.public_base_url == "https://da-hema-production.up.railway.app"
+
+
+def test_an_explicit_environment_still_wins(tmp_path, monkeypatch):
+    from app.core import runtime
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
+    monkeypatch.setenv("DAHEMA_ENVIRONMENT", "staging")
+    monkeypatch.setenv("DAHEMA_SECRET_KEY", "explicit")
+    prepared = runtime.prepare(Settings(volume_dir=str(tmp_path / "no-volume")))
+    assert prepared.environment == "staging"
+
+
+def test_without_a_generated_domain_links_stay_relative_and_the_log_says_why(tmp_path, monkeypatch, capsys):
+    from app.core import runtime
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("RAILWAY_PUBLIC_DOMAIN", raising=False)
+    monkeypatch.setenv("RAILWAY_SERVICE_ID", "srv-123")
+    monkeypatch.setenv("DAHEMA_SECRET_KEY", "explicit")
+    prepared = runtime.prepare(Settings(volume_dir=str(tmp_path / "no-volume")))
+    assert prepared.public_base_url == ""
+    assert "generate a domain" in capsys.readouterr().out

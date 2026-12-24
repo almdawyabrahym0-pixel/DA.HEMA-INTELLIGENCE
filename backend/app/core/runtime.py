@@ -24,9 +24,27 @@ def _log(message: str) -> None:
     print("[startup] " + message, flush=True)
 
 
+HOST_MARKERS = ("RAILWAY_ENVIRONMENT", "RAILWAY_PUBLIC_DOMAIN", "RAILWAY_SERVICE_ID", "RAILWAY_PROJECT_ID")
+
+
+def _host_marker() -> str:
+    for name in HOST_MARKERS:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return name + "=" + value
+    return ""
+
+
 def prepare(settings: Settings) -> Settings:
     data_dir = _data_dir(settings)
     notes: list[str] = []
+
+    # A hosted run should not need anyone to set an environment variable: the
+    # host says who it is, and this is the only place that decides.
+    marker = _host_marker()
+    if marker and "DAHEMA_ENVIRONMENT" not in os.environ and settings.environment == "local":
+        settings.environment = "production"
+        notes.append("environment: production, detected from " + marker)
 
     if "DAHEMA_DATABASE_URL" not in os.environ and settings.database_url.endswith("dahema_dev.db"):
         target = data_dir / "app.db"
@@ -59,10 +77,17 @@ def prepare(settings: Settings) -> Settings:
     if not settings.public_base_url.strip():
         domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip()
         if domain:
-            settings.public_base_url = "https://" + domain
-            notes.append("public address: taken from RAILWAY_PUBLIC_DOMAIN")
+            if not domain.startswith("http"):
+                domain = "https://" + domain
+            settings.public_base_url = domain.rstrip("/")
+            notes.append("public address: " + settings.public_base_url + " (from RAILWAY_PUBLIC_DOMAIN)")
+        elif marker:
+            notes.append(
+                "public address: no RAILWAY_PUBLIC_DOMAIN yet, so links stay relative; "
+                "generate a domain in the host's Networking tab and redeploy"
+            )
 
-    if settings.environment == "production" and not settings.cookie_secure:
+    if settings.environment in ("production", "staging") and not settings.cookie_secure:
         # A production host is reached over HTTPS; keeping the cookie off plain
         # HTTP is the safe default there.
         settings.cookie_secure = True

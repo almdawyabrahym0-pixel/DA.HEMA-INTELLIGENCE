@@ -28,7 +28,7 @@ def test_create_returns_a_link_and_the_invitation_is_listed(api_client, owner):
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["email"] == "new.person@data.test"
-    assert body["link"].startswith("/invite/")
+    assert "/invite/" in body["link"]
 
     listing = api_client.get("/api/v1/invitations", headers=owner).json()
     assert len(listing) == 1
@@ -126,3 +126,13 @@ def test_the_invitation_page_is_served(api_client):
     response = api_client.get("/invite/some-token")
     assert response.status_code == 200
     assert "Accept invitation" in response.text
+
+
+def test_the_invitation_link_is_absolute_on_a_public_host(api_client, owner):
+    created = api_client.post(
+        "/api/v1/invitations", headers=owner, json={"email": "absolute@data.test", "role": "viewer"}
+    )
+    assert created.status_code == 201, created.text
+    link = created.json()["link"]
+    # the test client's base URL stands in for the public address
+    assert link.startswith("http://testserver/invite/")
