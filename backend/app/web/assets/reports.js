@@ -80,7 +80,7 @@
           row.appendChild(node("td", "mono", report.created_at.replace("T", " ").slice(0, 16)));
           row.appendChild(node("td", "mono", report.kpi_count));
           var actions = node("td", "row-actions");
-          ["csv", "xlsx"].forEach(function (format) {
+          ["csv", "xlsx", "pdf"].forEach(function (format) {
             var link = node("a", "btn btn-ghost", format.toUpperCase());
             link.href = "/api/v1/reports/" + report.id + "/download." + format;
             link.addEventListener("click", function (event) {

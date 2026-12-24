@@ -161,3 +161,20 @@ def download_xlsx(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.get("/{report_id}/download.pdf", summary="Download a report as PDF", response_class=Response)
+def download_pdf(
+    report_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("analytics.read")),
+    session: Session = Depends(get_db),
+) -> Response:
+    try:
+        filename, content = service.to_pdf(session, principal, report_id)
+    except ReportNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

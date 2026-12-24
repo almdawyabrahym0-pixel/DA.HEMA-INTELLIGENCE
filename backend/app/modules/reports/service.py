@@ -144,6 +144,36 @@ def delete_report(session: Session, principal: Principal, report_id: uuid.UUID) 
     session.commit()
 
 
+def to_pdf(session: Session, principal: Principal, report_id: uuid.UUID) -> tuple[str, bytes]:
+    """The report as a PDF file, written by this project's own PDF writer."""
+
+    from app.modules.reports.pdf import render_report
+
+    report = get_report(session, principal, report_id)
+    period = (
+        "all data"
+        if not report.period_start and not report.period_end
+        else "%s to %s" % (report.period_start or "start", report.period_end or "end")
+    )
+    data = render_report(
+        report.payload,
+        report_name=report.name,
+        generated_at=report.created_at.strftime("%Y-%m-%d %H:%M"),
+        period=period,
+    )
+    record_audit(
+        session,
+        action="report.downloaded",
+        entity_type="report",
+        entity_id=report.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"format": "pdf"},
+    )
+    session.commit()
+    return f"{_slug(report.name)}.pdf", data
+
+
 def _csv_bytes(rows: list[list[Any]]) -> bytes:
     import csv
     import io

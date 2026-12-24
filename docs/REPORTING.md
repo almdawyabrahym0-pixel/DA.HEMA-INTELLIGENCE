@@ -23,6 +23,7 @@ difference between a report and a live dashboard, and it is deliberate.
 | DELETE | `/api/v1/reports/{id}` | Delete a report |
 | GET | `/api/v1/reports/{id}/download.csv` | Download the report as CSV |
 | GET | `/api/v1/reports/{id}/download.xlsx` | Download the report as an Excel workbook (Summary, KPIs, Forecast) |
+| GET | `/api/v1/reports/{id}/download.pdf` | Download the report as a PDF, written by this project's own PDF writer |
 
 Generation and deletion need `data.import`; reading and downloading need
 `analytics.read`. Every query is scoped to the caller's organisation, and a
@@ -46,5 +47,19 @@ through the browser with the signed-in session. English and Arabic.
 ## What is not built
 
 - Scheduled report delivery (email or a share link). Nothing is sent anywhere today.
-- PDF output. Excel and CSV are real; PDF would need a rendering stack this build does not include.
+- Email delivery. A report can be downloaded, not sent; see the note below.
 - Report templates and section selection: every report has the same sections.
+
+## The PDF
+
+The PDF is written by `backend/app/modules/reports/pdf.py`, not by a library and
+not by printing a page: it emits the file format itself (catalogue, pages,
+Helvetica base-14 font, uncompressed content streams, cross-reference table,
+trailer with byte offsets). It carries the dataset, the source file, the period,
+the quality summary, every figure with its definition and formula, and the
+forecast with its measured error and its note. A figure whose input was missing
+is printed as "Not available", never as zero.
+
+Limits, stated plainly: text only, no charts, no images, no embedded fonts, and
+characters outside WinAnsi are printed as "?". A very long report runs to more
+pages, which the writer handles, with "Page n of m" in the footer.

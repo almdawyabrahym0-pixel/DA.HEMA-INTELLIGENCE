@@ -132,3 +132,15 @@ def test_generating_for_a_missing_dataset_is_a_404(api_client, owner_headers):
 
     response = _generate(api_client, owner_headers, str(uuid.uuid4()))
     assert response.status_code == 404
+
+
+def test_report_pdf_is_a_real_pdf_file(api_client, owner_headers, dataset_id):
+    created = _generate(api_client, owner_headers, dataset_id).json()
+    response = api_client.get(f"/api/v1/reports/{created['id']}/download.pdf", headers=owner_headers)
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "application/pdf"
+    assert "attachment" in response.headers["content-disposition"]
+    assert response.content.startswith(b"%PDF-1.4")
+    assert response.content.rstrip().endswith(b"%%EOF")
+    assert b"Board pack" in response.content
+    assert b"/Type /Page " in response.content
