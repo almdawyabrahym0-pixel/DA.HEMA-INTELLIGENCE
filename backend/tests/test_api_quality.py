@@ -88,3 +88,50 @@ def test_the_quality_page_is_served(api_client):
     response = api_client.get("/quality")
     assert response.status_code == 200
     assert "Data quality" in response.text
+
+
+def test_a_reimport_adds_a_run_and_keeps_the_dataset_identity(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, "January").json()
+    dataset_id = created["id"]
+
+    better = b"date,item,units,revenue\n2026-01-01,A,3,30\n2026-01-02,B,4,50\n2026-01-03,C,5,60\n"
+    response = api_client.post(
+        "/api/v1/data/datasets/%s/reimport" % dataset_id,
+        headers=owner_headers,
+        files={"file": ("january-v2.csv", better, "text/csv")},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["id"] == dataset_id
+
+    body = api_client.get("/api/v1/data/quality", headers=owner_headers).json()
+    assert body["count"] == 1, "a re-import must not create a second dataset"
+    row = body["datasets"][0]
+    assert len(row["history"]) == 2
+    assert row["previous_score"] is not None
+    assert row["latest_score"] == 100.0, "the second file has no missing cells"
+
+
+def test_a_reimport_replaces_the_rows_rather_than_appending(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, "January").json()
+    dataset_id = created["id"]
+    smaller = b"date,item,units,revenue\n2026-01-01,A,3,30\n"
+    api_client.post(
+        "/api/v1/data/datasets/%s/reimport" % dataset_id,
+        headers=owner_headers,
+        files={"file": ("small.csv", smaller, "text/csv")},
+    )
+    detail = api_client.get("/api/v1/data/datasets/%s" % dataset_id, headers=owner_headers).json()
+    assert detail["rows"] == 1
+
+
+def test_a_reimport_of_a_broken_file_leaves_the_dataset_alone(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, "January").json()
+    dataset_id = created["id"]
+    response = api_client.post(
+        "/api/v1/data/datasets/%s/reimport" % dataset_id,
+        headers=owner_headers,
+        files={"file": ("broken.json", b"{not json", "application/json")},
+    )
+    assert response.status_code == 422
+    detail = api_client.get("/api/v1/data/datasets/%s" % dataset_id, headers=owner_headers).json()
+    assert detail["rows"] == 3, "the previous import must survive a refused one"

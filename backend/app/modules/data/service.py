@@ -12,7 +12,7 @@ import hashlib
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
@@ -55,6 +55,60 @@ def _mime_type_for(filename: str) -> str:
     if lowered.endswith(".json"):
         return "application/json"
     return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _write_profile(
+    session: Session,
+    principal: Principal,
+    dataset: Dataset,
+    profile: Profile,
+    stored_rows: list[list[str]],
+) -> ImportRun:
+    """Store one run's columns, rows, issues and score for a dataset."""
+
+    for column in profile.columns:
+        session.add(
+            DatasetColumn(
+                dataset_id=dataset.id,
+                position=column.position,
+                name=column.name,
+                detected_type=column.detected_type,
+                null_count=column.null_count,
+                distinct_count=column.distinct_count,
+                sample_values=column.sample_values,
+            )
+        )
+
+    for index, row in enumerate(stored_rows, start=2):
+        session.add(DatasetRow(dataset_id=dataset.id, row_number=index, values=list(row)))
+
+    run = ImportRun(
+        organization_id=principal.organization_id,
+        dataset_id=dataset.id,
+        created_by_user_id=principal.user_id,
+        status="imported",
+        rows_total=profile.row_count,
+        rows_accepted=profile.row_count,
+        rows_rejected=0,
+        quality_score=profile.quality_score,
+        report=_report_payload(profile, stored=len(stored_rows)),
+    )
+    session.add(run)
+    session.flush()
+
+    for issue in profile.issues[:MAX_STORED_ISSUES]:
+        session.add(
+            ImportIssue(
+                import_run_id=run.id,
+                row_number=issue.get("row_number"),
+                column_name=issue.get("column_name"),
+                issue_type=str(issue.get("issue_type")),
+                code=issue.get("code"),
+                params=issue.get("params"),
+                message=str(issue.get("message")),
+            )
+        )
+    return run
 
 
 def store_upload(
@@ -105,48 +159,7 @@ def store_upload(
     session.add(dataset)
     session.flush()
 
-    for column in profile.columns:
-        session.add(
-            DatasetColumn(
-                dataset_id=dataset.id,
-                position=column.position,
-                name=column.name,
-                detected_type=column.detected_type,
-                null_count=column.null_count,
-                distinct_count=column.distinct_count,
-                sample_values=column.sample_values,
-            )
-        )
-
-    for index, row in enumerate(stored_rows, start=2):
-        session.add(DatasetRow(dataset_id=dataset.id, row_number=index, values=list(row)))
-
-    run = ImportRun(
-        organization_id=principal.organization_id,
-        dataset_id=dataset.id,
-        created_by_user_id=principal.user_id,
-        status="imported",
-        rows_total=profile.row_count,
-        rows_accepted=profile.row_count,
-        rows_rejected=0,
-        quality_score=profile.quality_score,
-        report=_report_payload(profile, stored=len(stored_rows)),
-    )
-    session.add(run)
-    session.flush()
-
-    for issue in profile.issues[:MAX_STORED_ISSUES]:
-        session.add(
-            ImportIssue(
-                import_run_id=run.id,
-                row_number=issue.get("row_number"),
-                column_name=issue.get("column_name"),
-                issue_type=str(issue.get("issue_type")),
-                code=issue.get("code"),
-                params=issue.get("params"),
-                message=str(issue.get("message")),
-            )
-        )
+    _write_profile(session, principal, dataset, profile, stored_rows)
 
     record_audit(
         session,
@@ -1125,3 +1138,69 @@ def quality_overview(session: Session, principal: Principal, *, runs_per_dataset
             }
         )
     return {"datasets": rows, "count": len(rows)}
+
+def store_reimport(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    filename: str,
+    content: bytes,
+    sheet_name: str | None = None,
+) -> Dataset:
+    """Import a new file over an existing dataset, keeping its identity.
+
+    The dataset keeps its name and its id, the previous rows and columns are
+    replaced, and a new import run is recorded beside the old ones. That is
+    what makes a quality history mean something: the second run is measured
+    against the same dataset as the first.
+    """
+
+    enforce_permission(session, principal, "data.import", entity_type="dataset")
+    dataset = get_dataset(session, principal, dataset_id)
+
+    try:
+        table, profile = profile_file(filename, content, sheet_name=sheet_name)
+    except ProfileError as error:
+        record_audit(
+            session,
+            action="data.reimport.rejected",
+            entity_type="dataset",
+            entity_id=dataset.id,
+            organization_id=principal.organization_id,
+            actor_user_id=principal.user_id,
+            payload={"filename": filename, "code": error.code, "reason": error.message},
+        )
+        raise DataError(error.code, error.message, 422) from error
+
+    session.execute(delete(DatasetRow).where(DatasetRow.dataset_id == dataset.id))
+    session.execute(delete(DatasetColumn).where(DatasetColumn.dataset_id == dataset.id))
+
+    stored_rows = table.rows[:MAX_STORED_ROWS]
+    dataset.source_filename = filename[:255]
+    dataset.mime_type = _mime_type_for(filename)
+    dataset.byte_size = len(content)
+    dataset.sheet_name = table.sheet_name
+    dataset.row_count = profile.row_count
+    dataset.column_count = profile.column_count
+    dataset.status = "imported"
+    dataset.content_hash = hashlib.sha256(content).hexdigest()
+
+    _write_profile(session, principal, dataset, profile, stored_rows)
+
+    record_audit(
+        session,
+        action="data.reimport",
+        entity_type="dataset",
+        entity_id=dataset.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={
+            "filename": filename,
+            "rows": profile.row_count,
+            "columns": profile.column_count,
+            "quality_score": profile.quality_score,
+        },
+    )
+    session.flush()
+    return dataset

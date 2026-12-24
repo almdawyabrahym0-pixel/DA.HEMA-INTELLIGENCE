@@ -300,6 +300,44 @@ def list_datasets(
     )
 
 
+@router.post(
+    "/datasets/{dataset_id}/reimport",
+    summary="Import a new file over an existing dataset, keeping its history",
+    response_model=DatasetDetail,
+    status_code=status.HTTP_201_CREATED,
+)
+def reimport_dataset(
+    dataset_id: uuid.UUID,
+    file: UploadFile = File(..., description="The new .csv, .xlsx or .json file for this dataset."),
+    sheet: str | None = Form(default=None, description="Worksheet name for an XLSX file"),
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DatasetDetail:
+    filename = (file.filename or "upload.csv").strip()
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"The file is larger than the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
+        )
+    try:
+        dataset = service.store_reimport(
+            session,
+            principal,
+            dataset_id,
+            filename=filename,
+            content=content,
+            sheet_name=sheet or None,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except service.DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    session.refresh(dataset)
+    return _detail(session, dataset, service.latest_run(session, dataset))
+
+
 class QualityCategory(BaseModel):
     type: str
     count: int
