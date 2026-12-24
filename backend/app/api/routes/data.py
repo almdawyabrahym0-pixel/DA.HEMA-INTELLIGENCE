@@ -168,6 +168,38 @@ def upload_dataset(
     return _detail(session, dataset, run)
 
 
+class CleanRequest(BaseModel):
+    drop_duplicates: bool = False
+    drop_incomplete: bool = False
+
+
+@router.post(
+    "/datasets/{dataset_id}/clean",
+    summary="Apply a cleaning rule to a dataset and re-profile it",
+    response_model=DatasetDetail,
+)
+def clean_dataset(
+    dataset_id: uuid.UUID,
+    payload: CleanRequest,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DatasetDetail:
+    try:
+        dataset = service.clean_dataset(
+            session,
+            principal,
+            dataset_id,
+            drop_duplicates=payload.drop_duplicates,
+            drop_incomplete=payload.drop_incomplete,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    return _detail(session, dataset, service.latest_run(session, dataset))
+
+
 @router.get(
     "/datasets",
     summary="Datasets in the caller's organisation, newest first",

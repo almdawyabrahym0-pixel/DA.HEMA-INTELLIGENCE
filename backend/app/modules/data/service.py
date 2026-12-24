@@ -319,3 +319,126 @@ def dataset_count(session: Session, principal: Principal) -> int:
         Dataset.organization_id == principal.organization_id
     )
     return int(session.scalar(statement) or 0)
+
+
+def clean_dataset(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    drop_duplicates: bool = False,
+    drop_incomplete: bool = False,
+) -> Dataset:
+    """Apply a cleaning rule to a stored dataset and re-profile the result.
+
+    Only two rules exist so far, and both are honest about what they do: they
+    remove rows, they never invent a value. A new import run records the rule
+    that was applied and the counts before and after, so the history shows the
+    original file and the cleaned version side by side.
+    """
+
+    from app.modules.data.profiling import Table, profile
+
+    enforce_permission(session, principal, "data.import", entity_type="dataset")
+    dataset = get_dataset(session, principal, dataset_id)
+    if not drop_duplicates and not drop_incomplete:
+        raise DataError("no_rule", "Choose at least one cleaning rule.")
+
+    columns = columns_for(session, dataset)
+    headers = [column.name for column in columns]
+    stored = list(
+        session.scalars(
+            select(DatasetRow)
+            .where(DatasetRow.dataset_id == dataset.id)
+            .order_by(DatasetRow.row_number)
+        )
+    )
+    original_rows = [list(row.values) for row in stored]
+
+    kept: list[list[str]] = []
+    seen: set[tuple[str, ...]] = set()
+    removed_duplicates = 0
+    removed_incomplete = 0
+    for row in original_rows:
+        values = [str(value) if value is not None else "" for value in row]
+        if drop_duplicates:
+            key = tuple(values)
+            if key in seen:
+                removed_duplicates += 1
+                continue
+            seen.add(key)
+        if drop_incomplete and any(not value.strip() for value in values):
+            removed_incomplete += 1
+            continue
+        kept.append(values)
+
+    table = Table(headers=headers, rows=kept)
+    fresh = profile(table)
+
+    for row in stored:
+        session.delete(row)
+    session.flush()
+    for index, values in enumerate(kept, start=2):
+        session.add(DatasetRow(dataset_id=dataset.id, row_number=index, values=list(values)))
+
+    for column in columns:
+        session.delete(column)
+    session.flush()
+    for column in fresh.columns:
+        session.add(
+            DatasetColumn(
+                dataset_id=dataset.id,
+                position=column.position,
+                name=column.name,
+                detected_type=column.detected_type,
+                null_count=column.null_count,
+                distinct_count=column.distinct_count,
+                sample_values=column.sample_values,
+            )
+        )
+
+    dataset.row_count = fresh.row_count
+    dataset.column_count = fresh.column_count
+
+    run = ImportRun(
+        organization_id=principal.organization_id,
+        dataset_id=dataset.id,
+        created_by_user_id=principal.user_id,
+        status="imported",
+        rows_total=len(original_rows),
+        rows_accepted=fresh.row_count,
+        rows_rejected=len(original_rows) - fresh.row_count,
+        quality_score=fresh.quality_score,
+        report=_report_payload(fresh, stored=len(kept)),
+    )
+    session.add(run)
+    session.flush()
+    for issue in fresh.issues[:MAX_STORED_ISSUES]:
+        session.add(
+            ImportIssue(
+                import_run_id=run.id,
+                row_number=issue.get("row_number"),
+                column_name=issue.get("column_name"),
+                issue_type=str(issue.get("issue_type")),
+                message=str(issue.get("message")),
+            )
+        )
+
+    record_audit(
+        session,
+        action="data.clean",
+        entity_type="dataset",
+        entity_id=dataset.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={
+            "drop_duplicates": drop_duplicates,
+            "drop_incomplete": drop_incomplete,
+            "rows_before": len(original_rows),
+            "rows_after": fresh.row_count,
+            "duplicates_removed": removed_duplicates,
+            "incomplete_removed": removed_incomplete,
+        },
+    )
+    session.flush()
+    return dataset

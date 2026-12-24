@@ -20,6 +20,15 @@ SALES_CSV = (
 )
 
 
+CLEAN_CSV = (
+    "date,sku,region,units,revenue\n"
+    "2026-01-05,A-100,Cairo,10,500.5\n"
+    "2026-01-20,A-100,Giza,12,610\n"
+    "2026-01-20,A-100,Giza,12,610\n"
+    "2026-02-03,B-200,Cairo,,300\n"
+)
+
+
 def _login(api_client, email: str, password: str) -> dict[str, str]:
     response = api_client.post("/api/v1/auth/login", json={"email": email, "password": password})
     assert response.status_code == 200, response.text
@@ -197,3 +206,74 @@ def test_xlsx_upload_is_profiled(api_client, owner_headers):
         "on_hand",
         "reorder_level",
     }
+
+
+def test_clean_drops_duplicate_rows_and_reprofiles(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    assert created["rows"] == 4
+    assert created["duplicate_rows"] == 1
+
+    response = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"drop_duplicates": True, "drop_incomplete": False},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["rows"] == 3
+    assert body["duplicate_rows"] == 0
+    assert body["quality_score"] > created["quality_score"]
+    assert body["stored_rows"] == 3
+
+
+def test_clean_drops_incomplete_rows(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    assert created["missing_cells"] == 1
+
+    response = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"drop_duplicates": False, "drop_incomplete": True},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["rows"] == 3
+    assert body["missing_cells"] == 0
+
+
+def test_clean_requires_a_rule(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    response = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"drop_duplicates": False, "drop_incomplete": False},
+    )
+    assert response.status_code == 422
+    assert "rule" in response.text.lower()
+
+
+def test_clean_writes_an_audit_record(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"drop_duplicates": True, "drop_incomplete": False},
+    )
+    actions = session.scalars(select(AuditLog.action).where(AuditLog.action == "data.clean")).all()
+    assert actions
+
+
+def test_clean_cannot_touch_another_organisations_dataset(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    other_user = create_user(
+        session, email="third@data.test", full_name="Third", password="correct horse battery"
+    )
+    create_organization(session, name="Third Co", slug="third-co", owner=other_user)
+    session.commit()
+    headers = _login(api_client, "third@data.test", "correct horse battery")
+    response = api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=headers,
+        json={"drop_duplicates": True, "drop_incomplete": False},
+    )
+    assert response.status_code == 404
