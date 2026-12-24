@@ -166,4 +166,6 @@ Optimisation: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md).
 
 Decision records: [docs/DECISIONS.md](docs/DECISIONS.md).
 
-User guides: [English](docs/USER_GUIDE_EN.md) · [بالعربي المصري](docs/USER_GUIDE_AR.md).
+User guides (owner): [English](docs/USER_GUIDE_EN.md) · [بالعربي المصري](docs/USER_GUIDE_AR.md).
+
+Customer guides: [English](docs/CUSTOMER_GUIDE_EN.md) · [بالعربي المصري](docs/CUSTOMER_GUIDE_AR.md).
