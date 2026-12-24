@@ -303,6 +303,29 @@ class SheetListResponse(BaseModel):
     sheets: list[str]
 
 
+class ViewRequest(BaseModel):
+    name: str
+    dataset_id: uuid.UUID
+    start: str | None = None
+    end: str | None = None
+    compare: str = "previous"
+
+
+class ViewBody(BaseModel):
+    id: str
+    name: str
+    dataset_id: str
+    start: str | None
+    end: str | None
+    compare: str
+    created_at: str | None
+
+
+class ViewListResponse(BaseModel):
+    count: int
+    views: list[ViewBody]
+
+
 class RowBody(BaseModel):
     row_number: int
     values: list[str | None]
@@ -349,6 +372,74 @@ class AnalyticsResponse(BaseModel):
     kpis: list[KpiBody]
     series: list[SeriesPoint]
     comparison: PeriodBody | None = None
+
+
+@router.post(
+    "/views",
+    status_code=status.HTTP_201_CREATED,
+    summary="Save a named dataset and period",
+    response_model=ViewBody,
+)
+def create_view(
+    payload: ViewRequest,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> ViewBody:
+    try:
+        view = service.create_view(
+            session,
+            principal,
+            name=payload.name,
+            dataset_id=payload.dataset_id,
+            start=payload.start,
+            end=payload.end,
+            compare=payload.compare,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    return _view_body(view)
+
+
+@router.get("/views", summary="Saved views for the caller's organisation", response_model=ViewListResponse)
+def list_views(
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> ViewListResponse:
+    views = service.list_views(session, principal)
+    return ViewListResponse(count=len(views), views=[_view_body(view) for view in views])
+
+
+@router.delete(
+    "/views/{view_id}",
+    summary="Delete a saved view",
+    response_model=dict,
+)
+def delete_view(
+    view_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> dict:
+    try:
+        service.delete_view(session, principal, view_id)
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    session.commit()
+    return {"deleted": True}
+
+
+def _view_body(view) -> ViewBody:
+    return ViewBody(
+        id=str(view.id),
+        name=view.name,
+        dataset_id=str(view.dataset_id),
+        start=view.period_start,
+        end=view.period_end,
+        compare=view.compare,
+        created_at=view.created_at.isoformat() if view.created_at else None,
+    )
 
 
 @router.get(

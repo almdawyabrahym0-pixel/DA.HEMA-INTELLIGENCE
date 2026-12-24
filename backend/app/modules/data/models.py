@@ -164,3 +164,26 @@ class DatasetRow(UUIDPrimaryKeyMixin, Base):
     values: Mapped[list[Any]] = mapped_column(JSON, nullable=False)
 
     dataset: Mapped[Dataset] = relationship(back_populates="rows")
+
+
+class SavedView(UUIDPrimaryKeyMixin, Base):
+    """A named dataset, period and comparison, kept for one organisation."""
+
+    __tablename__ = "saved_views"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    period_start: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    period_end: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    compare: Mapped[str] = mapped_column(String(10), nullable=False, default="previous")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )

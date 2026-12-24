@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.modules.audit.service import record_audit
 from app.modules.data.models import (
     Dataset,
+    SavedView,
     DatasetColumn,
     DatasetRow,
     ImportIssue,
@@ -686,3 +687,83 @@ def rows_page(
             {"row_number": row.row_number, "values": list(row.values)} for row in page
         ],
     }
+
+
+def create_view(
+    session: Session,
+    principal: Principal,
+    *,
+    name: str,
+    dataset_id: uuid.UUID,
+    start: str | None = None,
+    end: str | None = None,
+    compare: str = "previous",
+) -> SavedView:
+    """Save a named dataset and period for later, inside one organisation."""
+
+    enforce_permission(session, principal, "data.import", entity_type="saved_view")
+    clean = (name or "").strip()
+    if not clean:
+        raise DataError("name_required", "A name is required for a saved view.")
+    if compare not in {"previous", "none"}:
+        raise DataError("invalid_compare", "compare must be 'previous' or 'none'.")
+    dataset = get_dataset(session, principal, dataset_id)
+    for value, label in ((start, "start"), (end, "end")):
+        if value:
+            from datetime import date as _date
+
+            try:
+                _date.fromisoformat(value)
+            except ValueError as error:
+                raise DataError(
+                    "invalid_date", f"{label} must be a date in YYYY-MM-DD format."
+                ) from error
+    view = SavedView(
+        organization_id=principal.organization_id,
+        dataset_id=dataset.id,
+        created_by_user_id=principal.user_id,
+        name=clean[:120],
+        period_start=start,
+        period_end=end,
+        compare=compare,
+    )
+    session.add(view)
+    session.flush()
+    record_audit(
+        session,
+        action="data.view.created",
+        entity_type="saved_view",
+        entity_id=view.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"name": view.name, "dataset_id": str(dataset.id), "start": start, "end": end},
+    )
+    session.flush()
+    return view
+
+
+def list_views(session: Session, principal: Principal) -> list[SavedView]:
+    statement = (
+        select(SavedView)
+        .where(SavedView.organization_id == principal.organization_id)
+        .order_by(SavedView.created_at.desc())
+    )
+    return list(session.scalars(statement))
+
+
+def delete_view(session: Session, principal: Principal, view_id: uuid.UUID) -> None:
+    enforce_permission(session, principal, "data.import", entity_type="saved_view")
+    view = session.get(SavedView, view_id)
+    if view is None or view.organization_id != principal.organization_id:
+        raise DatasetNotFoundError("saved view not found")
+    record_audit(
+        session,
+        action="data.view.deleted",
+        entity_type="saved_view",
+        entity_id=view.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"name": view.name},
+    )
+    session.delete(view)
+    session.flush()

@@ -653,3 +653,63 @@ def test_rows_are_scoped_to_the_organisation(api_client, owner_headers, session)
     session.commit()
     headers = _login(api_client, "seventh@data.test", "correct horse battery")
     assert _rows(api_client, headers, created["id"]).status_code == 404
+
+
+def test_saved_views_round_trip(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    response = api_client.post(
+        "/api/v1/data/views",
+        headers=owner_headers,
+        json={
+            "name": "February revenue",
+            "dataset_id": created["id"],
+            "start": "2026-02-01",
+            "end": "2026-02-28",
+            "compare": "previous",
+        },
+    )
+    assert response.status_code == 201, response.text
+    view = response.json()
+    assert view["name"] == "February revenue"
+    assert view["start"] == "2026-02-01"
+
+    listing = api_client.get("/api/v1/data/views", headers=owner_headers).json()
+    assert listing["count"] == 1
+    assert listing["views"][0]["id"] == view["id"]
+
+    deleted = api_client.delete(f"/api/v1/data/views/{view['id']}", headers=owner_headers)
+    assert deleted.status_code == 200
+    assert api_client.get("/api/v1/data/views", headers=owner_headers).json()["count"] == 0
+
+
+def test_a_saved_view_needs_a_name_and_a_real_dataset(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    blank = api_client.post(
+        "/api/v1/data/views",
+        headers=owner_headers,
+        json={"name": "  ", "dataset_id": created["id"]},
+    )
+    assert blank.status_code == 422
+    missing = api_client.post(
+        "/api/v1/data/views",
+        headers=owner_headers,
+        json={"name": "x", "dataset_id": "00000000-0000-0000-0000-000000000000"},
+    )
+    assert missing.status_code == 404
+
+
+def test_saved_views_are_scoped_to_the_organisation(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    view = api_client.post(
+        "/api/v1/data/views",
+        headers=owner_headers,
+        json={"name": "mine", "dataset_id": created["id"]},
+    ).json()
+    other_user = create_user(
+        session, email="eighth@data.test", full_name="Eighth", password="correct horse battery"
+    )
+    create_organization(session, name="Eighth Co", slug="eighth-co", owner=other_user)
+    session.commit()
+    headers = _login(api_client, "eighth@data.test", "correct horse battery")
+    assert api_client.get("/api/v1/data/views", headers=headers).json()["count"] == 0
+    assert api_client.delete(f"/api/v1/data/views/{view['id']}", headers=headers).status_code == 404

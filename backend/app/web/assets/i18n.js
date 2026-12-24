@@ -545,3 +545,28 @@ window.DAHEMA_I18N = {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+/* Saved views copy. */
+(function () {
+  var extra = {
+    en: {
+      "exec.view.name": "Name this view",
+      "exec.view.save": "Save this view",
+      "exec.view.none": "No saved views yet.",
+      "exec.view.saved": "View saved.",
+      "exec.view.delete": "Delete this view",
+      "exec.view.need.name": "Give the view a name first."
+    },
+    ar: {
+      "exec.view.name": "اسم العرض",
+      "exec.view.save": "احفظ العرض ده",
+      "exec.view.none": "مافيش عروض محفوظة لسه.",
+      "exec.view.saved": "العرض اتحفظ.",
+      "exec.view.delete": "امسح العرض",
+      "exec.view.need.name": "اكتب اسم للعرض الأول."
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();

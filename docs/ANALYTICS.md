@@ -58,6 +58,13 @@ analytics endpoint the application uses, so a figure cannot have two different d
 places. Like the rest of the interface it is served by FastAPI with no build step and it is available
 in English and Arabic.
 
+## Saved views
+
+A saved view is a name for a dataset plus a period plus the comparison setting, kept per
+organisation: `POST /api/v1/data/views`, `GET /api/v1/data/views`, `DELETE /api/v1/data/views/{id}`.
+The executive page can save the current filter as a named view and reload it with one click, and the
+list only ever shows the caller's own organisation. Migration `57516ec86ce3`.
+
 ## Drill-down
 
 `GET /api/v1/data/datasets/{id}/rows?limit=50&offset=0&start=YYYY-MM-DD&end=YYYY-MM-DD` returns the
@@ -78,5 +85,5 @@ that keeps the total, the period filter, a malformed date refused, and organisat
 ## Not built yet
 
 - Cost per unit and contribution margin after variable costs (only gross profit and gross margin exist).
-- Saved views and exports.
+- Exports, and sharing a view with another person.
 - Forecasting and optimisation, which are later modules and are not claimed here.

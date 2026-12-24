@@ -315,3 +315,10 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .exec-columns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-block-start: 24px; }
 .exec-columns .panel { margin-block-start: 0; }
 @media (max-width: 1000px) { .exec-columns { grid-template-columns: 1fr; } }
+
+/* ---------------- saved views ---------------- */
+.views-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block: 14px 4px; }
+.views-list { display: flex; gap: 10px; flex-wrap: wrap; }
+.view-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(20, 34, 58, 0.9); font-size: 13.5px; }
+.link-button { background: none; border: none; color: var(--cyan); font: inherit; cursor: pointer; padding: 0 2px; }
+.link-button.danger { color: #ff9a9a; }

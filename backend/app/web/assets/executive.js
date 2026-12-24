@@ -194,6 +194,81 @@
     return svg;
   }
 
+  function loadViews() {
+    var wrap = document.getElementById("views");
+    if (!wrap) return;
+    fetch("/api/v1/data/views", { headers: headers({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        wrap.innerHTML = "";
+        if (!payload || !payload.views || !payload.views.length) {
+          wrap.appendChild(node("span", "muted", t("exec.view.none")));
+          return;
+        }
+        payload.views.forEach(function (view) {
+          var chip = node("span", "view-chip");
+          var open = node("button", "link-button", view.name);
+          open.type = "button";
+          open.addEventListener("click", function () {
+            var select = document.getElementById("dataset");
+            if (select) select.value = view.dataset_id;
+            var start = document.getElementById("start");
+            var end = document.getElementById("end");
+            if (start) start.value = view.start || "";
+            if (end) end.value = view.end || "";
+            load(view.dataset_id);
+          });
+          chip.appendChild(open);
+          var remove = node("button", "link-button danger", "×");
+          remove.type = "button";
+          remove.title = t("exec.view.delete");
+          remove.addEventListener("click", function () {
+            fetch("/api/v1/data/views/" + view.id, { method: "DELETE", headers: headers({}), cache: "no-store" })
+              .then(function () { loadViews(); });
+          });
+          chip.appendChild(remove);
+          wrap.appendChild(chip);
+        });
+      });
+  }
+
+  function saveView() {
+    var input = document.getElementById("view-name");
+    var select = document.getElementById("dataset");
+    var start = document.getElementById("start");
+    var end = document.getElementById("end");
+    if (!input || !select || !select.value) return;
+    var name = input.value.trim();
+    if (!name) {
+      alertBox(t("exec.view.need.name"), "bad");
+      return;
+    }
+    fetch("/api/v1/data/views", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        name: name,
+        dataset_id: select.value,
+        start: start && start.value ? start.value : null,
+        end: end && end.value ? end.value : null,
+        compare: "previous"
+      }),
+      cache: "no-store"
+    })
+      .then(function (response) {
+        if (response.ok) {
+          input.value = "";
+          loadViews();
+          alertBox(t("exec.view.saved"), "good");
+          return;
+        }
+        return response.json().then(function (payload) {
+          throw new Error(payload && payload.error ? payload.error.message : t("data.failed"));
+        });
+      })
+      .catch(function (error) { alertBox(error.message, "bad"); });
+  }
+
   function init() {
     if (!token()) { window.location.replace("/login"); return; }
     var apply = document.getElementById("apply");
@@ -211,6 +286,9 @@
         var who = document.getElementById("who");
         if (who && principal) who.textContent = principal.email + " · " + principal.role;
       });
+    var save = document.getElementById("view-save");
+    if (save) save.addEventListener("click", saveView);
+    loadViews();
     loadDatasets();
   }
 
