@@ -120,6 +120,17 @@ sample_data/        demo datasets (added in Phase 2)
 | [CHANGELOG.md](docs/CHANGELOG.md) | Version history |
 | [PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) | Verified evidence for this phase |
 
+## Database decision (settled)
+
+The project runs on SQLite. It needs no server, no install and no account, which is what the
+zero-budget constraint requires. PostgreSQL is supported by configuration for a future migration
+only: no PostgreSQL deployment exists, none is planned for the current phase, and the migration path
+is described in `docs/SYSTEM_ARCHITECTURE.md`. Do not move to PostgreSQL before there is a real
+concurrency or size reason and a migration plan with tests.
+
+The current state of the code, including what is built and what is not, is recorded in
+`docs/REPOSITORY_AUDIT.md`.
+
 ## Constraints this project runs under
 
 - **No money.** Every dependency is free and open source; every model runs locally.

@@ -72,3 +72,18 @@ started, `[~]` partly done, `[!]` written but not executed.
 - [ ] Operational dashboard
 - [ ] Super admin portal
 - [ ] Arabic RTL interface
+
+## Repository audit
+
+`docs/REPOSITORY_AUDIT.md` records the state of the repository as audited at commit 67931ae:
+inventory, architecture, schema, endpoints, front end, security (including the gaps), test results,
+technical debt, implemented-versus-planned matrix and the prioritized roadmap. Where any other
+document disagrees with the code, the audit is the accurate one until that document is corrected.
+
+## Landing page
+
+The served home page was reworked after the design review: larger type, shorter sections, a real
+screenshot of the signed-in application beside the headline, and new sections for a live product
+preview, how it works, security and trust, pricing plans and an FAQ. Pricing is presentational only;
+there is no billing system and no price is charged.
+
