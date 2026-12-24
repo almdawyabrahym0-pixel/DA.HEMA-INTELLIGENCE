@@ -1,0 +1,30 @@
+# Continuous integration for DA.HEMA Intelligence.
+#
+# Runs the backend test suite on GitHub's free tier for every push to main and
+# every pull request, across the Python versions the project supports.
+# Free and open source only: no paid runners, no paid services.
+name: backend-tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run tests
+        run: python -m pytest -v
