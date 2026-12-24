@@ -221,3 +221,55 @@ h1.display { font-size: clamp(40px, 5vw, 62px); max-width: 16ch; }
 .faq summary::after { content: "+"; color: var(--cyan); font-size: 20px; line-height: 1; }
 .faq details[open] summary::after { content: "–"; }
 .faq p { margin: 14px 0 0; color: var(--muted); font-size: 15.5px; max-width: 70ch; }
+
+/* ---------------- data management ---------------- */
+.panel {
+  margin-block-start: 26px;
+  padding: 26px 26px 30px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.panel-head h2 { font-size: 21px; margin: 0 0 8px; }
+.panel-head p { margin: 0 0 20px; color: var(--muted); font-size: 16px; line-height: 1.65; max-width: 74ch; }
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 34px 20px;
+  border: 1.5px dashed rgba(120, 170, 255, 0.45);
+  border-radius: 16px;
+  background: rgba(30, 60, 120, 0.12);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dropzone strong { font-size: 18px; }
+.dropzone span { color: var(--muted); font-size: 15px; }
+.dropzone small { color: var(--faint); font-size: 13px; margin-block-start: 6px; }
+.dropzone.over { border-color: var(--cyan); background: rgba(60, 200, 230, 0.12); }
+.dropzone.busy { opacity: 0.6; pointer-events: none; }
+.dropzone .link { color: var(--cyan); text-decoration: underline; }
+.alert { margin-block-start: 16px; padding: 12px 16px; border-radius: 12px; font-size: 15px; line-height: 1.6; }
+.alert.good { background: rgba(40, 170, 120, 0.14); border: 1px solid rgba(40, 170, 120, 0.45); }
+.alert.bad { background: rgba(200, 70, 70, 0.14); border: 1px solid rgba(200, 70, 70, 0.45); }
+.alert.hidden { display: none; }
+table.grid { width: 100%; border-collapse: collapse; margin-block-start: 18px; font-size: 15px; }
+table.grid th { text-align: start; font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; padding: 10px 12px; border-block-end: 1px solid var(--line); }
+table.grid td { padding: 12px; border-block-end: 1px solid rgba(120, 150, 200, 0.14); vertical-align: middle; }
+table.grid tbody tr:hover { background: rgba(60, 110, 200, 0.08); }
+.kpis.small { margin-block-start: 6px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.kpis.small .value { font-size: 24px; }
+.muted { color: var(--muted); font-size: 15px; }
+ul.issues { margin: 10px 0 0; padding-inline-start: 20px; color: var(--muted); font-size: 15px; line-height: 1.8; }
+.panel h3 { font-size: 16px; margin: 26px 0 10px; }
+svg.chart { width: 100%; height: auto; margin-block-start: 8px; }
+svg.chart .bar { fill: rgba(70, 150, 255, 0.75); }
+svg.chart .axis { fill: var(--muted); font-size: 12px; }
+svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
+.bars { display: flex; flex-direction: column; gap: 10px; margin-block-start: 6px; }
+.bar-row { display: grid; grid-template-columns: 160px 1fr 70px; align-items: center; gap: 14px; font-size: 15px; }
+.bar-track { display: block; height: 10px; border-radius: 999px; background: rgba(120, 150, 200, 0.16); overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, rgba(70, 150, 255, 0.9), rgba(60, 210, 230, 0.9)); }
+.bar-value { text-align: end; color: var(--muted); }

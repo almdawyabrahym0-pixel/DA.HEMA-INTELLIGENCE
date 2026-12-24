@@ -35,17 +35,47 @@
       <h1 class="page" data-i18n="app.title">Overview</h1>
       <p class="page-sub" data-i18n="app.sub">A summary of the business. Every figure below stays empty until the data modules exist.</p>
 
-      <div class="kpis">
-        <div class="kpi"><div class="label" data-i18n="app.kpi.revenue">Revenue</div><div class="value" data-i18n="app.nodata">No data</div></div>
-        <div class="kpi"><div class="label" data-i18n="app.kpi.margin">Contribution margin</div><div class="value" data-i18n="app.nodata">No data</div></div>
-        <div class="kpi"><div class="label" data-i18n="app.kpi.stockouts">Stockouts</div><div class="value" data-i18n="app.nodata">No data</div></div>
-        <div class="kpi"><div class="label" data-i18n="app.kpi.decisions">Open decisions</div><div class="value" data-i18n="app.nodata">No data</div></div>
+      <div class="kpis" id="kpis">
+        <div class="kpi"><div class="label" data-i18n="app.kpi.datasets">Datasets</div><div class="value" id="kpi-datasets" data-i18n="app.nodata">No data</div></div>
+        <div class="kpi"><div class="label" data-i18n="app.kpi.rows">Rows imported</div><div class="value" id="kpi-rows" data-i18n="app.nodata">No data</div></div>
+        <div class="kpi"><div class="label" data-i18n="app.kpi.quality">Data quality</div><div class="value" id="kpi-quality" data-i18n="app.nodata">No data</div></div>
+        <div class="kpi"><div class="label" data-i18n="app.kpi.measure">Total</div><div class="value" id="kpi-measure" data-i18n="app.nodata">No data</div></div>
       </div>
 
-      <div class="empty">
-        <span class="tag">Phase 1</span>
-        <div data-i18n="app.empty">This area is a shell. The data and charts arrive with the module behind it.</div>
-      </div>
+      <section class="panel" id="data">
+        <div class="panel-head">
+          <h2 data-i18n="data.title">Import data</h2>
+          <p data-i18n="data.sub">Drop an Excel or CSV file. It is read as data only: formulas are never executed. You will see the quality report before anything is analysed.</p>
+        </div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button">
+          <input type="file" id="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+          <strong data-i18n="data.drop">Drop your file here</strong>
+          <span data-i18n="data.or">or</span>
+          <span class="link" data-i18n="data.choose">choose a file</span>
+          <small data-i18n="data.limits">CSV or XLSX, up to 25 MB, 200,000 rows.</small>
+        </div>
+        <div class="alert hidden" id="data-alert"></div>
+        <div id="datasets"></div>
+      </section>
+
+      <section class="panel hidden" id="report">
+        <div class="panel-head">
+          <h2 id="report-title" data-i18n="data.report">Quality report</h2>
+          <p id="report-sub"></p>
+        </div>
+        <div class="kpis small" id="report-kpis"></div>
+        <div id="report-columns"></div>
+        <div id="report-issues"></div>
+      </section>
+
+      <section class="panel hidden" id="dashboard">
+        <div class="panel-head">
+          <h2 data-i18n="data.dashboard">Dashboard</h2>
+          <p id="dash-sub" data-i18n="data.dashboard.sub">Computed from the rows that were actually imported.</p>
+        </div>
+        <div id="dash-trend"></div>
+        <div id="dash-top"></div>
+      </section>
 
       <h1 class="page" id="audit" style="margin-block-start:44px" data-i18n="app.audit.title">Audit trail</h1>
       <p class="page-sub" data-i18n="app.audit.sub">Every sign-in, change and refused action, newest first.</p>
@@ -57,5 +87,6 @@
 <script src="/assets/i18n.js"></script>
 <script>window.DAHEMA_PAGE = "app";</script>
 <script src="/assets/app.js"></script>
+<script src="/assets/data.js"></script>
 </body>
 </html>

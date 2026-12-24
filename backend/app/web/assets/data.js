@@ -1,0 +1,425 @@
+/* Data management UI: upload, quality report, dashboard.
+   Runs after app.js. Reads the same token cookie that app.js writes, so a
+   refresh keeps the session, and calls only the public API. */
+(function () {
+  "use strict";
+
+  var state = { datasets: [], current: null, dashboard: null };
+
+  function dict() {
+    return (window.DAHEMA_I18N || { en: {}, ar: {} });
+  }
+
+  function lang() {
+    var saved = localStorage.getItem("dahema_lang");
+    if (!saved) {
+      var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+      saved = match ? decodeURIComponent(match[1]) : "";
+    }
+    return saved === "ar" ? "ar" : "en";
+  }
+
+  function t(key) {
+    var table = dict()[lang()] || dict().en || {};
+    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
+    var fallback = dict().en || {};
+    return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
+  }
+
+  function token() {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_token=([^;]+)/);
+    if (match) return decodeURIComponent(match[1]);
+    return sessionStorage.getItem("dahema_token") || "";
+  }
+
+  function authHeaders(extra) {
+    var headers = extra || {};
+    var current = token();
+    if (current) headers.Authorization = "Bearer " + current;
+    return headers;
+  }
+
+  function number(value) {
+    if (value === null || value === undefined || value === "") return "-";
+    var numeric = Number(value);
+    if (isNaN(numeric)) return String(value);
+    return numeric.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
+
+  function node(tag, className, text) {
+    var element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined && text !== null) element.textContent = String(text);
+    return element;
+  }
+
+  function alertBox(message, kind) {
+    var box = document.getElementById("data-alert");
+    if (!box) return;
+    box.textContent = message;
+    box.className = "alert " + (kind === "good" ? "good" : "bad");
+  }
+
+  function clearAlert() {
+    var box = document.getElementById("data-alert");
+    if (box) {
+      box.textContent = "";
+      box.className = "alert hidden";
+    }
+  }
+
+  /* ---------------- upload ---------------- */
+
+  function initUpload() {
+    var zone = document.getElementById("dropzone");
+    var input = document.getElementById("file");
+    if (!zone || !input) return;
+
+    zone.addEventListener("click", function () { input.click(); });
+    zone.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        input.click();
+      }
+    });
+    zone.addEventListener("dragover", function (event) {
+      event.preventDefault();
+      zone.classList.add("over");
+    });
+    zone.addEventListener("dragleave", function () { zone.classList.remove("over"); });
+    zone.addEventListener("drop", function (event) {
+      event.preventDefault();
+      zone.classList.remove("over");
+      if (event.dataTransfer && event.dataTransfer.files.length) upload(event.dataTransfer.files[0]);
+    });
+    input.addEventListener("change", function () {
+      if (input.files.length) upload(input.files[0]);
+      input.value = "";
+    });
+  }
+
+  function upload(file) {
+    var zone = document.getElementById("dropzone");
+    var body = new FormData();
+    body.append("file", file);
+    body.append("name", file.name.replace(/\.[^.]+$/, ""));
+    clearAlert();
+    if (zone) zone.classList.add("busy");
+
+    fetch("/api/v1/data/datasets", {
+      method: "POST",
+      headers: authHeaders({}),
+      body: body,
+      cache: "no-store"
+    })
+      .then(function (response) {
+        if (response.ok) return response.json();
+        return response.json().then(function (payload) {
+          var message = payload && payload.error ? payload.error.message : t("data.failed");
+          throw new Error(message);
+        });
+      })
+      .then(function (dataset) {
+        if (zone) zone.classList.remove("busy");
+        alertBox(t("data.imported"), "good");
+        showReport(dataset);
+        showDashboard(dataset.id);
+        loadDatasets();
+      })
+      .catch(function (error) {
+        if (zone) zone.classList.remove("busy");
+        alertBox(error.message || t("data.failed"), "bad");
+      });
+  }
+
+  /* ---------------- dataset list ---------------- */
+
+  function loadDatasets() {
+    var wrap = document.getElementById("datasets");
+    if (!wrap) return;
+    fetch("/api/v1/data/datasets", { headers: authHeaders({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        if (!payload) return;
+        state.datasets = payload.datasets || [];
+        var counter = document.getElementById("kpi-datasets");
+        if (counter) counter.textContent = state.datasets.length ? number(state.datasets.length) : t("app.nodata");
+        renderDatasets();
+        // Open the newest dataset straight away so the page shows real numbers
+        // instead of an empty shell when data already exists.
+        if (!state.current && state.datasets.length) openDataset(state.datasets[0].id);
+      })
+      .catch(function () { /* the panel stays empty; the upload still works */ });
+  }
+
+  function renderDatasets() {
+    var wrap = document.getElementById("datasets");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    if (!state.datasets.length) {
+      var empty = node("div", "empty", t("data.none"));
+      wrap.appendChild(empty);
+      return;
+    }
+    var table = node("table", "grid");
+    var head = node("tr");
+    [t("data.col.name"), t("data.col.rows"), t("data.col.columns"), t("data.col.quality"), t("data.col.when"), ""].forEach(function (label) {
+      head.appendChild(node("th", null, label));
+    });
+    var thead = node("thead");
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var tbody = node("tbody");
+    state.datasets.forEach(function (dataset) {
+      var row = node("tr");
+      row.appendChild(node("td", null, dataset.name));
+      row.appendChild(node("td", "mono", number(dataset.rows)));
+      row.appendChild(node("td", "mono", number(dataset.columns)));
+      row.appendChild(node("td", "mono", number(dataset.quality_score)));
+      row.appendChild(node("td", "mono", dataset.created_at ? new Date(dataset.created_at).toLocaleString() : "-"));
+      var action = node("td");
+      var button = node("button", "btn btn-ghost", t("data.open"));
+      button.type = "button";
+      button.addEventListener("click", function () { openDataset(dataset.id); });
+      action.appendChild(button);
+      row.appendChild(action);
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+  }
+
+  function openDataset(id) {
+    fetch("/api/v1/data/datasets/" + id, { headers: authHeaders({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (dataset) {
+        if (!dataset) return;
+        showReport(dataset);
+        showDashboard(dataset.id);
+      });
+  }
+
+  /* ---------------- quality report ---------------- */
+
+  function showReport(dataset) {
+    var section = document.getElementById("report");
+    if (!section) return;
+    state.current = dataset;
+    section.classList.remove("hidden");
+
+    var title = document.getElementById("report-title");
+    if (title) title.textContent = dataset.name;
+    var sub = document.getElementById("report-sub");
+    if (sub) {
+      sub.textContent =
+        dataset.source_filename +
+        (dataset.sheet_name ? " · " + dataset.sheet_name : "") +
+        " · " + t("data.report.sub");
+    }
+
+    var kpis = document.getElementById("report-kpis");
+    if (kpis) {
+      kpis.innerHTML = "";
+      [
+        [t("data.kpi.rows"), number(dataset.rows)],
+        [t("data.kpi.columns"), number(dataset.columns)],
+        [t("data.kpi.quality"), number(dataset.quality_score)],
+        [t("data.kpi.missing"), number(dataset.missing_cells)],
+        [t("data.kpi.duplicates"), number(dataset.duplicate_rows)]
+      ].forEach(function (pair) {
+        var card = node("div", "kpi");
+        card.appendChild(node("div", "label", pair[0]));
+        card.appendChild(node("div", "value", pair[1]));
+        kpis.appendChild(card);
+      });
+    }
+
+    var columns = document.getElementById("report-columns");
+    if (columns) {
+      columns.innerHTML = "";
+      var table = node("table", "grid");
+      var thead = node("thead");
+      var head = node("tr");
+      [t("data.col.column"), t("data.col.type"), t("data.col.missing"), t("data.col.distinct"), t("data.col.sample")].forEach(function (label) {
+        head.appendChild(node("th", null, label));
+      });
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var tbody = node("tbody");
+      (dataset.column_profiles || []).forEach(function (column) {
+        var row = node("tr");
+        row.appendChild(node("td", null, column.name));
+        row.appendChild(node("td", null, t("data.type." + column.detected_type) || column.detected_type));
+        row.appendChild(node("td", "mono", number(column.null_count)));
+        row.appendChild(node("td", "mono", number(column.distinct_count)));
+        row.appendChild(node("td", "mono", (column.sample_values || []).slice(0, 3).join(", ")));
+        tbody.appendChild(row);
+      });
+      table.appendChild(tbody);
+      columns.appendChild(table);
+    }
+
+    var issues = document.getElementById("report-issues");
+    if (issues) {
+      issues.innerHTML = "";
+      var heading = node("h3", null, t("data.issues"));
+      issues.appendChild(heading);
+      if (!dataset.issues || !dataset.issues.length) {
+        issues.appendChild(node("p", "muted", t("data.issues.none")));
+      } else {
+        var list = node("ul", "issues");
+        dataset.issues.forEach(function (issue) {
+          var item = node("li", null, issue.message);
+          if (issue.column_name) item.setAttribute("data-column", issue.column_name);
+          list.appendChild(item);
+        });
+        issues.appendChild(list);
+      }
+    }
+  }
+
+  /* ---------------- dashboard ---------------- */
+
+  function showDashboard(id) {
+    var section = document.getElementById("dashboard");
+    if (!section) return;
+    fetch("/api/v1/data/datasets/" + id + "/dashboard", { headers: authHeaders({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        if (!payload) return;
+        state.dashboard = payload;
+        section.classList.remove("hidden");
+        renderDashboard(payload);
+      });
+  }
+
+  function renderDashboard(payload) {
+    var rows = document.getElementById("kpi-rows");
+    if (rows) rows.textContent = number(payload.rows);
+    var quality = document.getElementById("kpi-quality");
+    var dataset = state.current;
+    if (quality && dataset) quality.textContent = number(dataset.quality_score) + "%";
+
+    var measure = payload.measure_column;
+    var total = measure && payload.numeric_totals ? payload.numeric_totals[measure] : null;
+    var measureCard = document.getElementById("kpi-measure");
+    if (measureCard) {
+      measureCard.textContent = measure ? number(total) : t("app.nodata");
+      var label = measureCard.parentNode ? measureCard.parentNode.querySelector(".label") : null;
+      if (label && measure) label.textContent = t("data.total.of") + " " + measure;
+    }
+
+    var trend = document.getElementById("dash-trend");
+    if (trend) {
+      trend.innerHTML = "";
+      if (!payload.trend || !payload.trend.length) {
+        trend.appendChild(node("p", "muted", t("data.no.trend")));
+      } else {
+        trend.appendChild(node("h3", null, t("data.trend") + (payload.date_column ? " · " + payload.date_column : "")));
+        trend.appendChild(barChart(payload.trend, measure));
+      }
+    }
+
+    var top = document.getElementById("dash-top");
+    if (top) {
+      top.innerHTML = "";
+      var names = Object.keys(payload.top_values || {});
+      if (!names.length) {
+        top.appendChild(node("p", "muted", t("data.no.top")));
+      }
+      names.forEach(function (name) {
+        top.appendChild(node("h3", null, t("data.by") + " " + name));
+        var max = 1;
+        payload.top_values[name].forEach(function (item) { if (item.count > max) max = item.count; });
+        var list = node("div", "bars");
+        payload.top_values[name].forEach(function (item) {
+          var row = node("div", "bar-row");
+          row.appendChild(node("span", "bar-label", item.value));
+          var track = node("span", "bar-track");
+          var fill = node("span", "bar-fill");
+          fill.style.width = Math.max(4, Math.round((item.count / max) * 100)) + "%";
+          track.appendChild(fill);
+          row.appendChild(track);
+          row.appendChild(node("span", "bar-value mono", number(item.count)));
+          list.appendChild(row);
+        });
+        top.appendChild(list);
+      });
+    }
+  }
+
+  function barChart(points, measure) {
+    var width = 720;
+    var height = 220;
+    var padding = 28;
+    var max = 0;
+    points.forEach(function (point) {
+      var value = point.measure === null || point.measure === undefined ? point.rows : point.measure;
+      if (value > max) max = value;
+    });
+    if (max <= 0) max = 1;
+    var slot = (width - padding * 2) / points.length;
+    var barWidth = Math.max(8, Math.min(56, slot * 0.6));
+
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    svg.setAttribute("class", "chart");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", t("data.trend"));
+
+    points.forEach(function (point, index) {
+      var value = point.measure === null || point.measure === undefined ? point.rows : point.measure;
+      var barHeight = Math.round(((height - padding * 2) * value) / max);
+      var x = padding + slot * index + (slot - barWidth) / 2;
+      var y = height - padding - barHeight;
+
+      var bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      bar.setAttribute("x", x);
+      bar.setAttribute("y", y);
+      bar.setAttribute("width", barWidth);
+      bar.setAttribute("height", Math.max(2, barHeight));
+      bar.setAttribute("rx", 6);
+      bar.setAttribute("class", "bar");
+      svg.appendChild(bar);
+
+      var label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      label.setAttribute("x", x + barWidth / 2);
+      label.setAttribute("y", height - padding + 16);
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("class", "axis");
+      label.textContent = point.period;
+      svg.appendChild(label);
+
+      var amount = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      amount.setAttribute("x", x + barWidth / 2);
+      amount.setAttribute("y", Math.max(14, y - 8));
+      amount.setAttribute("text-anchor", "middle");
+      amount.setAttribute("class", "axis strong");
+      amount.textContent = number(value);
+      svg.appendChild(amount);
+    });
+
+    return svg;
+  }
+
+  function refreshLanguage() {
+    if (state.current) showReport(state.current);
+    if (state.dashboard) renderDashboard(state.dashboard);
+    renderDatasets();
+  }
+
+  function init() {
+    if (window.DAHEMA_PAGE !== "app") return;
+    if (!document.getElementById("dropzone")) return;
+    initUpload();
+    loadDatasets();
+    var langButton = document.getElementById("lang");
+    if (langButton) langButton.addEventListener("click", function () { setTimeout(refreshLanguage, 0); });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
