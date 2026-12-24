@@ -958,3 +958,101 @@ def forecast(
     result["source_file"] = payload["source_file"]
     result["measure"] = payload.get("measure_column") or "value"
     return result
+
+
+def _csv_bytes(header: list[str], rows: list[list[Any]]) -> bytes:
+    import csv
+    import io
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(header)
+    for row in rows:
+        writer.writerow(["" if value is None else value for value in row])
+    return buffer.getvalue().encode("utf-8")
+
+
+def export_rows(session: Session, principal: Principal, dataset_id: uuid.UUID) -> tuple[str, bytes]:
+    """The cleaned rows as a CSV file, with the stored column names as header."""
+
+    dataset = get_dataset(session, principal, dataset_id)
+    columns = columns_for(session, dataset)
+    stored = session.scalars(
+        select(DatasetRow)
+        .where(DatasetRow.dataset_id == dataset.id)
+        .order_by(DatasetRow.row_number)
+    ).all()
+    header = [column.name for column in columns]
+    body = [list(row.values) for row in stored]
+    record_audit(
+        session,
+        action="data.export.rows",
+        entity_type="dataset",
+        entity_id=dataset.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"rows": len(body)},
+    )
+    session.commit()
+    return f"{_slug(dataset.name)}-rows.csv", _csv_bytes(header, body)
+
+
+def export_kpis(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    start: "date | None" = None,
+    end: "date | None" = None,
+    compare: str = "previous",
+) -> tuple[str, bytes]:
+    """The KPI table as a CSV file, with each KPI's definition and formula."""
+
+    payload = analytics(
+        session, principal, dataset_id, start=start, end=end, compare=compare
+    )
+    header = [
+        "code",
+        "label",
+        "value",
+        "unit",
+        "previous_value",
+        "change_percent",
+        "definition",
+        "formula",
+        "columns_used",
+    ]
+    body: list[list[Any]] = []
+    for item in payload["kpis"]:
+        body.append(
+            [
+                item.get("code"),
+                item.get("label"),
+                item.get("value"),
+                item.get("unit"),
+                item.get("previous_value"),
+                item.get("change_percent"),
+                item.get("definition"),
+                item.get("formula"),
+                ", ".join(item.get("columns") or []),
+            ]
+        )
+    record_audit(
+        session,
+        action="data.export.kpis",
+        entity_type="dataset",
+        entity_id=dataset_id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"kpis": len(body)},
+    )
+    session.commit()
+    return f"{_slug(payload['dataset_name'])}-kpis.csv", _csv_bytes(header, body)
+
+
+def _slug(text: str) -> str:
+    keep = [character if character.isalnum() else "-" for character in text.strip().lower()]
+    slug = "".join(keep).strip("-")
+    while "--" in slug:
+        slug = slug.replace("--", "-")
+    return slug or "dataset"

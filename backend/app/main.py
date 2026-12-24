@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import sessionmaker
 
-from app.api.routes import audit, auth, data, health, meta
+from app.api.routes import audit, auth, data, health, meta, reports
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -64,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router, prefix=settings.api_v1_prefix)
     app.include_router(audit.router, prefix=settings.api_v1_prefix)
     app.include_router(data.router, prefix=settings.api_v1_prefix)
+    app.include_router(reports.router, prefix=settings.api_v1_prefix)
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
@@ -82,6 +83,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/executive", response_class=HTMLResponse, include_in_schema=False)
     def executive_page() -> FileResponse:
         return FileResponse(WEB_DIR / "executive.html")
+
+    @app.get("/reports", include_in_schema=False)
+    def reports_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "reports.html")
 
     @app.get(f"{settings.api_v1_prefix}/identity", tags=["meta"], summary="Service identity")
     def identity() -> dict[str, object]:

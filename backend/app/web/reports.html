@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reports - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/app"><span class="dot"></span> DA.HEMA Intelligence</a>
+    <nav class="nav">
+      <a href="/app" data-i18n="app.nav.overview">Overview</a>
+      <a href="/executive" data-i18n="exec.title">Executive dashboard</a>
+      <a href="/reports" class="active" data-i18n="reports.title">Reports</a>
+      <a href="/docs" data-i18n="nav.docs">Documentation</a>
+    </nav>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="who" class="muted"></span>
+      <button class="btn btn-ghost" id="lang" type="button">العربية</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" style="padding-block:34px 70px">
+  <h1 class="page" data-i18n="reports.title">Reports</h1>
+  <p class="page-sub" data-i18n="reports.sub">A report keeps the figures as they were when you generated it, and downloads as CSV or Excel.</p>
+
+  <section class="panel">
+    <h2 data-i18n="reports.new">Generate a report</h2>
+    <div class="filters">
+      <label for="dataset" data-i18n="exec.dataset">Dataset</label>
+      <select id="dataset"></select>
+      <label for="name" data-i18n="reports.name">Report name</label>
+      <input type="text" id="name" class="mini-input" placeholder="December board pack" />
+      <label for="start" data-i18n="analytics.start">From</label>
+      <input type="date" id="start" />
+      <label for="end" data-i18n="analytics.end">To</label>
+      <input type="date" id="end" />
+      <button class="btn btn-primary" type="button" id="generate" data-i18n="reports.generate">Generate</button>
+    </div>
+    <p class="muted" data-i18n="reports.note">The report freezes the KPIs, the period comparison, the quality summary and the forecast at the moment you generate it.</p>
+  </section>
+
+  <div class="alert hidden" id="reports-alert"></div>
+
+  <section class="panel">
+    <h2 data-i18n="reports.saved">Saved reports</h2>
+    <table class="table" id="reports-table">
+      <thead>
+        <tr>
+          <th data-i18n="reports.col.name">Name</th>
+          <th data-i18n="reports.col.dataset">Dataset</th>
+          <th data-i18n="reports.col.period">Period</th>
+          <th data-i18n="reports.col.created">Generated</th>
+          <th data-i18n="reports.col.kpis">KPIs</th>
+          <th data-i18n="reports.col.download">Download</th>
+        </tr>
+      </thead>
+      <tbody id="reports-body"></tbody>
+    </table>
+    <p class="muted hidden" id="reports-empty" data-i18n="reports.empty">No reports yet. Generate one above.</p>
+  </section>
+</main>
+
+<script src="/assets/i18n.js"></script>
+<script>window.DAHEMA_PAGE = "reports";</script>
+<script src="/assets/app.js"></script>
+<script src="/assets/reports.js"></script>
+</body>
+</html>

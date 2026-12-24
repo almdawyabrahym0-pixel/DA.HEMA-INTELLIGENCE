@@ -653,3 +653,56 @@ window.DAHEMA_I18N = {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+Object.assign(window.DAHEMA_I18N["en"], {
+  "reports.title": "Reports",
+  "reports.sub": "A report keeps the figures as they were when you generated it, and downloads as CSV or Excel.",
+  "reports.new": "Generate a report",
+  "reports.name": "Report name",
+  "reports.generate": "Generate",
+  "reports.note": "The report freezes the KPIs, the period comparison, the quality summary and the forecast at the moment you generate it.",
+  "reports.saved": "Saved reports",
+  "reports.col.name": "Name",
+  "reports.col.dataset": "Dataset",
+  "reports.col.period": "Period",
+  "reports.col.created": "Generated",
+  "reports.col.kpis": "KPIs",
+  "reports.col.download": "Download",
+  "reports.empty": "No reports yet. Generate one above.",
+  "reports.allData": "All data",
+  "reports.delete": "Delete",
+  "reports.generated": "Report generated:",
+  "reports.downloaded": "Downloaded",
+  "reports.downloadFailed": "The download failed.",
+  "reports.deleteFailed": "The report could not be deleted.",
+  "reports.generateFailed": "The report could not be generated.",
+  "reports.pickDataset": "Choose a dataset first.",
+  "reports.rows": "Rows",
+  "reports.quality": "Quality"
+});
+Object.assign(window.DAHEMA_I18N["ar"], {
+  "reports.title": "التقارير",
+  "reports.sub": "التقرير بيحفظ الأرقام زي ما كانت وقت إنشائه، وبيتنزل CSV أو Excel.",
+  "reports.new": "أنشئ تقرير",
+  "reports.name": "اسم التقرير",
+  "reports.generate": "أنشئ",
+  "reports.note": "التقرير بيجمّد المؤشرات ومقارنة الفترة وملخص الجودة والتوقعات في لحظة الإنشاء.",
+  "reports.saved": "التقارير المحفوظة",
+  "reports.col.name": "الاسم",
+  "reports.col.dataset": "الملف",
+  "reports.col.period": "الفترة",
+  "reports.col.created": "اتعمل",
+  "reports.col.kpis": "مؤشرات",
+  "reports.col.download": "تنزيل",
+  "reports.empty": "مفيش تقارير لسه. اعمل واحد من فوق.",
+  "reports.allData": "كل البيانات",
+  "reports.delete": "احذف",
+  "reports.generated": "التقرير اتعمل:",
+  "reports.downloaded": "اتنزّل",
+  "reports.downloadFailed": "التنزيل فشل.",
+  "reports.deleteFailed": "مش قادر أحذف التقرير.",
+  "reports.generateFailed": "مش قادر أعمل التقرير.",
+  "reports.pickDataset": "اختار ملف الأول.",
+  "reports.rows": "صفوف",
+  "reports.quality": "الجودة"
+});

@@ -8,7 +8,17 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -693,3 +703,67 @@ def dataset_dashboard(
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     return DashboardResponse(**payload)
+
+
+@router.get(
+    "/datasets/{dataset_id}/export/rows.csv",
+    summary="Download the cleaned rows as CSV",
+    response_class=Response,
+)
+def export_rows_csv(
+    dataset_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> Response:
+    try:
+        filename, content = service.export_rows(session, principal, dataset_id)
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get(
+    "/datasets/{dataset_id}/export/kpis.csv",
+    summary="Download the KPI table as CSV, with definitions and formulas",
+    response_class=Response,
+)
+def export_kpis_csv(
+    dataset_id: uuid.UUID,
+    start: str | None = Query(default=None),
+    end: str | None = Query(default=None),
+    compare: str = Query(default="previous", pattern="^(previous|none)$"),
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> Response:
+    from datetime import date as _date
+
+    def parse(value: str | None) -> "date | None":
+        if not value:
+            return None
+        try:
+            return _date.fromisoformat(value)
+        except ValueError as error:
+            raise HTTPException(
+                status_code=422, detail="Dates must be in YYYY-MM-DD format."
+            ) from error
+
+    try:
+        filename, content = service.export_kpis(
+            session,
+            principal,
+            dataset_id,
+            start=parse(start),
+            end=parse(end),
+            compare=compare,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

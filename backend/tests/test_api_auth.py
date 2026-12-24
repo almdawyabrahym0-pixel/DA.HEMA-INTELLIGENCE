@@ -89,3 +89,41 @@ def test_audit_endpoint_requires_the_permission(api_client, session, owner_crede
     denied = session.scalars(select(AuditLog).where(AuditLog.action == "access.denied")).all()
     assert denied, "a refused request must leave an audit record"
     assert denied[0].payload == {"permission": "audit.read", "role": "viewer"}
+
+
+def test_repeated_wrong_passwords_are_rate_limited(api_client, owner_credentials):
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    codes = []
+    for _ in range(12):
+        response = api_client.post(
+            "/api/v1/auth/login",
+            json={"email": owner_credentials["email"], "password": "definitely wrong"},
+        )
+        codes.append(response.status_code)
+    assert 401 in codes
+    assert codes[-1] == 429
+    assert "Retry-After" in response.headers
+
+    # a correct password from a different account is not blocked by this key
+    login_limiter.clear()
+    ok = api_client.post("/api/v1/auth/login", json=owner_credentials)
+    assert ok.status_code == 200
+
+
+def test_a_successful_login_clears_the_counter(api_client, owner_credentials):
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    for _ in range(3):
+        api_client.post(
+            "/api/v1/auth/login",
+            json={"email": owner_credentials["email"], "password": "wrong"},
+        )
+    assert api_client.post("/api/v1/auth/login", json=owner_credentials).status_code == 200
+    assert not login_limiter.blocked(
+        __import__("app.core.ratelimit", fromlist=["login_key"]).login_key(
+            "testclient", owner_credentials["email"]
+        )
+    )

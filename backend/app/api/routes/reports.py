@@ -1,0 +1,163 @@
+"""Reports: generate a frozen set of figures, list them, download them."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_db, require_permission
+from app.modules.data.service import DatasetNotFoundError
+from app.modules.identity.access import Principal
+from app.modules.reports import service
+from app.modules.reports.service import ReportNotFoundError
+
+router = APIRouter(prefix="/reports", tags=["reports"])
+
+
+class GenerateRequest(BaseModel):
+    dataset_id: uuid.UUID
+    name: str = Field(min_length=1, max_length=160)
+    start: str | None = None
+    end: str | None = None
+
+
+class ReportBody(BaseModel):
+    id: str
+    name: str
+    dataset_id: str
+    dataset_name: str
+    source_file: str | None
+    period_start: str | None
+    period_end: str | None
+    created_at: str
+    kpi_count: int
+
+
+class ReportListResponse(BaseModel):
+    count: int
+    reports: list[ReportBody]
+
+
+def _body(report) -> ReportBody:
+    return ReportBody(
+        id=str(report.id),
+        name=report.name,
+        dataset_id=str(report.dataset_id),
+        dataset_name=report.payload.get("dataset_name", ""),
+        source_file=report.payload.get("source_file"),
+        period_start=report.period_start,
+        period_end=report.period_end,
+        created_at=report.created_at.isoformat(),
+        kpi_count=len(report.payload.get("kpis") or []),
+    )
+
+
+def _parse(value: str | None) -> date | None:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422, detail="Dates must be in YYYY-MM-DD format."
+        ) from error
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    summary="Generate a report and keep its figures",
+    response_model=ReportBody,
+)
+def generate_report(
+    payload: GenerateRequest,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> ReportBody:
+    try:
+        report = service.generate(
+            session,
+            principal,
+            payload.dataset_id,
+            name=payload.name,
+            start=_parse(payload.start),
+            end=_parse(payload.end),
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return _body(report)
+
+
+@router.get("", summary="Reports in the caller's organisation", response_model=ReportListResponse)
+def list_reports(
+    limit: int = Query(default=50, ge=1, le=200),
+    principal: Principal = Depends(require_permission("analytics.read")),
+    session: Session = Depends(get_db),
+) -> ReportListResponse:
+    reports = service.list_reports(session, principal, limit=limit)
+    return ReportListResponse(count=len(reports), reports=[_body(report) for report in reports])
+
+
+@router.get("/{report_id}", summary="One report, with its frozen figures", response_model=ReportBody)
+def get_report(
+    report_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("analytics.read")),
+    session: Session = Depends(get_db),
+) -> ReportBody:
+    try:
+        return _body(service.get_report(session, principal, report_id))
+    except ReportNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+
+
+@router.delete(
+    "/{report_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Delete a report"
+)
+def delete_report(
+    report_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> Response:
+    try:
+        service.delete_report(session, principal, report_id)
+    except ReportNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{report_id}/download.csv", summary="Download a report as CSV", response_class=Response)
+def download_csv(
+    report_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("analytics.read")),
+    session: Session = Depends(get_db),
+) -> Response:
+    try:
+        filename, content = service.to_csv(session, principal, report_id)
+    except ReportNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/{report_id}/download.xlsx", summary="Download a report as Excel", response_class=Response)
+def download_xlsx(
+    report_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("analytics.read")),
+    session: Session = Depends(get_db),
+) -> Response:
+    try:
+        filename, content = service.to_xlsx(session, principal, report_id)
+    except ReportNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

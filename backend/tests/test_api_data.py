@@ -935,3 +935,46 @@ def test_forecast_is_scoped_to_the_organisation(api_client, owner_headers, sessi
     assert api_client.get(
         f"/api/v1/data/datasets/{created['id']}/forecast", headers=headers
     ).status_code == 404
+
+
+
+def test_export_rows_returns_the_cleaned_rows_as_csv(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode(), name="January sales").json()
+    response = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/export/rows.csv", headers=owner_headers
+    )
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("text/csv")
+    assert "attachment" in response.headers["content-disposition"]
+    assert "january-sales-rows.csv" in response.headers["content-disposition"]
+    lines = response.text.strip().splitlines()
+    assert len(lines) == 5
+    assert lines[0].lower().startswith("date,sku,region,units,revenue")
+    assert lines[1].startswith("2026-01-05,A-100,Cairo,10,500.5")
+
+
+def test_export_kpis_includes_definition_and_formula(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    response = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/export/kpis.csv", headers=owner_headers
+    )
+    assert response.status_code == 200, response.text
+    header = response.text.splitlines()[0]
+    assert "definition" in header and "formula" in header
+    assert "revenue" in response.text.lower()
+
+
+def test_export_is_scoped_to_the_organisation(api_client, owner_headers, session, seeded):
+    from app.modules.identity.auth import create_organization as _org, create_user as _user
+
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    other = _user(session, email="other@data.test", full_name="Other", password="another horse battery")
+    _org(session, name="Other Co", slug="other-co", owner=other)
+    session.commit()
+    headers = _login(api_client, "other@data.test", "another horse battery")
+    assert (
+        api_client.get(
+            f"/api/v1/data/datasets/{created['id']}/export/rows.csv", headers=headers
+        ).status_code
+        == 404
+    )

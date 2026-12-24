@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import bearer_token, current_principal, get_db
+from app.core.ratelimit import login_limiter, login_key
 from app.modules.identity.access import Principal
 from app.modules.identity.auth import (
     AccountDisabledError,
@@ -61,6 +62,13 @@ def login(
     payload: LoginRequest, request: Request, session: Session = Depends(get_db)
 ) -> LoginResponse:
     client = request.client
+    key = login_key(client.host if client else None, payload.email)
+    if login_limiter.blocked(key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many sign-in attempts. Wait a few minutes and try again.",
+            headers={"Retry-After": str(login_limiter.retry_after(key))},
+        )
     try:
         token, principal, expires_at = login_user(
             session,
@@ -71,6 +79,7 @@ def login(
             user_agent=request.headers.get("user-agent"),
         )
     except InvalidCredentialsError as error:
+        login_limiter.record_failure(key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error)
         ) from error
@@ -79,6 +88,7 @@ def login(
             status_code=status.HTTP_403_FORBIDDEN, detail=str(error)
         ) from error
 
+    login_limiter.reset(key)
     return LoginResponse(
         access_token=token,
         token_type="bearer",
