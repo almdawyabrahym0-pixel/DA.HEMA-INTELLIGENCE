@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from fastapi import Depends, Header, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.modules.identity.access import Principal, enforce_permission
@@ -23,14 +24,15 @@ def get_db(request: Request) -> Iterator[Session]:
         session.close()
 
 
-def bearer_token(authorization: str | None = Header(default=None)) -> str:
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="missing bearer token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    token = authorization.split(" ", 1)[1].strip()
+# Declaring the scheme (not just reading the header) is what puts the
+# Authorize button on the Swagger page, so a token can be pasted there once.
+bearer_scheme = HTTPBearer(auto_error=False, description="Paste the access_token from /api/v1/auth/login")
+
+
+def bearer_token(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> str:
+    token = (credentials.credentials if credentials else "").strip()
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
