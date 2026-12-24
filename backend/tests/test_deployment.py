@@ -374,3 +374,47 @@ def test_without_a_generated_domain_links_stay_relative_and_the_log_says_why(tmp
     prepared = runtime.prepare(Settings(volume_dir=str(tmp_path / "no-volume")))
     assert prepared.public_base_url == ""
     assert "generate a domain" in capsys.readouterr().out
+
+
+def test_security_headers_are_present_on_every_response(api_client):
+    response = api_client.get("/health")
+    headers = response.headers
+    assert "default-src 'self'" in headers["content-security-policy"]
+    assert headers["x-content-type-options"] == "nosniff"
+    assert headers["x-frame-options"] == "DENY"
+    assert headers["referrer-policy"] == "same-origin"
+    # HSTS only when the request arrived over https
+    assert "strict-transport-security" not in headers
+    secure = api_client.get("/health", headers={"x-forwarded-proto": "https"})
+    assert "max-age" in secure.headers["strict-transport-security"]
+
+
+def test_readiness_reports_the_schema_revision(api_client):
+    body = api_client.get("/health/ready").json()
+    assert body["status"] == "ok"
+    assert body["components"]["database"]["status"] == "ok"
+    assert body["components"]["schema"]["status"] == "ok"
+    assert body["tables"] > 0
+    assert body["revision"]
+
+
+def test_the_lock_file_matches_the_pinned_requirements():
+    requirements = {}
+    for line in (REPO / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "==" not in line:
+            continue
+        name, version = line.split("==", 1)
+        # extras such as uvicorn[standard] resolve to the plain package name
+        requirements[name.split("[")[0].strip().lower()] = version
+    locked = {}
+    for line in (REPO / "requirements.lock").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if "==" not in line:
+            continue
+        name, version = line.split("==", 1)
+        locked[name.lower()] = version
+    assert requirements, "requirements.txt should pin versions"
+    for name, version in requirements.items():
+        assert name in locked, name + " is pinned but missing from requirements.lock"
+        assert locked[name] == version, name + " differs between requirements.txt and the lock"

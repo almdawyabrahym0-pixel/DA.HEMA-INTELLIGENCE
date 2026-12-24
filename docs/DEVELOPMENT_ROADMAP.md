@@ -6,14 +6,14 @@ Ordered work, following the phases in the master prompt. Each phase is independe
 
 Nine documents: this one, `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX.md`, `DATABASE_DESIGN.md`, `SECURITY_AUDIT.md`, `API_DOCUMENTATION.md`, `DEPLOYMENT_GUIDE.md`, `CHANGELOG.md`. Baseline recorded at commit `5abeff9`: 281 tests passing, 47 routes, 19 tables.
 
-## Phase 1 — Stability and foundation (next)
+## Phase 1 — Stability and foundation (done, except where noted)
 
-1. Security headers middleware: CSP, X-Frame-Options, Referrer-Policy, HSTS when the request is HTTPS.
-2. Dependency lock file generated from the pinned versions, and a CI step that fails when it drifts.
-3. One error envelope everywhere, including validation errors, so clients see the same shape.
-4. Health check that reports database reachability and the migration revision, not only process liveness.
-5. Pagination contract for every list endpoint, with a documented default and maximum.
-6. A browser smoke test in CI, so a page that stops rendering is caught without a person looking.
+1. Done: security headers on every response — CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, and HSTS when the request arrived over HTTPS. `backend/app/core/headers.py`, four assertions in `test_deployment.py`.
+2. Done: `requirements.lock`, generated from the installed environment, with a test that fails if any pinned version in `requirements.txt` drifts from it. Transitive versions are now recorded, not implied.
+3. Already present and verified: one error envelope for HTTP, validation and unhandled errors (`backend/app/core/errors.py`).
+4. Done: `/health/ready` now reports database reachability, the number of tables and the Alembic revision, and answers 503 when a deployed database has no schema.
+5. Not done: pagination is per endpoint (`limit`, `offset`) but there is no single documented contract with a default and a maximum in one place. Small, and worth doing with the Phase 4 analytics work that adds more lists.
+6. Not done: no browser smoke test in CI yet. The `clean-install` job starts the server and checks `/health` and a form route; it does not render a page.
 
 ## Phase 2 — Interface
 

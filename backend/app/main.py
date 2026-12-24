@@ -62,7 +62,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         bind=app.state.engine, expire_on_commit=False
     )
 
+    from app.core.headers import SecurityHeadersMiddleware
+
     app.add_middleware(RequestIDMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
