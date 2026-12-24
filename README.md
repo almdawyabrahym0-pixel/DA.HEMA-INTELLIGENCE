@@ -57,7 +57,9 @@ troubleshooting: [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
 Double-click `create-owner.bat` (Windows) or run `python scripts/create_owner.py`.
 It asks for an email, a name, an organisation and a password typed twice without
 echo. The password is hashed with Argon2id and never written to a file. Running
-it again with the same email changes nothing.
+it again with the same email changes nothing. Forgot the password? Double-click
+`reset-password.bat`: it asks for the email and a new password, changes it and
+signs out every open session.
 
 ## Website
 

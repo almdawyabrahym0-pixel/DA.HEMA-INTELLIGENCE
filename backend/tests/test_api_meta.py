@@ -23,3 +23,9 @@ def test_openapi_reports_the_product_title(client):
 
 def test_docs_page_is_served(client):
     assert client.get("/docs").status_code == 200
+
+
+def test_meta_names_the_database_in_use(client):
+    body = client.get("/api/v1/meta").json()
+    assert body["database"]["driver"] == "sqlite"
+    assert body["database"]["path"].endswith(".db")

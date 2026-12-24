@@ -109,6 +109,20 @@ Or double-click `create-owner.bat`. It asks for an email, your name, an
 organisation name and a password typed twice (not shown). Running it again with
 the same email changes nothing.
 
+### A7c. Forgot the password
+
+Double-click `reset-password.bat`, or:
+
+```powershell
+python scripts\create_owner.py --reset-password --email you@example.com
+```
+
+It asks for the new password twice, hashes it, and signs out every open session
+for that account. It never prints or stores the password.
+
+To check which database file the API is actually reading, open
+`http://127.0.0.1:8000/api/v1/meta`: `database.path` is the absolute path.
+
 ### A8. Start the service
 
 ```powershell

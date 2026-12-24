@@ -42,6 +42,10 @@ class InvalidSessionError(AuthError):
     pass
 
 
+class AccountNotFoundError(AuthError):
+    pass
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -294,6 +298,31 @@ def logout(session: Session, token: str) -> bool:
         actor_user_id=record.user_id,
     )
     return True
+
+
+def reset_password(
+    session: Session,
+    *,
+    email: str,
+    new_password: str,
+    actor_user_id: uuid.UUID | None = None,
+) -> User:
+    """Replace a password and close every live session for that account."""
+    user = session.scalar(select(User).where(User.email == normalize_email(email)))
+    if user is None:
+        raise AccountNotFoundError(f"no account for {email}")
+    user.password_hash = hash_password(new_password)
+    session.flush()
+    revoked = revoke_all_sessions(session, user.id)
+    record_audit(
+        session,
+        action="user.password_reset",
+        entity_type="user",
+        entity_id=user.id,
+        actor_user_id=actor_user_id,
+        payload={"sessions_revoked": revoked},
+    )
+    return user
 
 
 def revoke_all_sessions(session: Session, user_id: uuid.UUID) -> int:

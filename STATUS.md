@@ -42,6 +42,8 @@ started, `[~]` partly done, `[!]` written but not executed.
 - [x] Phase 1 exit test: two organisations, four roles, cross-tenant isolation
 - [x] Windows one-click runner (start.bat) and START_HERE.txt
 - [x] Owner bootstrap: scripts/create_owner.py and create-owner.bat
+- [x] Password reset: --reset-password and reset-password.bat, sessions revoked
+- [x] /api/v1/meta reports the absolute database path
 - [~] Website: source written (public site, sign-in, app shell, Arabic RTL), not installed or built here
 - [!] start-web.bat written, unexecuted (needs a built website)
 - [ ] PostgreSQL run and row-level security policies

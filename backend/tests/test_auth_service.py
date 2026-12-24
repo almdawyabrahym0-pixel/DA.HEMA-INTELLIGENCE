@@ -176,3 +176,45 @@ def test_revoke_all_sessions_closes_every_live_session(session, seeded):
     for token in (first, second):
         with pytest.raises(InvalidSessionError):
             resolve_principal(session, token)
+
+
+def test_reset_password_replaces_the_password_and_closes_sessions(session, seeded):
+    from app.modules.identity.auth import AccountNotFoundError, reset_password
+
+    user = create_user(
+        session, email="owner@acme.test", full_name="Owner", password="correct horse battery"
+    )
+    create_organization(session, name="Acme", slug="acme", owner=user)
+    old_token, _, _ = login_user(
+        session, email="owner@acme.test", password="correct horse battery"
+    )
+
+    reset_password(session, email="Owner@Acme.test", new_password="a brand new passphrase")
+
+    with pytest.raises(InvalidCredentialsError):
+        login_user(session, email="owner@acme.test", password="correct horse battery")
+    with pytest.raises(InvalidSessionError):
+        resolve_principal(session, old_token)
+
+    token, principal, _ = login_user(
+        session, email="owner@acme.test", password="a brand new passphrase"
+    )
+    assert principal.role_slug == "owner"
+    assert resolve_principal(session, token).email == "owner@acme.test"
+    assert "user.password_reset" in _audit_actions(session)
+
+    with pytest.raises(AccountNotFoundError):
+        reset_password(session, email="nobody@acme.test", new_password="another long password")
+
+
+def test_reset_password_rejects_a_weak_password(session, seeded):
+    from app.modules.identity.auth import reset_password
+    from app.modules.identity.security import WeakPasswordError
+
+    user = create_user(
+        session, email="owner@acme.test", full_name="Owner", password="correct horse battery"
+    )
+    create_organization(session, name="Acme", slug="acme", owner=user)
+
+    with pytest.raises(WeakPasswordError):
+        reset_password(session, email="owner@acme.test", new_password="short")

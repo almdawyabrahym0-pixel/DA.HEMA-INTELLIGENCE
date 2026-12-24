@@ -28,9 +28,11 @@ from sqlalchemy import select  # noqa: E402
 
 from app.db.session import get_session_factory  # noqa: E402
 from app.modules.identity.auth import (  # noqa: E402
+    AccountNotFoundError,
     create_organization,
     create_user,
     normalize_email,
+    reset_password,
 )
 from app.modules.identity.models import User  # noqa: E402
 from app.modules.identity.security import MIN_PASSWORD_LENGTH  # noqa: E402
@@ -72,6 +74,11 @@ def main() -> int:
     parser.add_argument("--name", dest="full_name")
     parser.add_argument("--org", dest="organization_name")
     parser.add_argument("--password-stdin", action="store_true")
+    parser.add_argument(
+        "--reset-password",
+        action="store_true",
+        help="change the password of an existing account and close its sessions",
+    )
     args = parser.parse_args()
 
     email = args.email or _ask("Email")
@@ -81,10 +88,28 @@ def main() -> int:
         print(f"That is not an email address: {error}")
         return 2
 
+    factory = get_session_factory()
+
+    if args.reset_password:
+        with factory() as session:
+            password = _read_password(args.password_stdin)
+            try:
+                user = reset_password(session, email=email, new_password=password)
+            except AccountNotFoundError:
+                print()
+                print(f"There is no account for {email} in this database.")
+                print("Nothing was changed. Check the email, or create the account first.")
+                return 1
+            session.commit()
+        print()
+        print(f"Password changed for {user.email}.")
+        print("Every open session for that account was signed out.")
+        print("Sign in again with the new password.")
+        return 0
+
     full_name = args.full_name or _ask("Your name")
     organization_name = args.organization_name or _ask("Organisation name", "My Organisation")
 
-    factory = get_session_factory()
     with factory() as session:
         existing = session.scalar(select(User).where(User.email == email))
         if existing is not None:

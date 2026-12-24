@@ -31,6 +31,11 @@ Keep a Changelog; versions follow semantic versioning.
 - `create-owner.bat` for a double-click on Windows, and `start-web.bat` to run the website.
 - `website/`: Next.js 15 application with the public site, the sign-in screen wired to `POST /api/v1/auth/login`, the application shell with sidebar and header, and English/Arabic with a real RTL layout.
 
+### Added (password reset and diagnosis)
+
+- `--reset-password` on `scripts/create_owner.py` plus `reset-password.bat`: changes an existing account's password, signs out every open session, refuses an unknown email, and never prints the password.
+- `GET /api/v1/meta` now reports `database.driver` and, for SQLite, the absolute `database.path`, so it is obvious which file the API is reading.
+
 ### Fixed
 
 - A refused request rolled back its own `access.denied` audit record. The refusal is now committed before the 403 is returned.
