@@ -1067,3 +1067,61 @@ def _slug(text: str) -> str:
     while "--" in slug:
         slug = slug.replace("--", "-")
     return slug or "dataset"
+
+
+def quality_overview(session: Session, principal: Principal, *, runs_per_dataset: int = 10) -> dict[str, Any]:
+    """The quality history of every dataset in the caller's organisation.
+
+    Every number here comes from a stored import run: the score that run
+    measured, the rows it accepted and rejected, and the issues it recorded.
+    A dataset that was never run reports no score rather than zero, because a
+    zero would read as a measured failure.
+    """
+
+    from sqlalchemy import func
+
+    datasets = list_datasets(session, principal, limit=200)
+    rows: list[dict[str, Any]] = []
+    for dataset in datasets:
+        runs = list(
+            session.scalars(
+                select(ImportRun)
+                .where(ImportRun.dataset_id == dataset.id)
+                .order_by(ImportRun.created_at.desc())
+                .limit(runs_per_dataset)
+            )
+        )
+        latest = runs[0] if runs else None
+        categories: list[dict[str, Any]] = []
+        if latest is not None:
+            counted = session.execute(
+                select(ImportIssue.issue_type, func.count(ImportIssue.id))
+                .where(ImportIssue.import_run_id == latest.id)
+                .group_by(ImportIssue.issue_type)
+                .order_by(func.count(ImportIssue.id).desc())
+            ).all()
+            categories = [{"type": name, "count": int(count)} for name, count in counted]
+        rows.append(
+            {
+                "dataset_id": str(dataset.id),
+                "name": dataset.name,
+                "rows": dataset.row_count,
+                "columns": dataset.column_count,
+                "latest_score": float(latest.quality_score) if latest else None,
+                "previous_score": float(runs[1].quality_score) if len(runs) > 1 else None,
+                "latest_run_at": latest.created_at.isoformat() if latest else None,
+                "rows_accepted": latest.rows_accepted if latest else None,
+                "rows_rejected": latest.rows_rejected if latest else None,
+                "history": [
+                    {
+                        "at": run.created_at.isoformat(),
+                        "score": float(run.quality_score),
+                        "accepted": run.rows_accepted,
+                        "rejected": run.rows_rejected,
+                    }
+                    for run in runs
+                ],
+                "issue_categories": categories,
+            }
+        )
+    return {"datasets": rows, "count": len(rows)}

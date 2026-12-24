@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Data quality - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<!--SHELL_NAV-->
+
+<main class="wrap" style="padding-block:34px 70px">
+  <h1 class="page" data-i18n="quality.title">Data quality</h1>
+  <p class="page-sub" data-i18n="quality.sub">Every score here was measured by an import run and is kept with the run that produced it. A dataset that was never run shows no score, not zero.</p>
+
+  <div class="alert hidden" id="quality-alert"></div>
+  <div class="empty hidden" id="quality-empty" data-i18n="quality.empty">No dataset has been imported yet.</div>
+
+  <table class="grid hidden" id="quality-table">
+    <thead>
+      <tr>
+        <th data-i18n="quality.dataset">Dataset</th>
+        <th data-i18n="quality.score">Score</th>
+        <th data-i18n="quality.change">Change</th>
+        <th data-i18n="quality.accepted">Rows accepted</th>
+        <th data-i18n="quality.rejected">Rows rejected</th>
+        <th data-i18n="quality.lastRun">Last run</th>
+        <th data-i18n="quality.issues">Issues in the last run</th>
+      </tr>
+    </thead>
+    <tbody id="quality-body"></tbody>
+  </table>
+
+  <section class="panel" style="margin-block-start:26px">
+    <div class="panel-head">
+      <h2 data-i18n="quality.history.title">Score history</h2>
+      <p data-i18n="quality.history.sub">The last ten runs for each dataset, newest first. A drop is shown as a drop; nothing is smoothed.</p>
+    </div>
+    <div id="quality-history"></div>
+  </section>
+</main>
+
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+<script>window.DAHEMA_PAGE = "quality";</script>
+<script src="/assets/app.js"></script>
+<script src="/assets/quality.js"></script>
+</body>
+</html>

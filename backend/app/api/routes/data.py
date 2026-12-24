@@ -300,6 +300,49 @@ def list_datasets(
     )
 
 
+class QualityCategory(BaseModel):
+    type: str
+    count: int
+
+
+class QualityRun(BaseModel):
+    at: str
+    score: float
+    accepted: int
+    rejected: int
+
+
+class QualityDataset(BaseModel):
+    dataset_id: str
+    name: str
+    rows: int
+    columns: int
+    latest_score: float | None
+    previous_score: float | None
+    latest_run_at: str | None
+    rows_accepted: int | None
+    rows_rejected: int | None
+    history: list[QualityRun]
+    issue_categories: list[QualityCategory]
+
+
+class QualityOverview(BaseModel):
+    count: int
+    datasets: list[QualityDataset]
+
+
+@router.get(
+    "/quality",
+    summary="Quality history and issue categories for every dataset",
+    response_model=QualityOverview,
+)
+def quality_overview(
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> QualityOverview:
+    return QualityOverview(**service.quality_overview(session, principal))
+
+
 @router.get(
     "/datasets/{dataset_id}",
     summary="One dataset with its column profile and its issue list",

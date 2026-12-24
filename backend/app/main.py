@@ -134,6 +134,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def decisions_page() -> HTMLResponse:
         return render_page("decisions.html", "decisions")
 
+    @app.get("/quality", include_in_schema=False)
+    def quality_page() -> HTMLResponse:
+        return render_page("quality.html", "quality")
+
     @app.get("/reports", include_in_schema=False)
     def reports_page() -> HTMLResponse:
         return render_page("reports.html", "reports")
