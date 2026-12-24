@@ -331,3 +331,10 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .map-role { color: var(--muted); font-size: 14.5px; }
 #fill-row select, #fill-row input { padding: 8px 10px; border-radius: 10px; background: rgba(16, 28, 50, 0.9); color: var(--text); border: 1px solid var(--line); font-size: 14.5px; }
 #forecast table.grid { margin-block-start: 10px; }
+
+/* Reports table: readable headers at narrow widths, and room between actions */
+#reports-table th { white-space: nowrap; }
+#reports-table td { white-space: nowrap; }
+#reports-table td:nth-child(1) { white-space: normal; min-width: 180px; }
+.row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row-actions .btn { padding: 5px 11px; font-size: 12.5px; }
