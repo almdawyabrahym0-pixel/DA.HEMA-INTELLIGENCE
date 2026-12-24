@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import bearer_token, current_principal, get_db
+from app.api.deps import (
+    CSRF_COOKIE,
+    SESSION_COOKIE,
+    bearer_token,
+    current_principal,
+    get_db,
+)
 from app.core.ratelimit import login_limiter, login_key
 from app.modules.identity.access import Principal
 from app.modules.identity.auth import (
@@ -59,7 +66,10 @@ def _principal_body(principal: Principal) -> PrincipalBody:
 
 @router.post("/login", summary="Exchange credentials for a session token")
 def login(
-    payload: LoginRequest, request: Request, session: Session = Depends(get_db)
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_db),
 ) -> LoginResponse:
     client = request.client
     key = login_key(client.host if client else None, payload.email)
@@ -89,6 +99,28 @@ def login(
         ) from error
 
     login_limiter.reset(key)
+    # The session token goes into an httpOnly cookie: the page's own JavaScript
+    # can never read it. A separate, readable CSRF cookie is paired with it and
+    # must come back in the X-CSRF-Token header on every state-changing request.
+    # secure=True is the right setting as soon as the app is served over HTTPS.
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        httponly=True,
+        samesite="lax",
+        path="/",
+        max_age=43200,
+        secure=False,
+    )
+    response.set_cookie(
+        CSRF_COOKIE,
+        secrets.token_urlsafe(32),
+        httponly=False,
+        samesite="lax",
+        path="/",
+        max_age=43200,
+        secure=False,
+    )
     return LoginResponse(
         access_token=token,
         token_type="bearer",
@@ -99,9 +131,14 @@ def login(
 
 @router.post("/logout", summary="Revoke the current session")
 def logout_route(
-    token: str = Depends(bearer_token), session: Session = Depends(get_db)
+    response: Response,
+    token: str = Depends(bearer_token),
+    session: Session = Depends(get_db),
 ) -> LogoutResponse:
-    return LogoutResponse(revoked=logout(session, token))
+    revoked = logout(session, token)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
+    return LogoutResponse(revoked=revoked)
 
 
 @router.get("/me", summary="Who the current token belongs to")

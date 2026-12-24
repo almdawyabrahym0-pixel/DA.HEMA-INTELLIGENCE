@@ -54,36 +54,35 @@
     applyLanguage();
   }
 
-  function cookieToken() {
-    var match = document.cookie.match(/(?:^|;\s*)dahema_token=([^;]+)/);
+  /* The session token lives in an httpOnly cookie, so this page cannot read it
+     and does not try. What it can read is the CSRF cookie, which must be sent
+     back in a header on anything that changes state. */
+  function csrfToken() {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
   }
 
   function token() {
-    return sessionStorage.getItem(TOKEN_KEY) || cookieToken() || "";
+    return csrfToken();
   }
 
-  function rememberToken(value) {
-    sessionStorage.setItem(TOKEN_KEY, value);
-    // A cookie on the same host survives a tab close, so a refresh does not
-    // sign the user out. It is not httpOnly because the API is called from the
-    // browser with a bearer header, not a cookie.
-    document.cookie = "dahema_token=" + encodeURIComponent(value) + "; path=/; max-age=43200; samesite=lax";
+  function rememberToken() {
+    // Kept for callers: the server sets the cookies, the page stores nothing.
   }
 
   function forgetToken() {
     sessionStorage.removeItem(TOKEN_KEY);
-    document.cookie = "dahema_token=; path=/; max-age=0";
   }
 
   function api(path, options) {
     var settings = options || {};
     var headers = Object.assign({ "Content-Type": "application/json" }, settings.headers || {});
-    var current = token();
-    if (current) headers.Authorization = "Bearer " + current;
+    var csrf = csrfToken();
+    if (csrf) headers["X-CSRF-Token"] = csrf;
     return fetch(path, {
       method: settings.method || "GET",
       headers: headers,
+      credentials: "same-origin",
       body: settings.body ? JSON.stringify(settings.body) : undefined,
       cache: "no-store"
     });
@@ -121,7 +120,7 @@
           });
         })
         .then(function (payload) {
-          rememberToken(payload.access_token);
+          rememberToken();
           window.location.replace("/app");
         })
         .catch(function (failure) {

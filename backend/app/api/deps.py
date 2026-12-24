@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import secrets
+
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -26,13 +28,43 @@ def get_db(request: Request) -> Iterator[Session]:
 
 # Declaring the scheme (not just reading the header) is what puts the
 # Authorize button on the Swagger page, so a token can be pasted there once.
+SESSION_COOKIE = "dahema_session"
+CSRF_COOKIE = "dahema_csrf"
+CSRF_HEADER = "X-CSRF-Token"
+UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
 bearer_scheme = HTTPBearer(auto_error=False, description="Paste the access_token from /api/v1/auth/login")
 
 
 def bearer_token(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> str:
+    """The session token, from the Authorization header or from the session cookie.
+
+    The browser never sees the token: it lives in an httpOnly cookie, so a
+    script on the page cannot read it. Requests that ride on that cookie are
+    state-changing only with the CSRF token that was issued alongside it, which
+    a cross-site page cannot read or set. API clients keep using the bearer
+    header, and those requests are not cookie-authenticated, so they need no
+    CSRF token.
+    """
+
     token = (credentials.credentials if credentials else "").strip()
+    from_cookie = False
+    if not token:
+        token = (request.cookies.get(SESSION_COOKIE) or "").strip()
+        from_cookie = True
+    if token and from_cookie and request.method in UNSAFE_METHODS:
+        sent = request.headers.get(CSRF_HEADER, "")
+        expected = request.cookies.get(CSRF_COOKIE, "")
+        if not sent or not expected or not secrets.compare_digest(sent, expected):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="missing or invalid CSRF token",
+            )
+    if token:
+        request.state.auth_source = "cookie" if from_cookie else "bearer"
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

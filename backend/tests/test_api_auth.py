@@ -127,3 +127,65 @@ def test_a_successful_login_clears_the_counter(api_client, owner_credentials):
             "testclient", owner_credentials["email"]
         )
     )
+
+
+def test_login_sets_an_httponly_session_cookie_and_a_csrf_cookie(api_client, owner_credentials):
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    response = api_client.post("/api/v1/auth/login", json=owner_credentials)
+    assert response.status_code == 200
+    set_cookies = response.headers.get_list("set-cookie")
+    session_cookie = next((c for c in set_cookies if c.startswith("dahema_session=")), "")
+    csrf_cookie = next((c for c in set_cookies if c.startswith("dahema_csrf=")), "")
+    assert session_cookie, "the session cookie must be set"
+    assert "httponly" in session_cookie.lower()
+    assert "samesite=lax" in session_cookie.lower().replace(" ", "")
+    assert csrf_cookie, "the CSRF cookie must be set"
+    assert "httponly" not in csrf_cookie.lower(), "the CSRF cookie must be readable by the page"
+    # the body still carries the token for API clients
+    assert response.json()["access_token"]
+
+
+def test_the_session_cookie_authenticates_reads_without_a_bearer_header(api_client, owner_credentials):
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    api_client.post("/api/v1/auth/login", json=owner_credentials)
+    me = api_client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json()["email"] == owner_credentials["email"]
+
+
+def test_a_cookie_write_without_the_csrf_header_is_refused(api_client, owner_credentials):
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    api_client.post("/api/v1/auth/login", json=owner_credentials)
+    response = api_client.post("/api/v1/auth/logout")
+    assert response.status_code == 403
+    assert "csrf" in response.text.lower()
+
+
+def test_a_cookie_write_with_the_csrf_header_is_accepted(api_client, owner_credentials):
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    api_client.post("/api/v1/auth/login", json=owner_credentials)
+    csrf = api_client.cookies.get("dahema_csrf")
+    assert csrf
+    response = api_client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 200
+    assert response.json()["revoked"] is True
+
+
+def test_a_bearer_request_needs_no_csrf_token(api_client, owner_credentials):
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    token = api_client.post("/api/v1/auth/login", json=owner_credentials).json()["access_token"]
+    api_client.cookies.clear()
+    response = api_client.post(
+        "/api/v1/auth/logout", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200

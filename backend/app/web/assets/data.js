@@ -27,15 +27,14 @@
   }
 
   function token() {
-    var match = document.cookie.match(/(?:^|;\s*)dahema_token=([^;]+)/);
-    if (match) return decodeURIComponent(match[1]);
-    return sessionStorage.getItem("dahema_token") || "";
+    var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
   }
 
   function authHeaders(extra) {
     var headers = extra || {};
     var current = token();
-    if (current) headers.Authorization = "Bearer " + current;
+    if (current) headers["X-CSRF-Token"] = current;
     return headers;
   }
 

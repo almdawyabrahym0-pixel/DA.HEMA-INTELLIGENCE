@@ -18,13 +18,12 @@
     return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
   }
   function token() {
-    var match = document.cookie.match(/(?:^|;\s*)dahema_token=([^;]+)/);
-    if (match) return decodeURIComponent(match[1]);
-    return sessionStorage.getItem("dahema_token") || "";
+    var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
   }
   function headers(extra) {
     var result = extra || {};
-    if (token()) result.Authorization = "Bearer " + token();
+    if (token()) result["X-CSRF-Token"] = token();
     return result;
   }
   function node(tag, cls, text) {
