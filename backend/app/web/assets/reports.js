@@ -140,10 +140,10 @@
       .then(function (response) {
         return response.json().then(function (body) {
           if (response.ok) return { sent: true };
-          var detail = body.error ? body.error.detail || body.error.message : body.detail;
-          if (detail && detail.code === "smtp_not_configured") {
-            return { sent: false, message: detail.message, fallback: true };
+          if (body.code === "smtp_not_configured") {
+            return { sent: false, message: body.message, fallback: true };
           }
+          var detail = body.error ? body.error.message : (body.message || body.detail);
           throw new Error(typeof detail === "object" ? detail.message : (detail || t("reports.emailFailed")));
         });
       })

@@ -6,6 +6,7 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -230,16 +231,16 @@ def send_report(
     except ReportNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     except MailNotConfigured as error:
-        raise HTTPException(
+        return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
+            content={
                 "code": "smtp_not_configured",
                 "message": str(error),
                 "fallback": f"/api/v1/reports/{report_id}/email.eml?to={payload.to.strip()}",
             },
-        ) from error
+        )
     except DataError as error:
-        raise HTTPException(
+        return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": error.code, "message": error.message},
-        ) from error
+            content={"code": error.code, "message": error.message},
+        )
