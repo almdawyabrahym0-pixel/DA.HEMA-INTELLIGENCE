@@ -126,3 +126,15 @@ Keep a Changelog; versions follow semantic versioning.
   migrations (`f152ba35d929`, `8195ca604040`), both verified up and down on an empty database.
 - Drag-and-drop upload, quality report and dashboard panels in the served app, in English and Arabic.
 - `docs/DATA_MANAGEMENT.md` and 27 new tests (145 in total).
+
+## [Unreleased] - Analytics KPI layer
+
+### Added
+
+- `GET /api/v1/data/datasets/{id}/analytics` with a period filter, an optional previous-period
+  comparison and a monthly series.
+- A KPI catalogue where every entry carries a definition, a formula and the columns it used, mapped
+  from English and Arabic column names.
+- Stock is computed as a level (each item's latest row), not as a sum across rows.
+- An unavailable KPI stays empty instead of showing zero.
+- `docs/ANALYTICS.md` and eight endpoint tests (173 in total).

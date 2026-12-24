@@ -180,6 +180,7 @@
         alertBox(t("data.imported"), "good");
         showReport(dataset);
         showDashboard(dataset.id);
+        loadAnalytics(dataset.id);
         loadDatasets();
       })
       .catch(function (error) {
@@ -252,6 +253,7 @@
         if (!dataset) return;
         showReport(dataset);
         showDashboard(dataset.id);
+        loadAnalytics(dataset.id);
       });
   }
 
@@ -370,6 +372,83 @@
         wrap.appendChild(table);
       })
       .catch(function () { wrap.appendChild(node("p", "muted", t("data.history.none"))); });
+  }
+
+
+  /* ---------------- analytics ---------------- */
+  function initAnalytics() {
+    var apply = document.getElementById("apply");
+    if (apply) {
+      apply.addEventListener("click", function () {
+        if (state.current) loadAnalytics(state.current.id);
+      });
+    }
+  }
+
+  function loadAnalytics(datasetId) {
+    var section = document.getElementById("analytics");
+    var grid = document.getElementById("kpi-grid");
+    if (!section || !grid) return;
+    var start = document.getElementById("start");
+    var end = document.getElementById("end");
+    var compare = document.getElementById("compare");
+    var query = [];
+    if (start && start.value) query.push("start=" + encodeURIComponent(start.value));
+    if (end && end.value) query.push("end=" + encodeURIComponent(end.value));
+    query.push("compare=" + (compare && compare.checked ? "previous" : "none"));
+
+    fetch("/api/v1/data/datasets/" + datasetId + "/analytics?" + query.join("&"), {
+      headers: authHeaders({}),
+      cache: "no-store"
+    })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        if (!payload) return;
+        section.classList.remove("hidden");
+        renderAnalytics(payload);
+      });
+  }
+
+  function renderAnalytics(payload) {
+    var grid = document.getElementById("kpi-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    (payload.kpis || []).forEach(function (kpi) {
+      var card = node("div", "kpi-card" + (kpi.available ? "" : " muted-card"));
+      card.appendChild(node("div", "kpi-name", kpi.name));
+
+      if (!kpi.available) {
+        card.appendChild(node("div", "kpi-value faint", t("analytics.unavailable")));
+      } else {
+        card.appendChild(node("div", "kpi-value", number(kpi.value)));
+        if (kpi.change_percent !== null && kpi.change_percent !== undefined) {
+          var trend = node("div", "kpi-change" + (kpi.change_percent >= 0 ? " up" : " down"),
+            (kpi.change_percent >= 0 ? "+" : "") + kpi.change_percent + "% " + t("analytics.vs.previous"));
+          card.appendChild(trend);
+        }
+      }
+      card.appendChild(node("div", "kpi-def", kpi.definition));
+      card.appendChild(node("div", "kpi-formula", t("analytics.formula") + ": " + kpi.formula));
+      if (kpi.columns_used && kpi.columns_used.length) {
+        card.appendChild(node("div", "kpi-source", t("analytics.columns") + ": " + kpi.columns_used.join(", ")));
+      }
+      grid.appendChild(card);
+    });
+
+    var trend = document.getElementById("analytics-trend");
+    if (trend) {
+      trend.innerHTML = "";
+      if (!payload.series || !payload.series.length) {
+        trend.appendChild(node("p", "muted", t("data.no.trend")));
+      } else {
+        var points = payload.series.map(function (point) {
+          return { period: point.period, measure: point.value, rows: point.rows };
+        });
+        trend.appendChild(barChart(points, true));
+      }
+      var source = node("p", "muted", t("analytics.source") + ": " + payload.dataset_name + " (" + payload.source_file + ")");
+      trend.appendChild(source);
+    }
   }
 
   /* ---------------- quality report ---------------- */
@@ -588,6 +667,7 @@
     if (window.DAHEMA_PAGE !== "app") return;
     if (!document.getElementById("dropzone")) return;
     initUpload();
+    initAnalytics();
     loadDatasets();
     var langButton = document.getElementById("lang");
     if (langButton) langButton.addEventListener("click", function () { setTimeout(refreshLanguage, 0); });

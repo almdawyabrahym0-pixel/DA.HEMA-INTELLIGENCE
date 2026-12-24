@@ -1,0 +1,338 @@
+"""KPI definitions and computation over an imported dataset.
+
+Every KPI here carries four things a reader needs in order to trust it:
+
+* a definition - what the number means, in one sentence;
+* a formula - how it is computed, in words a finance person can check;
+* the columns it used - taken from the dataset, never assumed;
+* the period it covers - passed in by the caller and echoed back.
+
+A KPI whose columns are missing from the dataset is returned with
+``available: false`` and no value. It is never filled with a zero, because a
+zero reads as a real measurement.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any, Iterable, Sequence
+
+ROLE_PATTERNS: dict[str, tuple[str, ...]] = {
+    "date": ("date", "day", "month", "period", "تاريخ", "الشهر", "اليوم"),
+    "revenue": ("revenue", "sales", "amount", "total", "value", "income", "ايراد", "إيراد", "مبيعات", "قيمة"),
+    "units": ("units", "quantity", "qty", "sold", "volume", "كمية", "الكمية", "وحدات"),
+    "stock": ("on_hand", "onhand", "stock", "inventory", "available", "مخزون", "المخزون", "رصيد"),
+    "reorder": ("reorder", "reorder_level", "min", "minimum", "حد", "الحد"),
+    "cost": ("cost", "cogs", "purchase", "تكلفة"),
+    "sku": ("sku", "item", "product", "code", "صنف", "المنتج", "كود"),
+    "region": ("region", "city", "area", "branch", "store", "governorate", "منطقة", "مدينة", "فرع"),
+}
+
+DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d", "%d-%m-%Y")
+
+
+@dataclass
+class Column:
+    name: str
+    position: int
+    detected_type: str
+
+
+def detect_roles(columns: Sequence[Column]) -> dict[str, list[Column]]:
+    """Map the dataset's columns onto business roles by name, then by type."""
+
+    roles: dict[str, list[Column]] = {}
+    for column in columns:
+        lowered = column.name.lower()
+        for role, needles in ROLE_PATTERNS.items():
+            if any(needle in lowered for needle in needles):
+                roles.setdefault(role, []).append(column)
+                break
+        else:
+            if column.detected_type == "date":
+                roles.setdefault("date", []).append(column)
+            elif column.detected_type in {"integer", "number"}:
+                roles.setdefault("measure", []).append(column)
+    return roles
+
+
+def _number(value: Any) -> float | None:
+    try:
+        return float(str(value).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_date(value: Any) -> date | None:
+    text = str(value).strip()
+    if not text:
+        return None
+    for fmt in DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _label(name: str) -> str:
+    return re.sub(r"[_\s]+", " ", name).strip().title()
+
+
+def compute_kpis(
+    columns: Sequence[Column],
+    rows: Sequence[Sequence[Any]],
+    *,
+    start: date | None = None,
+    end: date | None = None,
+) -> list[dict[str, Any]]:
+    """Compute the KPI list for the rows inside the requested period."""
+
+    roles = detect_roles(columns)
+    date_column = roles.get("date", [None])[0]
+
+    filtered: list[Sequence[Any]] = []
+    for row in rows:
+        if date_column is None or (start is None and end is None):
+            filtered.append(row)
+            continue
+        moment = parse_date(row[date_column.position] if date_column.position < len(row) else "")
+        if moment is None:
+            continue
+        if start is not None and moment < start:
+            continue
+        if end is not None and moment > end:
+            continue
+        filtered.append(row)
+
+    def values(column: Column) -> list[float]:
+        found: list[float] = []
+        for row in filtered:
+            if column.position < len(row):
+                number = _number(row[column.position])
+                if number is not None:
+                    found.append(number)
+        return found
+
+    kpis: list[dict[str, Any]] = []
+
+    def add(
+        code: str,
+        name: str,
+        definition: str,
+        formula: str,
+        value: float | None,
+        used: list[str],
+        available: bool = True,
+        unit: str = "number",
+    ) -> None:
+        kpis.append(
+            {
+                "code": code,
+                "name": name,
+                "definition": definition,
+                "formula": formula,
+                "value": None if value is None else round(value, 2),
+                "unit": unit,
+                "columns_used": used,
+                "available": available and value is not None,
+            }
+        )
+
+    revenue = roles.get("revenue", [None])[0]
+    units = roles.get("units", [None])[0]
+    stock = roles.get("stock", [None])[0]
+    reorder = roles.get("reorder", [None])[0]
+    sku = roles.get("sku", [None])[0]
+
+    add(
+        "rows",
+        "Rows in period",
+        "How many data rows fall inside the selected period.",
+        "Count of rows whose date column falls between the period start and end.",
+        float(len(filtered)),
+        [date_column.name] if date_column else [],
+        unit="rows",
+    )
+
+    if revenue is not None:
+        add(
+            "revenue",
+            "Revenue",
+            "Total revenue recorded in the period, from the revenue column of the imported file.",
+            f"Sum of '{revenue.name}' over the rows in the period.",
+            sum(values(revenue)),
+            [revenue.name],
+            unit="money",
+        )
+    else:
+        add(
+            "revenue",
+            "Revenue",
+            "Total revenue recorded in the period.",
+            "Sum of the revenue column over the rows in the period.",
+            None,
+            [],
+            available=False,
+            unit="money",
+        )
+
+    if units is not None:
+        total_units = sum(values(units))
+        add(
+            "units",
+            "Units sold",
+            "Total quantity sold in the period.",
+            f"Sum of '{units.name}' over the rows in the period.",
+            total_units,
+            [units.name],
+            unit="units",
+        )
+        if revenue is not None and total_units:
+            add(
+                "revenue_per_unit",
+                "Revenue per unit",
+                "Average revenue earned for each unit sold in the period.",
+                "Revenue divided by units sold.",
+                sum(values(revenue)) / total_units,
+                [revenue.name, units.name],
+                unit="money",
+            )
+    else:
+        add(
+            "units",
+            "Units sold",
+            "Total quantity sold in the period.",
+            "Sum of the units column over the rows in the period.",
+            None,
+            [],
+            available=False,
+            unit="units",
+        )
+
+    if stock is not None:
+        # Stock is a level, not a flow: summing it across rows would count the
+        # same item several times. The value is taken from each item's most
+        # recent row inside the period, then summed across items.
+        latest = _latest_per_item(filtered, stock, sku, date_column)
+        add(
+            "stock_on_hand",
+            "Stock on hand",
+            "Units held in stock at the end of the period, taken from each item's most recent row.",
+            f"For each item, the value of '{stock.name}' in its latest row inside the period, "
+            "then summed across items.",
+            sum(latest.values()) if latest else None,
+            [stock.name] + ([sku.name] if sku else []) + ([date_column.name] if date_column else []),
+            available=bool(latest),
+            unit="units",
+        )
+    if stock is not None and reorder is not None:
+        latest_stock = _latest_per_item(filtered, stock, sku, date_column)
+        latest_reorder = _latest_per_item(filtered, reorder, sku, date_column)
+        low = sum(
+            1
+            for item, have in latest_stock.items()
+            if latest_reorder.get(item) is not None and have < latest_reorder[item]
+        )
+        add(
+            "below_reorder",
+            "Items below reorder level",
+            "Items whose stock at the end of the period is lower than their own reorder level.",
+            f"Count of items where the latest '{stock.name}' is less than the latest '{reorder.name}'.",
+            float(low),
+            [stock.name, reorder.name] + ([sku.name] if sku else []),
+            unit="items",
+        )
+    if sku is not None:
+        add(
+            "items",
+            "Items covered",
+            "How many distinct items appear in the period.",
+            f"Count of distinct values of '{sku.name}' in the period.",
+            float(len({str(row[sku.position]).strip() for row in filtered if sku.position < len(row) and str(row[sku.position]).strip()})),
+            [sku.name],
+            unit="items",
+        )
+    return kpis
+
+
+def series(
+    columns: Sequence[Column],
+    rows: Sequence[Sequence[Any]],
+    *,
+    start: date | None = None,
+    end: date | None = None,
+) -> list[dict[str, Any]]:
+    """Monthly series for the first measure column, inside the period."""
+
+    roles = detect_roles(columns)
+    date_column = roles.get("date", [None])[0]
+    measure = (roles.get("revenue") or roles.get("units") or [None])[0]
+    if date_column is None or measure is None:
+        return []
+
+    buckets: dict[str, dict[str, float]] = {}
+    for row in rows:
+        moment = parse_date(row[date_column.position] if date_column.position < len(row) else "")
+        if moment is None:
+            continue
+        if start is not None and moment < start:
+            continue
+        if end is not None and moment > end:
+            continue
+        key = moment.strftime("%Y-%m")
+        bucket = buckets.setdefault(key, {"value": 0.0, "rows": 0.0})
+        bucket["rows"] += 1
+        number = _number(row[measure.position]) if measure.position < len(row) else None
+        if number is not None:
+            bucket["value"] += number
+
+    return [
+        {"period": key, "value": round(values["value"], 2), "rows": int(values["rows"])}
+        for key, values in sorted(buckets.items())
+    ]
+
+
+def previous_period(start: date | None, end: date | None) -> tuple[date | None, date | None]:
+    """The equally long period immediately before the requested one."""
+
+    if start is None or end is None:
+        return None, None
+    length = (end - start).days + 1
+    previous_end = start.fromordinal(start.toordinal() - 1)
+    previous_start = start.fromordinal(previous_end.toordinal() - length + 1)
+    return previous_start, previous_end
+
+
+def change(current: float | None, previous: float | None) -> float | None:
+    if current is None or previous in (None, 0):
+        return None
+    return round(((current - previous) / previous) * 100, 1)
+
+def _latest_per_item(
+    rows: Sequence[Sequence[Any]],
+    measure: Column,
+    sku: Column | None,
+    date_column: Column | None,
+) -> dict[str, float]:
+    """The value of ``measure`` in each item's most recent row.
+
+    Rows are assumed to arrive in file order; when a date column exists, the
+    latest date wins, and on a tie the later row in the file wins.
+    """
+
+    latest: dict[str, tuple[Any, float]] = {}
+    for row in rows:
+        value = _number(row[measure.position]) if measure.position < len(row) else None
+        if value is None:
+            continue
+        key = str(row[sku.position]).strip() if sku is not None and sku.position < len(row) else "__all__"
+        if not key:
+            key = "__all__"
+        moment = parse_date(row[date_column.position]) if date_column is not None and date_column.position < len(row) else None
+        previous = latest.get(key)
+        if previous is None or (moment is not None and previous[0] is not None and moment >= previous[0]):
+            latest[key] = (moment, value)
+    return {key: value for key, (_moment, value) in latest.items()}

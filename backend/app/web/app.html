@@ -75,6 +75,24 @@
         <div id="report-history"></div>
       </section>
 
+      <section class="panel hidden" id="analytics">
+        <div class="panel-head">
+          <h2 data-i18n="analytics.title">Analytics</h2>
+          <p data-i18n="analytics.sub">Every figure carries its definition, its formula and the columns it was computed from.</p>
+        </div>
+        <div class="filters">
+          <label for="start" data-i18n="analytics.start">From</label>
+          <input type="date" id="start" />
+          <label for="end" data-i18n="analytics.end">To</label>
+          <input type="date" id="end" />
+          <label class="check"><input type="checkbox" id="compare" checked /> <span data-i18n="analytics.compare">Compare with the previous period</span></label>
+          <button class="btn btn-primary" type="button" id="apply" data-i18n="analytics.apply">Apply</button>
+        </div>
+        <div class="kpi-grid" id="kpi-grid"></div>
+        <h3 data-i18n="analytics.trend">Monthly trend</h3>
+        <div id="analytics-trend"></div>
+      </section>
+
       <section class="panel hidden" id="dashboard">
         <div class="panel-head">
           <h2 data-i18n="data.dashboard">Dashboard</h2>

@@ -568,3 +568,62 @@ def sheets_for(filename: str, content: bytes) -> list[str]:
         return list_sheets(content)
     except ProfileError as error:
         raise DataError(error.code, error.message, 422) from error
+
+
+def analytics(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    start: "date | None" = None,
+    end: "date | None" = None,
+    compare: str = "previous",
+) -> dict[str, Any]:
+    """KPIs, series and a period comparison for one dataset.
+
+    Every KPI is computed from the stored rows, and each one carries its
+    definition, its formula and the columns it used, so a reader can check the
+    number instead of trusting it.
+    """
+
+    from app.modules.analytics.kpis import Column, change, compute_kpis, previous_period, series
+
+    dataset = get_dataset(session, principal, dataset_id)
+    columns = columns_for(session, dataset)
+    rows = [
+        list(row.values)
+        for row in session.scalars(
+            select(DatasetRow)
+            .where(DatasetRow.dataset_id == dataset.id)
+            .order_by(DatasetRow.row_number)
+        )
+    ]
+    shaped = [Column(name=c.name, position=c.position, detected_type=c.detected_type) for c in columns]
+
+    current = compute_kpis(shaped, rows, start=start, end=end)
+    payload: dict[str, Any] = {
+        "dataset_id": str(dataset.id),
+        "dataset_name": dataset.name,
+        "source_file": dataset.source_filename,
+        "period": {
+            "start": start.isoformat() if start else None,
+            "end": end.isoformat() if end else None,
+        },
+        "kpis": current,
+        "series": series(shaped, rows, start=start, end=end),
+        "comparison": None,
+    }
+
+    if compare == "previous" and (start or end):
+        previous_start, previous_end = previous_period(start, end)
+        before = compute_kpis(shaped, rows, start=previous_start, end=previous_end)
+        before_by_code = {item["code"]: item for item in before}
+        for item in payload["kpis"]:
+            earlier = before_by_code.get(item["code"])
+            item["previous_value"] = earlier["value"] if earlier else None
+            item["change_percent"] = change(item["value"], earlier["value"] if earlier else None)
+        payload["comparison"] = {
+            "start": previous_start.isoformat() if previous_start else None,
+            "end": previous_end.isoformat() if previous_end else None,
+        }
+    return payload

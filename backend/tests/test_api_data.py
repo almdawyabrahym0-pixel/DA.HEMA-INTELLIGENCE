@@ -471,3 +471,109 @@ def test_a_csv_has_no_worksheets_to_choose(api_client, owner_headers):
     )
     assert response.status_code == 422
     assert "no worksheets" in response.text.lower()
+
+
+ANALYTICS_CSV = (
+    "date,sku,region,units,revenue,on_hand,reorder_level\n"
+    "2026-01-10,A-100,Cairo,10,500,40,20\n"
+    "2026-01-20,B-200,Giza,5,250,10,15\n"
+    "2026-02-05,A-100,Cairo,20,1000,30,20\n"
+    "2026-02-15,B-200,Giza,4,200,5,15\n"
+)
+
+
+def _analytics(api_client, headers, dataset_id, **params):
+    return api_client.get(
+        f"/api/v1/data/datasets/{dataset_id}/analytics", headers=headers, params=params
+    )
+
+
+def test_analytics_computes_kpis_with_definitions(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    response = _analytics(api_client, owner_headers, created["id"])
+    assert response.status_code == 200, response.text
+    body = response.json()
+    kpis = {kpi["code"]: kpi for kpi in body["kpis"]}
+
+    assert kpis["revenue"]["value"] == 1950
+    assert kpis["units"]["value"] == 39
+    assert kpis["rows"]["value"] == 4
+    assert kpis["items"]["value"] == 2
+    assert kpis["revenue_per_unit"]["value"] == 50
+    # stock is a level, not a flow: the latest row per item is used
+    assert kpis["stock_on_hand"]["value"] == 35
+    assert kpis["below_reorder"]["value"] == 1
+
+    for kpi in body["kpis"]:
+        assert kpi["definition"], "every KPI must carry a definition"
+        assert kpi["formula"], "every KPI must carry a formula"
+        if kpi["available"]:
+            assert kpi["columns_used"], "an available KPI must name the columns it used"
+
+
+def test_analytics_honours_the_period_filter(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    body = _analytics(
+        api_client, owner_headers, created["id"], start="2026-02-01", end="2026-02-28"
+    ).json()
+    kpis = {kpi["code"]: kpi for kpi in body["kpis"]}
+    assert kpis["rows"]["value"] == 2
+    assert kpis["revenue"]["value"] == 1200
+    assert kpis["units"]["value"] == 24
+    assert body["period"] == {"start": "2026-02-01", "end": "2026-02-28"}
+
+
+def test_analytics_compares_with_the_previous_period(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    body = _analytics(
+        api_client, owner_headers, created["id"], start="2026-02-01", end="2026-02-28"
+    ).json()
+    revenue = [kpi for kpi in body["kpis"] if kpi["code"] == "revenue"][0]
+    assert revenue["previous_value"] == 750
+    assert revenue["change_percent"] == 60.0
+    # the previous period is the same length as the requested one: 28 days ending Jan 31
+    assert body["comparison"] == {"start": "2026-01-04", "end": "2026-01-31"}
+
+
+def test_analytics_without_comparison(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    body = _analytics(
+        api_client, owner_headers, created["id"], start="2026-02-01", compare="none"
+    ).json()
+    assert body["comparison"] is None
+    assert all(kpi.get("previous_value") is None for kpi in body["kpis"])
+
+
+def test_a_missing_column_makes_a_kpi_unavailable_not_zero(api_client, owner_headers):
+    data = b"date,sku,units\n2026-01-01,A-1,10\n"
+    created = _upload(api_client, owner_headers, data).json()
+    body = _analytics(api_client, owner_headers, created["id"]).json()
+    revenue = [kpi for kpi in body["kpis"] if kpi["code"] == "revenue"][0]
+    assert revenue["available"] is False
+    assert revenue["value"] is None
+
+
+def test_analytics_series_is_monthly(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    body = _analytics(api_client, owner_headers, created["id"]).json()
+    assert [point["period"] for point in body["series"]] == ["2026-01", "2026-02"]
+    assert body["series"][0]["value"] == 750
+    assert body["series"][1]["value"] == 1200
+
+
+def test_analytics_rejects_a_bad_date(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    response = _analytics(api_client, owner_headers, created["id"], start="01/02/2026")
+    assert response.status_code == 422
+    assert "YYYY-MM-DD" in response.text
+
+
+def test_analytics_is_scoped_to_the_organisation(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    other_user = create_user(
+        session, email="sixth@data.test", full_name="Sixth", password="correct horse battery"
+    )
+    create_organization(session, name="Sixth Co", slug="sixth-co", owner=other_user)
+    session.commit()
+    headers = _login(api_client, "sixth@data.test", "correct horse battery")
+    assert _analytics(api_client, headers, created["id"]).status_code == 404

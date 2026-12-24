@@ -462,3 +462,40 @@ window.DAHEMA_I18N = {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+/* Analytics copy. */
+(function () {
+  var extra = {
+    en: {
+      "analytics.title": "Analytics",
+      "analytics.sub": "Every figure carries its definition, its formula and the columns it was computed from.",
+      "analytics.start": "From",
+      "analytics.end": "To",
+      "analytics.compare": "Compare with the previous period",
+      "analytics.apply": "Apply",
+      "analytics.trend": "Monthly trend",
+      "analytics.formula": "Formula",
+      "analytics.columns": "Columns",
+      "analytics.source": "Source",
+      "analytics.vs.previous": "vs previous period",
+      "analytics.unavailable": "Not available"
+    },
+    ar: {
+      "analytics.title": "التحليلات",
+      "analytics.sub": "كل رقم معاه تعريفه ومعادلته والأعمدة اللي اتحسب منها.",
+      "analytics.start": "من",
+      "analytics.end": "إلى",
+      "analytics.compare": "قارن بالفترة اللي قبلها",
+      "analytics.apply": "طبّق",
+      "analytics.trend": "الاتجاه الشهري",
+      "analytics.formula": "المعادلة",
+      "analytics.columns": "الأعمدة",
+      "analytics.source": "المصدر",
+      "analytics.vs.previous": "مقارنة بالفترة السابقة",
+      "analytics.unavailable": "غير متاح"
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();

@@ -110,3 +110,10 @@ and issue sentences rendered in the page language from an issue code and its par
 
 Still to build in this module: filling missing values, manual column mapping, importing several
 worksheets at once, scheduled imports, and dataset deletion.
+
+## Analytics - KPI layer (first slice)
+
+`GET /api/v1/data/datasets/{id}/analytics` returns KPIs computed from imported rows, each with a
+definition, a formula and the columns it used, plus a monthly series and an optional comparison with
+the equally long previous period. A KPI whose column is missing is returned as unavailable, never as
+zero. The app shows the KPI cards, the period filter and the trend. See `docs/ANALYTICS.md`.

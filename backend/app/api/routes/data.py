@@ -303,6 +303,79 @@ class SheetListResponse(BaseModel):
     sheets: list[str]
 
 
+class KpiBody(BaseModel):
+    code: str
+    name: str
+    definition: str
+    formula: str
+    value: float | None
+    unit: str
+    columns_used: list[str]
+    available: bool
+    previous_value: float | None = None
+    change_percent: float | None = None
+
+
+class SeriesPoint(BaseModel):
+    period: str
+    value: float
+    rows: int
+
+
+class PeriodBody(BaseModel):
+    start: str | None
+    end: str | None
+
+
+class AnalyticsResponse(BaseModel):
+    dataset_id: str
+    dataset_name: str
+    source_file: str
+    period: PeriodBody
+    kpis: list[KpiBody]
+    series: list[SeriesPoint]
+    comparison: PeriodBody | None = None
+
+
+@router.get(
+    "/datasets/{dataset_id}/analytics",
+    summary="KPIs with their definition, formula and columns, plus a period comparison",
+    response_model=AnalyticsResponse,
+)
+def dataset_analytics(
+    dataset_id: uuid.UUID,
+    start: str | None = Query(default=None, description="Period start, YYYY-MM-DD"),
+    end: str | None = Query(default=None, description="Period end, YYYY-MM-DD"),
+    compare: str = Query(default="previous", pattern="^(previous|none)$"),
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> AnalyticsResponse:
+    from datetime import date as _date
+
+    def parse(value: str | None, label: str):
+        if not value:
+            return None
+        try:
+            return _date.fromisoformat(value)
+        except ValueError as error:
+            raise HTTPException(
+                status_code=422, detail=f"{label} must be a date in YYYY-MM-DD format."
+            ) from error
+
+    try:
+        payload = service.analytics(
+            session,
+            principal,
+            dataset_id,
+            start=parse(start, "start"),
+            end=parse(end, "end"),
+            compare=compare,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return AnalyticsResponse(**payload)
+
+
 @router.get(
     "/datasets/{dataset_id}/runs",
     summary="Every import and cleaning run for a dataset, newest first",
