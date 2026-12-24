@@ -368,3 +368,4 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .table-wrap { overflow-x: auto; }
 .table-wrap > table.grid { width: max-content; min-width: 100%; }
 table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
+.btn-small { padding: 5px 10px; font-size: 12.5px; margin-inline-start: 8px; }

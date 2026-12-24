@@ -52,7 +52,11 @@
       .map(function (item) {
         return (
           "<tr>" +
-          "<td>" + item.name + "</td>" +
+          "<td>" + item.name +
+            ' <button class="btn btn-ghost btn-small" data-reimport="' + item.dataset_id + '">' +
+            "Replace file</button>" +
+            '<input type="file" class="hidden" id="file-' + item.dataset_id + '" accept=".csv,.xlsx,.json" />' +
+            "</td>" +
           '<td dir="ltr">' + formatScore(item.latest_score) + "</td>" +
           '<td dir="ltr">' + formatChange(item.latest_score, item.previous_score) + "</td>" +
           '<td dir="ltr">' + (item.rows_accepted === null ? "—" : item.rows_accepted) + "</td>" +
@@ -95,6 +99,46 @@
       .join("");
   }
 
+  function reimport(datasetId, file) {
+    var body = new FormData();
+    body.append("file", file);
+    alertBox("Importing the new file over this dataset...", "info");
+    fetch("/api/v1/data/datasets/" + datasetId + "/reimport", {
+      method: "POST",
+      headers: { "X-CSRF-Token": csrf() },
+      credentials: "same-origin",
+      body: body
+    })
+      .then(function (response) {
+        return response.json().then(function (payload) {
+          if (!response.ok) {
+            var detail = payload && payload.error ? payload.error.message : "The file was refused.";
+            throw new Error(detail);
+          }
+          return payload;
+        });
+      })
+      .then(function (payload) {
+        alertBox("Re-imported: " + payload.rows + " rows, quality " + Math.round(payload.quality_score) + "%.", "ok");
+        load();
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function wireReimport() {
+    document.addEventListener("click", function (event) {
+      var button = event.target.closest ? event.target.closest("[data-reimport]") : null;
+      if (!button) return;
+      var input = document.getElementById("file-" + button.getAttribute("data-reimport"));
+      if (input) input.click();
+    });
+    document.addEventListener("change", function (event) {
+      var input = event.target;
+      if (!input.id || input.id.indexOf("file-") !== 0 || !input.files || !input.files.length) return;
+      reimport(input.id.slice(5), input.files[0]);
+    });
+  }
+
   function load() {
     fetch("/api/v1/data/quality", {
       headers: { "X-CSRF-Token": csrf() },
@@ -127,6 +171,6 @@
     load();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { wireReimport(); init(); });
+  else { wireReimport(); init(); }
 })();
