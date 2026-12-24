@@ -104,5 +104,9 @@ tenant scoping in the service; the drag-and-drop upload panel; the quality repor
 KPI cards and SVG charts computed from the imported rows; `docs/DATA_MANAGEMENT.md`; 27 tests for this
 module. Full suite: 145 tests, 0 failures.
 
-Still to build in this module: cleaning actions, column mapping and type override, multi-sheet
-selection, an import history screen, and scheduled imports.
+Also delivered: cleaning rules (drop duplicates, drop incomplete) with re-profiling; column rename,
+drop and manual type override; worksheet choice for multi-sheet workbooks; import history per dataset;
+and issue sentences rendered in the page language from an issue code and its parameters.
+
+Still to build in this module: filling missing values, manual column mapping, importing several
+worksheets at once, scheduled imports, and dataset deletion.

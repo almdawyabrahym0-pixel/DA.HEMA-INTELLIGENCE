@@ -52,6 +52,7 @@ def store_upload(
     filename: str,
     content: bytes,
     name: str | None = None,
+    sheet_name: str | None = None,
 ) -> Dataset:
     """Profile an uploaded file and store it with its import record.
 
@@ -62,7 +63,7 @@ def store_upload(
     enforce_permission(session, principal, "data.import", entity_type="dataset")
 
     try:
-        table, profile = profile_file(filename, content)
+        table, profile = profile_file(filename, content, sheet_name=sheet_name)
     except ProfileError as error:
         record_audit(
             session,
@@ -446,3 +447,124 @@ def clean_dataset(
     )
     session.flush()
     return dataset
+
+
+COLUMN_ACTIONS = ("rename", "drop", "type")
+
+
+def column_operation(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    action: str,
+    position: int,
+    name: str | None = None,
+    column_type: str | None = None,
+) -> Dataset:
+    """Rename, drop or retype one column of a stored dataset.
+
+    Renaming changes the label only: the values stay exactly as they were read.
+    Dropping removes the column and its values from every stored row. Setting a
+    type records that the type was chosen by a person, not detected, so the
+    report can say which is which.
+    """
+
+    from app.modules.data.models import COLUMN_TYPES
+
+    enforce_permission(session, principal, "data.import", entity_type="dataset")
+    dataset = get_dataset(session, principal, dataset_id)
+    columns = columns_for(session, dataset)
+    column = next((item for item in columns if item.position == position), None)
+    if column is None:
+        raise DataError("column_not_found", f"There is no column at position {position}.", 404)
+
+    if action == "rename":
+        clean = (name or "").strip()
+        if not clean:
+            raise DataError("name_required", "A new column name is required.")
+        if any(item.position != position and item.name == clean for item in columns):
+            raise DataError("name_taken", f"Another column is already called '{clean}'.")
+        before = column.name
+        column.name = clean[:200]
+        payload = {"action": "rename", "position": position, "before": before, "after": column.name}
+    elif action == "drop":
+        if len(columns) <= 1:
+            raise DataError("last_column", "A dataset must keep at least one column.")
+        rows = list(
+            session.scalars(
+                select(DatasetRow)
+                .where(DatasetRow.dataset_id == dataset.id)
+                .order_by(DatasetRow.row_number)
+            )
+        )
+        for row in rows:
+            values = list(row.values)
+            if position < len(values):
+                values.pop(position)
+            row.values = values
+        session.delete(column)
+        session.flush()
+        remaining = [item for item in columns if item.position != position]
+        for index, item in enumerate(sorted(remaining, key=lambda c: c.position)):
+            item.position = index
+        dataset.column_count = len(remaining)
+        payload = {"action": "drop", "position": position, "column": column.name}
+    elif action == "type":
+        if column_type not in COLUMN_TYPES:
+            raise DataError(
+                "invalid_type",
+                "The type must be one of: " + ", ".join(COLUMN_TYPES) + ".",
+            )
+        before = column.detected_type
+        column.detected_type = column_type
+        column.type_source = "manual"
+        payload = {
+            "action": "type",
+            "position": position,
+            "column": column.name,
+            "before": before,
+            "after": column_type,
+        }
+    else:
+        raise DataError("unknown_action", "Unknown column action: " + action)
+
+    record_audit(
+        session,
+        action="data.column." + action,
+        entity_type="dataset",
+        entity_id=dataset.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload=payload,
+    )
+    session.flush()
+    return dataset
+
+
+def runs_for(
+    session: Session, principal: Principal, dataset_id: uuid.UUID, *, limit: int = 50
+) -> list[ImportRun]:
+    """Every import run for a dataset, newest first."""
+
+    dataset = get_dataset(session, principal, dataset_id)
+    statement = (
+        select(ImportRun)
+        .where(ImportRun.dataset_id == dataset.id)
+        .order_by(ImportRun.created_at.desc())
+        .limit(limit)
+    )
+    return list(session.scalars(statement))
+
+
+def sheets_for(filename: str, content: bytes) -> list[str]:
+    """Worksheet names for an uploaded workbook, without importing anything."""
+
+    from app.modules.data.profiling import list_sheets
+
+    if not filename.lower().endswith(".xlsx"):
+        return []
+    try:
+        return list_sheets(content)
+    except ProfileError as error:
+        raise DataError(error.code, error.message, 422) from error

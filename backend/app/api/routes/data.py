@@ -26,6 +26,7 @@ class ColumnBody(BaseModel):
     position: int
     name: str
     detected_type: str
+    type_source: str = "detected"
     null_count: int
     distinct_count: int
     sample_values: list[str] | None = None
@@ -116,6 +117,7 @@ def _detail(session: Session, dataset, run) -> DatasetDetail:
             position=column.position,
             name=column.name,
             detected_type=column.detected_type,
+            type_source=column.type_source,
             null_count=column.null_count,
             distinct_count=column.distinct_count,
             sample_values=column.sample_values,
@@ -150,6 +152,7 @@ def _detail(session: Session, dataset, run) -> DatasetDetail:
 def upload_dataset(
     file: UploadFile = File(..., description="A .csv or .xlsx file. Formulas are never executed."),
     name: str | None = Form(default=None, description="Optional display name for the dataset"),
+    sheet: str | None = Form(default=None, description="Worksheet name for an XLSX file"),
     principal: Principal = Depends(require_permission("data.import")),
     session: Session = Depends(get_db),
 ) -> DatasetDetail:
@@ -162,7 +165,12 @@ def upload_dataset(
         )
     try:
         dataset = service.store_upload(
-            session, principal, filename=filename, content=content, name=name
+            session,
+            principal,
+            filename=filename,
+            content=content,
+            name=name,
+            sheet_name=sheet or None,
         )
     except DataError as error:
         raise HTTPException(status_code=error.status_code, detail=error.message) from error
@@ -204,6 +212,42 @@ def clean_dataset(
     return _detail(session, dataset, service.latest_run(session, dataset))
 
 
+class ColumnRequest(BaseModel):
+    action: str
+    position: int
+    name: str | None = None
+    column_type: str | None = None
+
+
+@router.post(
+    "/datasets/{dataset_id}/columns",
+    summary="Rename, drop or retype one column",
+    response_model=DatasetDetail,
+)
+def column_operation(
+    dataset_id: uuid.UUID,
+    payload: ColumnRequest,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DatasetDetail:
+    try:
+        dataset = service.column_operation(
+            session,
+            principal,
+            dataset_id,
+            action=payload.action,
+            position=payload.position,
+            name=payload.name,
+            column_type=payload.column_type,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    return _detail(session, dataset, service.latest_run(session, dataset))
+
+
 @router.get(
     "/datasets",
     summary="Datasets in the caller's organisation, newest first",
@@ -236,6 +280,80 @@ def get_dataset(
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     return _detail(session, dataset, service.latest_run(session, dataset))
+
+
+class RunBody(BaseModel):
+    id: str
+    status: str
+    rows_total: int
+    rows_accepted: int
+    rows_rejected: int
+    quality_score: float
+    created_at: str | None
+    note: str | None = None
+
+
+class RunListResponse(BaseModel):
+    count: int
+    runs: list[RunBody]
+
+
+class SheetListResponse(BaseModel):
+    filename: str
+    sheets: list[str]
+
+
+@router.get(
+    "/datasets/{dataset_id}/runs",
+    summary="Every import and cleaning run for a dataset, newest first",
+    response_model=RunListResponse,
+)
+def dataset_runs(
+    dataset_id: uuid.UUID,
+    limit: int = Query(default=50, ge=1, le=200),
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> RunListResponse:
+    try:
+        runs = service.runs_for(session, principal, dataset_id, limit=limit)
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return RunListResponse(
+        count=len(runs),
+        runs=[
+            RunBody(
+                id=str(run.id),
+                status=run.status,
+                rows_total=run.rows_total,
+                rows_accepted=run.rows_accepted,
+                rows_rejected=run.rows_rejected,
+                quality_score=float(run.quality_score),
+                created_at=run.created_at.isoformat() if run.created_at else None,
+                note=(run.report or {}).get("note"),
+            )
+            for run in runs
+        ],
+    )
+
+
+@router.post(
+    "/sheets",
+    summary="List the worksheets of an XLSX file before importing it",
+    response_model=SheetListResponse,
+)
+def list_workbook_sheets(
+    file: UploadFile = File(..., description="An .xlsx file"),
+    principal: Principal = Depends(require_permission("data.import")),
+) -> SheetListResponse:
+    filename = (file.filename or "upload.xlsx").strip()
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="The file is too large.")
+    try:
+        sheets = service.sheets_for(filename, content)
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    return SheetListResponse(filename=filename, sheets=sheets)
 
 
 @router.get(

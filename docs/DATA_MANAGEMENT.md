@@ -48,6 +48,10 @@ would silently corrupt the column. Integer and decimal values in the same column
 | POST | `/api/v1/data/datasets` | Multipart upload (`file`, optional `name`). Returns 201 with the profile |
 | GET | `/api/v1/data/datasets` | Datasets in the caller's organisation, newest first |
 | GET | `/api/v1/data/datasets/{id}` | One dataset with its column profile and issue list |
+| POST | `/api/v1/data/datasets/{id}/clean` | Apply a cleaning rule and re-profile |
+| POST | `/api/v1/data/datasets/{id}/columns` | Rename, drop or retype one column |
+| GET | `/api/v1/data/datasets/{id}/runs` | Import and cleaning history |
+| POST | `/api/v1/data/sheets` | List the worksheets of an XLSX before importing |
 | GET | `/api/v1/data/datasets/{id}/dashboard` | KPIs and series computed from the stored rows |
 
 All four require a bearer token and the `data.import` permission, and every query is scoped to the
@@ -81,24 +85,50 @@ an empty database, and downgrading to base leaves only `alembic_version`.
   trend, isolation between two organisations, a role without the permission, missing token, empty
   file, unsupported format, oversized upload, audit write.
 
-Full suite at this commit: 145 tests, 0 failures.
+- Column operations, worksheet choice, history and coded issues add 20 more, so the module carries 47
+  tests of its own.
 
-## Known limitation in the Arabic interface
+Full suite at this commit: 165 tests, 0 failures.
+
+## Localisation
 
 The panels, labels, buttons and headings are translated and the layout mirrors properly in Arabic.
-Two things stay in English by design or by omission:
+Issue sentences are now built in the page language from the issue's code and parameters, so an Arabic
+page reads "الصف 4 مكرر نسخة طبق الأصل من صف سابق." instead of an English sentence. The English
+sentence the server stores is only a fallback for a code the page does not know yet.
 
-- column names and the dataset name are shown exactly as they appear in the uploaded file, because
-  renaming them would misrepresent the source data;
-- issue messages produced by the server (for example "This row repeats an earlier row exactly") are
-  written in English. Translating them needs the issue to carry a code and parameters rather than a
-  finished sentence, which is the next change to this module's issue model.
+Column names and the dataset name stay exactly as they appear in the uploaded file, in the file's own
+language, because renaming them would misrepresent the source data. A user who wants a different
+label can rename the column, and that rename is recorded in the audit trail.
+
+## Cleaning and column operations
+
+`POST /api/v1/data/datasets/{id}/clean` applies `drop_duplicates` and/or `drop_incomplete`. Cleaning
+only removes rows; it never invents a value. The dataset is re-profiled afterwards and a new import
+run records rows before, rows after and what was removed.
+
+`POST /api/v1/data/datasets/{id}/columns` takes one of three actions:
+
+| Action | Effect |
+| --- | --- |
+| `rename` | Changes the column label. Values are untouched, and the audit records the old and new name |
+| `drop` | Removes the column and its values from every stored row, renumbers the remaining columns, and refuses to remove the last column |
+| `type` | Sets a type by hand. The column is marked `type_source: manual` so the report shows which types were detected and which were chosen |
+
+## Worksheets and history
+
+- `POST /api/v1/data/sheets` lists the worksheets of an XLSX file before importing anything.
+- The upload accepts a `sheet` form field; an unknown worksheet name is refused with a message, and a
+  CSV given a sheet name is refused because it has none.
+- `GET /api/v1/data/datasets/{id}/runs` returns every import and cleaning run, newest first, with rows
+  kept and total, rejected rows and the quality score. The app shows this as Import history under the
+  quality report.
 
 ## Not built yet
 
-- Cleaning actions (drop duplicate rows, fill or drop missing values, rename or drop columns) and a
-  second pass that re-profiles after cleaning.
-- Column mapping and a manual override of a detected type.
-- Choosing a worksheet other than the first, and importing several sheets in one file.
-- Import history per dataset (the table exists and records runs; the interface shows the latest one).
+- Filling a missing value with a chosen value or a computed one (only removal exists today).
+- Manual column mapping onto a target schema.
+- Importing several worksheets of one workbook in a single action.
 - Scheduled or repeated imports, and imports from a database connection.
+- Deleting a dataset from the interface (the API does not expose a delete yet, on purpose: an import
+  is evidence and should not disappear without a decision).

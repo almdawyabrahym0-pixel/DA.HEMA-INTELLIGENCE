@@ -168,7 +168,23 @@ def read_csv(data: bytes) -> Table:
     return Table(headers=headers, rows=rows)
 
 
-def read_xlsx(data: bytes) -> Table:
+def list_sheets(data: bytes) -> list[str]:
+    """Names of the worksheets in a workbook, in workbook order."""
+
+    _check_size(len(data))
+    from openpyxl import load_workbook
+
+    try:
+        workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    except Exception as exc:  # noqa: BLE001
+        raise ProfileError("unreadable", f"The workbook could not be read: {exc}") from exc
+    try:
+        return list(workbook.sheetnames)
+    finally:
+        workbook.close()
+
+
+def read_xlsx(data: bytes, sheet_name: str | None = None) -> Table:
     """Parse the first worksheet of an XLSX file as values only.
 
     ``data_only=True`` returns the cached result of a formula, never the
@@ -186,7 +202,15 @@ def read_xlsx(data: bytes) -> Table:
         raise ProfileError("unreadable", f"The workbook could not be read: {exc}") from exc
 
     try:
-        sheet = workbook.worksheets[0]
+        if sheet_name is None:
+            sheet = workbook.worksheets[0]
+        else:
+            if sheet_name not in workbook.sheetnames:
+                raise ProfileError(
+                    "sheet_not_found",
+                    "This workbook has no worksheet called '" + sheet_name + "'.",
+                )
+            sheet = workbook[sheet_name]
         iterator = sheet.iter_rows(values_only=True)
         header_row = next(iterator, None)
         if header_row is None:
@@ -214,14 +238,18 @@ def read_xlsx(data: bytes) -> Table:
         workbook.close()
 
 
-def read_table(filename: str, data: bytes) -> Table:
+def read_table(filename: str, data: bytes, sheet_name: str | None = None) -> Table:
     """Pick the parser from the file name, and refuse anything else."""
 
     lowered = filename.lower()
     if lowered.endswith(".csv") or lowered.endswith(".txt"):
+        if sheet_name:
+            raise ProfileError(
+                "sheet_not_supported", "A CSV file has no worksheets to choose from."
+            )
         return read_csv(data)
     if lowered.endswith(".xlsx"):
-        return read_xlsx(data)
+        return read_xlsx(data, sheet_name=sheet_name)
     if lowered.endswith(".xls"):
         raise ProfileError(
             "unsupported_format",
@@ -432,10 +460,12 @@ def profile(table: Table) -> Profile:
     )
 
 
-def profile_file(filename: str, data: bytes) -> tuple[Table, Profile]:
+def profile_file(
+    filename: str, data: bytes, sheet_name: str | None = None
+) -> tuple[Table, Profile]:
     """Read and profile one uploaded file in a single call."""
 
-    table = read_table(filename, data)
+    table = read_table(filename, data, sheet_name=sheet_name)
     return table, profile(table)
 
 

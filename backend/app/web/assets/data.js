@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var state = { datasets: [], current: null, dashboard: null };
+  var state = { datasets: [], current: null, dashboard: null, pendingFile: null };
 
   function dict() {
     return (window.DAHEMA_I18N || { en: {}, ar: {} });
@@ -68,6 +68,52 @@
     }
   }
 
+
+  /* An XLSX may hold several worksheets, so the user picks one before the
+     import starts. A CSV is imported straight away. */
+  function chooseFile(file) {
+    if (!/\.xlsx$/i.test(file.name)) {
+      upload(file);
+      return;
+    }
+    state.pendingFile = file;
+    var body = new FormData();
+    body.append("file", file);
+    fetch("/api/v1/data/sheets", { method: "POST", headers: authHeaders({}), body: body, cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        if (!payload || !payload.sheets || !payload.sheets.length) {
+          upload(file);
+          return;
+        }
+        if (payload.sheets.length === 1) {
+          upload(file, payload.sheets[0]);
+          return;
+        }
+        showSheetRow(payload.sheets);
+      })
+      .catch(function () { upload(file); });
+  }
+
+  function showSheetRow(sheets) {
+    var row = document.getElementById("sheet-row");
+    var select = document.getElementById("sheet");
+    if (!row || !select) return;
+    select.innerHTML = "";
+    sheets.forEach(function (name) {
+      var option = node("option", null, name);
+      option.value = name;
+      select.appendChild(option);
+    });
+    row.classList.remove("hidden");
+  }
+
+  function hideSheetRow() {
+    var row = document.getElementById("sheet-row");
+    if (row) row.classList.add("hidden");
+    state.pendingFile = null;
+  }
+
   /* ---------------- upload ---------------- */
 
   function initUpload() {
@@ -90,19 +136,28 @@
     zone.addEventListener("drop", function (event) {
       event.preventDefault();
       zone.classList.remove("over");
-      if (event.dataTransfer && event.dataTransfer.files.length) upload(event.dataTransfer.files[0]);
+      if (event.dataTransfer && event.dataTransfer.files.length) chooseFile(event.dataTransfer.files[0]);
     });
     input.addEventListener("change", function () {
-      if (input.files.length) upload(input.files[0]);
+      if (input.files.length) chooseFile(input.files[0]);
       input.value = "";
     });
+
+    var go = document.getElementById("sheet-go");
+    if (go) {
+      go.addEventListener("click", function () {
+        var select = document.getElementById("sheet");
+        if (state.pendingFile && select && select.value) upload(state.pendingFile, select.value);
+      });
+    }
   }
 
-  function upload(file) {
+  function upload(file, sheet) {
     var zone = document.getElementById("dropzone");
     var body = new FormData();
     body.append("file", file);
     body.append("name", file.name.replace(/\.[^.]+$/, ""));
+    if (sheet) body.append("sheet", sheet);
     clearAlert();
     if (zone) zone.classList.add("busy");
 
@@ -121,6 +176,7 @@
       })
       .then(function (dataset) {
         if (zone) zone.classList.remove("busy");
+        hideSheetRow();
         alertBox(t("data.imported"), "good");
         showReport(dataset);
         showDashboard(dataset.id);
@@ -212,6 +268,110 @@
     });
   }
 
+
+  /* Rename, retype or drop one column. Each action calls the API and then
+     reloads the dataset, so the table always shows what the server stored. */
+  function columnActions(dataset, column) {
+    var cell = node("td", "col-actions");
+
+    var nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.value = column.name;
+    nameInput.setAttribute("aria-label", t("data.action.rename"));
+    nameInput.className = "mini-input";
+    cell.appendChild(nameInput);
+
+    var save = node("button", "btn btn-ghost mini", t("data.action.save"));
+    save.type = "button";
+    save.addEventListener("click", function () {
+      columnRequest(dataset.id, { action: "rename", position: column.position, name: nameInput.value });
+    });
+    cell.appendChild(save);
+
+    var typeSelect = document.createElement("select");
+    typeSelect.className = "mini-input";
+    ["integer", "number", "date", "boolean", "text"].forEach(function (type) {
+      var option = node("option", null, t("data.type." + type));
+      option.value = type;
+      if (column.detected_type === type) option.selected = true;
+      typeSelect.appendChild(option);
+    });
+    typeSelect.setAttribute("aria-label", t("data.col.type"));
+    typeSelect.addEventListener("change", function () {
+      columnRequest(dataset.id, {
+        action: "type",
+        position: column.position,
+        column_type: typeSelect.value
+      });
+    });
+    cell.appendChild(typeSelect);
+
+    var drop = node("button", "btn btn-ghost mini danger", t("data.action.drop"));
+    drop.type = "button";
+    drop.addEventListener("click", function () {
+      columnRequest(dataset.id, { action: "drop", position: column.position });
+    });
+    cell.appendChild(drop);
+    return cell;
+  }
+
+  function columnRequest(datasetId, body) {
+    fetch("/api/v1/data/datasets/" + datasetId + "/columns", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body),
+      cache: "no-store"
+    })
+      .then(function (response) {
+        if (response.ok) return response.json();
+        return response.json().then(function (payload) {
+          var message = payload && payload.error ? payload.error.message : t("data.failed");
+          throw new Error(message);
+        });
+      })
+      .then(function (dataset) {
+        alertBox(t("data.column.saved"), "good");
+        showReport(dataset);
+        showDashboard(dataset.id);
+        loadDatasets();
+      })
+      .catch(function (error) { alertBox(error.message || t("data.failed"), "bad"); });
+  }
+
+  /* ---------------- import history ---------------- */
+  function loadHistory(datasetId) {
+    var wrap = document.getElementById("report-history");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    fetch("/api/v1/data/datasets/" + datasetId + "/runs", { headers: authHeaders({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        if (!payload || !payload.runs || !payload.runs.length) {
+          wrap.appendChild(node("p", "muted", t("data.history.none")));
+          return;
+        }
+        var table = node("table", "grid");
+        var thead = node("thead");
+        var head = node("tr");
+        [t("data.history.when"), t("data.history.rows"), t("data.history.quality")].forEach(function (label) {
+          head.appendChild(node("th", null, label));
+        });
+        thead.appendChild(head);
+        table.appendChild(thead);
+        var tbody = node("tbody");
+        payload.runs.forEach(function (run) {
+          var row = node("tr");
+          row.appendChild(node("td", "mono", run.created_at ? new Date(run.created_at).toLocaleString() : "-"));
+          row.appendChild(node("td", "mono", run.rows_accepted + " / " + run.rows_total));
+          row.appendChild(node("td", "mono", number(run.quality_score)));
+          tbody.appendChild(row);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+      })
+      .catch(function () { wrap.appendChild(node("p", "muted", t("data.history.none"))); });
+  }
+
   /* ---------------- quality report ---------------- */
 
   function showReport(dataset) {
@@ -253,7 +413,7 @@
       var table = node("table", "grid");
       var thead = node("thead");
       var head = node("tr");
-      [t("data.col.column"), t("data.col.type"), t("data.col.missing"), t("data.col.distinct"), t("data.col.sample")].forEach(function (label) {
+      [t("data.col.column"), t("data.col.type"), t("data.col.missing"), t("data.col.distinct"), t("data.col.sample"), t("data.col.actions")].forEach(function (label) {
         head.appendChild(node("th", null, label));
       });
       thead.appendChild(head);
@@ -266,11 +426,14 @@
         row.appendChild(node("td", "mono", number(column.null_count)));
         row.appendChild(node("td", "mono", number(column.distinct_count)));
         row.appendChild(node("td", "mono", (column.sample_values || []).slice(0, 3).join(", ")));
+        row.appendChild(columnActions(dataset, column));
         tbody.appendChild(row);
       });
       table.appendChild(tbody);
       columns.appendChild(table);
     }
+
+    loadHistory(dataset.id);
 
     var issues = document.getElementById("report-issues");
     if (issues) {

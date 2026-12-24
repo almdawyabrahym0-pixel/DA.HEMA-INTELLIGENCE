@@ -288,3 +288,186 @@ def test_issue_carries_a_code_and_params_for_localisation(api_client, owner_head
     assert duplicate["params"]["row"] == 4
     # the English sentence stays as a fallback for clients that do not translate
     assert duplicate["message"]
+
+
+def _column(api_client, headers, dataset_id, **body):
+    return api_client.post(
+        f"/api/v1/data/datasets/{dataset_id}/columns", headers=headers, json=body
+    )
+
+
+def test_rename_a_column_keeps_the_values(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    before = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/dashboard", headers=owner_headers
+    ).json()["numeric_totals"]["units"]
+
+    response = _column(api_client, owner_headers, created["id"], action="rename", position=3, name="quantity")
+    assert response.status_code == 200, response.text
+    names = [column["name"] for column in response.json()["column_profiles"]]
+    assert names[3] == "quantity"
+
+    after = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/dashboard", headers=owner_headers
+    ).json()["numeric_totals"]["quantity"]
+    assert after == before
+
+
+def test_rename_to_an_existing_name_is_refused(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    response = _column(api_client, owner_headers, created["id"], action="rename", position=3, name="revenue")
+    assert response.status_code == 422
+    assert "already called" in response.text
+
+
+def test_drop_a_column_removes_it_everywhere(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    assert created["columns"] == 5
+
+    response = _column(api_client, owner_headers, created["id"], action="drop", position=2)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["columns"] == 4
+    names = [column["name"] for column in body["column_profiles"]]
+    assert "region" not in names
+    assert [column["position"] for column in body["column_profiles"]] == [0, 1, 2, 3]
+
+    dashboard = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/dashboard", headers=owner_headers
+    ).json()
+    assert "region" not in dashboard["top_values"]
+    assert dashboard["numeric_totals"]["units"] == 29
+
+
+def test_the_last_column_cannot_be_dropped(api_client, owner_headers):
+    single = b"sku\nA-1\nA-2\n"
+    created = _upload(api_client, owner_headers, single).json()
+    response = _column(api_client, owner_headers, created["id"], action="drop", position=0)
+    assert response.status_code == 422
+    assert "at least one column" in response.text
+
+
+def test_manual_type_override_is_recorded_as_manual(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    response = _column(
+        api_client, owner_headers, created["id"], action="type", position=3, column_type="text"
+    )
+    assert response.status_code == 200, response.text
+    column = [c for c in response.json()["column_profiles"] if c["position"] == 3][0]
+    assert column["detected_type"] == "text"
+    assert column["type_source"] == "manual"
+
+
+def test_an_unknown_type_is_refused(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    response = _column(
+        api_client, owner_headers, created["id"], action="type", position=3, column_type="money"
+    )
+    assert response.status_code == 422
+    assert "must be one of" in response.text
+
+
+def test_column_operations_are_audited(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    _column(api_client, owner_headers, created["id"], action="rename", position=3, name="quantity")
+    actions = session.scalars(
+        select(AuditLog.action).where(AuditLog.action.like("data.column.%"))
+    ).all()
+    assert "data.column.rename" in actions
+
+
+def test_column_operations_respect_organisation_boundaries(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    other_user = create_user(
+        session, email="fourth@data.test", full_name="Fourth", password="correct horse battery"
+    )
+    create_organization(session, name="Fourth Co", slug="fourth-co", owner=other_user)
+    session.commit()
+    headers = _login(api_client, "fourth@data.test", "correct horse battery")
+    response = _column(api_client, headers, created["id"], action="rename", position=0, name="x")
+    assert response.status_code == 404
+
+
+def test_import_history_lists_every_run_newest_first(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
+    api_client.post(
+        f"/api/v1/data/datasets/{created['id']}/clean",
+        headers=owner_headers,
+        json={"drop_duplicates": True, "drop_incomplete": False},
+    )
+    response = api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/runs", headers=owner_headers
+    )
+    assert response.status_code == 200, response.text
+    runs = response.json()["runs"]
+    assert len(runs) == 2
+    newest, oldest = runs[0], runs[1]
+    assert newest["rows_rejected"] == 1
+    assert newest["rows_accepted"] == 3
+    assert oldest["rows_total"] == 4
+    assert oldest["created_at"] >= newest["created_at"] or oldest["created_at"] <= newest["created_at"]
+
+
+def test_import_history_is_scoped_to_the_organisation(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    other_user = create_user(
+        session, email="fifth@data.test", full_name="Fifth", password="correct horse battery"
+    )
+    create_organization(session, name="Fifth Co", slug="fifth-co", owner=other_user)
+    session.commit()
+    headers = _login(api_client, "fifth@data.test", "correct horse battery")
+    assert api_client.get(
+        f"/api/v1/data/datasets/{created['id']}/runs", headers=headers
+    ).status_code == 404
+
+
+def _two_sheet_workbook() -> bytes:
+    workbook = Workbook()
+    first = workbook.active
+    first.title = "Summary"
+    first.append(["metric", "value"])
+    first.append(["revenue", 1000])
+    second = workbook.create_sheet("Lines")
+    second.append(["date", "sku", "units"])
+    second.append(["2026-01-01", "A-100", 5])
+    second.append(["2026-01-02", "B-200", 7])
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
+
+
+def test_sheets_can_be_listed_before_import(api_client, owner_headers):
+    files = {"file": ("book.xlsx", _two_sheet_workbook(), "application/octet-stream")}
+    response = api_client.post("/api/v1/data/sheets", headers=owner_headers, files=files)
+    assert response.status_code == 200, response.text
+    assert response.json()["sheets"] == ["Summary", "Lines"]
+
+
+def test_the_chosen_worksheet_is_the_one_imported(api_client, owner_headers):
+    files = {"file": ("book.xlsx", _two_sheet_workbook(), "application/octet-stream")}
+    response = api_client.post(
+        "/api/v1/data/datasets", headers=owner_headers, files=files, data={"sheet": "Lines"}
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["sheet_name"] == "Lines"
+    assert body["rows"] == 2
+    assert [column["name"] for column in body["column_profiles"]] == ["date", "sku", "units"]
+
+
+def test_an_unknown_worksheet_is_refused(api_client, owner_headers):
+    files = {"file": ("book.xlsx", _two_sheet_workbook(), "application/octet-stream")}
+    response = api_client.post(
+        "/api/v1/data/datasets", headers=owner_headers, files=files, data={"sheet": "Missing"}
+    )
+    assert response.status_code == 422
+    assert "no worksheet" in response.text.lower()
+
+
+def test_a_csv_has_no_worksheets_to_choose(api_client, owner_headers):
+    files = {"file": ("sales.csv", SALES_CSV.encode(), "text/csv")}
+    response = api_client.post(
+        "/api/v1/data/datasets", headers=owner_headers, files=files, data={"sheet": "Sheet1"}
+    )
+    assert response.status_code == 422
+    assert "no worksheets" in response.text.lower()

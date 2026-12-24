@@ -54,6 +54,11 @@
           <span class="link" data-i18n="data.choose">choose a file</span>
           <small data-i18n="data.limits">CSV or XLSX, up to 25 MB, 200,000 rows.</small>
         </div>
+        <div class="sheet-row hidden" id="sheet-row">
+          <label for="sheet">Worksheet</label>
+          <select id="sheet"></select>
+          <button class="btn btn-primary" type="button" id="sheet-go" data-i18n="data.sheet.import">Import this worksheet</button>
+        </div>
         <div class="alert hidden" id="data-alert"></div>
         <div id="datasets"></div>
       </section>
@@ -66,6 +71,8 @@
         <div class="kpis small" id="report-kpis"></div>
         <div id="report-columns"></div>
         <div id="report-issues"></div>
+        <h3 data-i18n="data.history">Import history</h3>
+        <div id="report-history"></div>
       </section>
 
       <section class="panel hidden" id="dashboard">

@@ -425,3 +425,40 @@ window.DAHEMA_I18N = {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+/* Column actions, worksheet choice and import history. */
+(function () {
+  var extra = {
+    en: {
+      "data.col.actions": "Actions",
+      "data.action.rename": "New name",
+      "data.action.save": "Save",
+      "data.action.drop": "Drop",
+      "data.column.saved": "Column updated.",
+      "data.sheet.label": "Worksheet",
+      "data.sheet.import": "Import this worksheet",
+      "data.history": "Import history",
+      "data.history.none": "No runs recorded for this dataset yet.",
+      "data.history.when": "When",
+      "data.history.rows": "Rows kept / total",
+      "data.history.quality": "Quality"
+    },
+    ar: {
+      "data.col.actions": "إجراءات",
+      "data.action.rename": "اسم جديد",
+      "data.action.save": "حفظ",
+      "data.action.drop": "احذف",
+      "data.column.saved": "العمود اتحدّث.",
+      "data.sheet.label": "ورقة العمل",
+      "data.sheet.import": "استورد الورقة دي",
+      "data.history": "سجل الاستيراد",
+      "data.history.none": "مافيش عمليات مسجلة للمجموعة دي لسه.",
+      "data.history.when": "الوقت",
+      "data.history.rows": "صفوف محفوظة / الإجمالي",
+      "data.history.quality": "الجودة"
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();

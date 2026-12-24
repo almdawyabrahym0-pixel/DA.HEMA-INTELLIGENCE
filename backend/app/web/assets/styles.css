@@ -273,3 +273,13 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .bar-track { display: block; height: 10px; border-radius: 999px; background: rgba(120, 150, 200, 0.16); overflow: hidden; }
 .bar-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, rgba(70, 150, 255, 0.9), rgba(60, 210, 230, 0.9)); }
 .bar-value { text-align: end; color: var(--muted); }
+
+/* ---------------- column actions, sheets, history ---------------- */
+.sheet-row { display: flex; align-items: center; gap: 12px; margin-block-start: 16px; flex-wrap: wrap; }
+.sheet-row label { color: var(--muted); font-size: 15px; }
+.sheet-row select { padding: 9px 12px; border-radius: 10px; background: rgba(16, 28, 50, 0.9); color: var(--text); border: 1px solid var(--line); font-size: 15px; }
+.sheet-row.hidden { display: none; }
+.col-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mini-input { padding: 6px 9px; border-radius: 8px; background: rgba(16, 28, 50, 0.9); color: var(--text); border: 1px solid var(--line); font-size: 13px; max-width: 130px; }
+.btn.mini { padding: 6px 10px; font-size: 13px; }
+.btn.mini.danger { color: #ff9a9a; border-color: rgba(200, 70, 70, 0.5); }

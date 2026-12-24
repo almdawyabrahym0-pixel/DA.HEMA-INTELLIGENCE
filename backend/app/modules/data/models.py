@@ -88,6 +88,7 @@ class DatasetColumn(UUIDPrimaryKeyMixin, Base):
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     detected_type: Mapped[str] = mapped_column(String(20), nullable=False, default="text")
+    type_source: Mapped[str] = mapped_column(String(10), nullable=False, default="detected")
     null_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     distinct_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     sample_values: Mapped[list[Any] | None] = mapped_column(JSON, nullable=True)
