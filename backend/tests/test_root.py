@@ -52,3 +52,10 @@ def test_identity_advertises_health_docs_and_api(client, settings):
     assert body["health"] == "/health"
     assert body["docs"] == "/docs"
     assert body["api"] == settings.api_v1_prefix
+
+
+def test_executive_dashboard_page_is_served(client):
+    response = client.get("/executive")
+    assert response.status_code == 200
+    assert "Executive dashboard" in response.text
+    assert "/assets/executive.js" in response.text

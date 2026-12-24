@@ -307,3 +307,11 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .kpi-card.clickable:focus { outline: 2px solid rgba(90, 170, 255, 0.7); outline-offset: 2px; }
 #kpi-rows { margin-block-start: 22px; }
 #kpi-rows table.grid { margin-block-start: 10px; }
+
+/* ---------------- executive dashboard ---------------- */
+.exec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-block-end: 8px; }
+.exec-head .filters { margin-block-end: 0; }
+.exec-head select { padding: 9px 12px; border-radius: 10px; background: rgba(16, 28, 50, 0.9); color: var(--text); border: 1px solid var(--line); font-size: 15px; max-width: 260px; }
+.exec-columns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-block-start: 24px; }
+.exec-columns .panel { margin-block-start: 0; }
+@media (max-width: 1000px) { .exec-columns { grid-template-columns: 1fr; } }

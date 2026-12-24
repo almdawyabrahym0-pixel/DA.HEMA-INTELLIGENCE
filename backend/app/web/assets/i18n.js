@@ -520,3 +520,28 @@ window.DAHEMA_I18N = {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+/* Executive dashboard copy. */
+(function () {
+  var extra = {
+    en: {
+      "exec.title": "Executive dashboard",
+      "exec.sub": "One page, one definition per figure, computed from the file you imported.",
+      "exec.dataset": "Dataset",
+      "exec.top": "Top items",
+      "exec.period": "Period",
+      "exec.all.time": "all dates in the file"
+    },
+    ar: {
+      "exec.title": "لوحة الإدارة التنفيذية",
+      "exec.sub": "صفحة واحدة، وكل رقم ليه تعريف واحد، ومحسوب من الملف اللي استوردته.",
+      "exec.dataset": "المجموعة",
+      "exec.top": "أعلى العناصر",
+      "exec.period": "الفترة",
+      "exec.all.time": "كل التواريخ في الملف"
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();

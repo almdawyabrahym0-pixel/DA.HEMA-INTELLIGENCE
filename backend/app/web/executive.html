@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Executive dashboard - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/app"><span class="dot"></span> DA.HEMA Intelligence</a>
+    <nav class="nav">
+      <a href="/app" data-i18n="app.nav.overview">Overview</a>
+      <a href="/executive" class="active" data-i18n="exec.title">Executive dashboard</a>
+      <a href="/docs" data-i18n="nav.docs">Documentation</a>
+    </nav>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="who" class="muted"></span>
+      <button class="btn btn-ghost" id="lang" type="button">العربية</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" style="padding-block:34px 70px">
+  <div class="exec-head">
+    <div>
+      <h1 class="page" data-i18n="exec.title">Executive dashboard</h1>
+      <p class="page-sub" data-i18n="exec.sub">One page, one definition per figure, computed from the file you imported.</p>
+    </div>
+    <div class="filters">
+      <label for="dataset" data-i18n="exec.dataset">Dataset</label>
+      <select id="dataset"></select>
+      <label for="start" data-i18n="analytics.start">From</label>
+      <input type="date" id="start" />
+      <label for="end" data-i18n="analytics.end">To</label>
+      <input type="date" id="end" />
+      <button class="btn btn-primary" type="button" id="apply" data-i18n="analytics.apply">Apply</button>
+    </div>
+  </div>
+
+  <div class="alert hidden" id="exec-alert"></div>
+  <div class="kpi-grid" id="kpi-grid"></div>
+  <div class="exec-columns">
+    <section class="panel">
+      <h2 data-i18n="analytics.trend">Monthly trend</h2>
+      <div id="trend"></div>
+    </section>
+    <section class="panel">
+      <h2 data-i18n="exec.top">Top items</h2>
+      <div id="top"></div>
+    </section>
+  </div>
+  <p class="muted" id="source"></p>
+</main>
+
+<script src="/assets/i18n.js"></script>
+<script>window.DAHEMA_PAGE = "executive";</script>
+<script src="/assets/app.js"></script>
+<script src="/assets/executive.js"></script>
+</body>
+</html>

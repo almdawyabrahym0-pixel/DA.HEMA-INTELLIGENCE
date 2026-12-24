@@ -1,0 +1,219 @@
+/* Executive dashboard: the KPI catalogue, a trend and the top items for one
+   dataset, with one definition per figure. */
+(function () {
+  "use strict";
+
+  var state = { datasets: [], current: null };
+
+  function dict() { return window.DAHEMA_I18N || { en: {}, ar: {} }; }
+  function lang() {
+    var saved = localStorage.getItem("dahema_lang");
+    if (!saved) {
+      var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+      saved = match ? decodeURIComponent(match[1]) : "";
+    }
+    return saved === "ar" ? "ar" : "en";
+  }
+  function t(key) {
+    var table = dict()[lang()] || {};
+    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
+    var fallback = dict().en || {};
+    return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
+  }
+  function token() {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_token=([^;]+)/);
+    if (match) return decodeURIComponent(match[1]);
+    return sessionStorage.getItem("dahema_token") || "";
+  }
+  function headers(extra) {
+    var result = extra || {};
+    if (token()) result.Authorization = "Bearer " + token();
+    return result;
+  }
+  function number(value) {
+    if (value === null || value === undefined || value === "") return "-";
+    var numeric = Number(value);
+    return isNaN(numeric) ? String(value) : numeric.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
+  function node(tag, cls, text) {
+    var element = document.createElement(tag);
+    if (cls) element.className = cls;
+    if (text !== undefined && text !== null) element.textContent = String(text);
+    return element;
+  }
+  function alertBox(message, kind) {
+    var box = document.getElementById("exec-alert");
+    if (!box) return;
+    box.textContent = message;
+    box.className = "alert " + (kind || "bad");
+  }
+
+  function loadDatasets() {
+    fetch("/api/v1/data/datasets", { headers: headers({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        if (!payload) return;
+        state.datasets = payload.datasets || [];
+        var select = document.getElementById("dataset");
+        if (!select) return;
+        select.innerHTML = "";
+        state.datasets.forEach(function (dataset) {
+          var option = node("option", null, dataset.name);
+          option.value = dataset.id;
+          select.appendChild(option);
+        });
+        if (state.datasets.length) load(state.datasets[0].id);
+        else alertBox(t("data.none"), "bad");
+      });
+  }
+
+  function load(datasetId) {
+    state.current = datasetId;
+    var start = document.getElementById("start");
+    var end = document.getElementById("end");
+    var query = ["compare=previous"];
+    if (start && start.value) query.push("start=" + encodeURIComponent(start.value));
+    if (end && end.value) query.push("end=" + encodeURIComponent(end.value));
+
+    fetch("/api/v1/data/datasets/" + datasetId + "/analytics?" + query.join("&"), {
+      headers: headers({}), cache: "no-store"
+    })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) { if (payload) render(payload); });
+
+    fetch("/api/v1/data/datasets/" + datasetId + "/dashboard", {
+      headers: headers({}), cache: "no-store"
+    })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) { if (payload) renderTop(payload); });
+  }
+
+  function render(payload) {
+    var grid = document.getElementById("kpi-grid");
+    grid.innerHTML = "";
+    (payload.kpis || []).forEach(function (kpi) {
+      var card = node("div", "kpi-card" + (kpi.available ? "" : " muted-card"));
+      card.appendChild(node("div", "kpi-name", kpi.name));
+      if (!kpi.available) {
+        card.appendChild(node("div", "kpi-value faint", t("analytics.unavailable")));
+      } else {
+        card.appendChild(node("div", "kpi-value", number(kpi.value) + (kpi.unit === "percent" ? "%" : "")));
+        if (kpi.change_percent !== null && kpi.change_percent !== undefined) {
+          card.appendChild(node("div", "kpi-change" + (kpi.change_percent >= 0 ? " up" : " down"),
+            (kpi.change_percent >= 0 ? "+" : "") + kpi.change_percent + "% " + t("analytics.vs.previous")));
+        }
+      }
+      card.appendChild(node("div", "kpi-def", kpi.definition));
+      card.appendChild(node("div", "kpi-formula", t("analytics.formula") + ": " + kpi.formula));
+      if (kpi.columns_used && kpi.columns_used.length) {
+        card.appendChild(node("div", "kpi-source", t("analytics.columns") + ": " + kpi.columns_used.join(", ")));
+      }
+      grid.appendChild(card);
+    });
+
+    var trend = document.getElementById("trend");
+    trend.innerHTML = "";
+    if (!payload.series || !payload.series.length) {
+      trend.appendChild(node("p", "muted", t("data.no.trend")));
+    } else {
+      trend.appendChild(chart(payload.series.map(function (point) {
+        return { period: point.period, measure: point.value, rows: point.rows };
+      })));
+    }
+
+    var source = document.getElementById("source");
+    if (source) {
+      var period = t("exec.all.time");
+      if (payload.period.start || payload.period.end) {
+        period = (payload.period.start || "…") + " → " + (payload.period.end || "…");
+      }
+      source.textContent = t("analytics.source") + ": " + payload.dataset_name + " (" + payload.source_file + ") · " +
+        t("exec.period") + ": " + period;
+    }
+  }
+
+  function renderTop(payload) {
+    var top = document.getElementById("top");
+    top.innerHTML = "";
+    var names = Object.keys(payload.top_values || {});
+    if (!names.length) {
+      top.appendChild(node("p", "muted", t("data.no.top")));
+      return;
+    }
+    names.slice(0, 2).forEach(function (name) {
+      top.appendChild(node("h3", null, t("data.by") + " " + name));
+      var max = 1;
+      payload.top_values[name].forEach(function (item) { if (item.count > max) max = item.count; });
+      var list = node("div", "bars");
+      payload.top_values[name].forEach(function (item) {
+        var row = node("div", "bar-row");
+        row.appendChild(node("span", "bar-label", item.value));
+        var track = node("span", "bar-track");
+        var fill = node("span", "bar-fill");
+        fill.style.width = Math.max(4, Math.round((item.count / max) * 100)) + "%";
+        track.appendChild(fill);
+        row.appendChild(track);
+        row.appendChild(node("span", "bar-value mono", number(item.count)));
+        list.appendChild(row);
+      });
+      top.appendChild(list);
+    });
+  }
+
+  function chart(points) {
+    var width = 620, height = 220, padding = 28;
+    var max = 0;
+    points.forEach(function (point) { if (point.measure > max) max = point.measure; });
+    if (max <= 0) max = 1;
+    var slot = (width - padding * 2) / points.length;
+    var barWidth = Math.max(8, Math.min(54, slot * 0.6));
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    svg.setAttribute("class", "chart");
+    points.forEach(function (point, index) {
+      var value = point.measure === null || point.measure === undefined ? point.rows : point.measure;
+      var barHeight = Math.round(((height - padding * 2) * value) / max);
+      var x = padding + slot * index + (slot - barWidth) / 2;
+      var y = height - padding - barHeight;
+      var bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      bar.setAttribute("x", x); bar.setAttribute("y", y);
+      bar.setAttribute("width", barWidth); bar.setAttribute("height", Math.max(2, barHeight));
+      bar.setAttribute("rx", 6); bar.setAttribute("class", "bar");
+      svg.appendChild(bar);
+      var label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      label.setAttribute("x", x + barWidth / 2); label.setAttribute("y", height - padding + 16);
+      label.setAttribute("text-anchor", "middle"); label.setAttribute("class", "axis");
+      label.textContent = point.period;
+      svg.appendChild(label);
+      var amount = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      amount.setAttribute("x", x + barWidth / 2); amount.setAttribute("y", Math.max(14, y - 8));
+      amount.setAttribute("text-anchor", "middle"); amount.setAttribute("class", "axis strong");
+      amount.textContent = number(value);
+      svg.appendChild(amount);
+    });
+    return svg;
+  }
+
+  function init() {
+    if (!token()) { window.location.replace("/login"); return; }
+    var apply = document.getElementById("apply");
+    if (apply) {
+      apply.addEventListener("click", function () {
+        var select = document.getElementById("dataset");
+        if (select && select.value) load(select.value);
+      });
+    }
+    var select = document.getElementById("dataset");
+    if (select) select.addEventListener("change", function () { load(select.value); });
+    fetch("/api/v1/auth/me", { headers: headers({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (principal) {
+        var who = document.getElementById("who");
+        if (who && principal) who.textContent = principal.email + " · " + principal.role;
+      });
+    loadDatasets();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

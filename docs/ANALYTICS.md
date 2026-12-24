@@ -49,6 +49,15 @@ The response names the dataset and the source file (`dataset_name`, `source_file
 lists `columns_used`. The app prints that under the chart, so a reader can trace a figure back to a
 file, a column and a formula without asking.
 
+## Executive dashboard
+
+`/executive` is a single page for a decision maker: a dataset selector, a period filter, the full KPI
+catalogue with each figure's definition, formula and columns, the monthly trend and the top items by
+the file's own text columns, with the source dataset and file printed underneath. It reads the same
+analytics endpoint the application uses, so a figure cannot have two different definitions in two
+places. Like the rest of the interface it is served by FastAPI with no build step and it is available
+in English and Arabic.
+
 ## Drill-down
 
 `GET /api/v1/data/datasets/{id}/rows?limit=50&offset=0&start=YYYY-MM-DD&end=YYYY-MM-DD` returns the

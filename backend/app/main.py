@@ -79,6 +79,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def app_page() -> FileResponse:
         return FileResponse(WEB_DIR / "app.html")
 
+    @app.get("/executive", response_class=HTMLResponse, include_in_schema=False)
+    def executive_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "executive.html")
+
     @app.get(f"{settings.api_v1_prefix}/identity", tags=["meta"], summary="Service identity")
     def identity() -> dict[str, object]:
         return {
