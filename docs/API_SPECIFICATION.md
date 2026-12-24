@@ -92,6 +92,45 @@ state.
 }
 ```
 
+### `POST /api/v1/auth/login`
+
+Body: `{"email": "...", "password": "...", "organization_id": "<optional uuid>"}`.
+
+200 returns the session token, its expiry and the principal:
+
+```json
+{
+  "access_token": "...",
+  "token_type": "bearer",
+  "expires_at": "2026-12-25T05:38:34+00:00",
+  "principal": {
+    "user_id": "...",
+    "email": "owner@demo.test",
+    "organization_id": "...",
+    "role": "owner",
+    "permissions": ["analytics.read", "audit.read"]
+  }
+}
+```
+
+401 for wrong credentials, 403 for a disabled account or no active membership.
+
+### `POST /api/v1/auth/logout`
+
+Requires `Authorization: Bearer <token>`. Returns `{"revoked": true}`; the token
+stops working immediately.
+
+### `GET /api/v1/auth/me`
+
+Returns the principal behind the token. 401 when the token is missing, expired
+or revoked.
+
+### `GET /api/v1/audit?limit=50`
+
+Requires the `audit.read` permission. Returns the newest audit records for the
+caller's organisation. 403 otherwise, and the refused attempt is itself recorded
+as `access.denied`.
+
 ## 3. Planned endpoint groups
 
 | Prefix | Contents | Phase |
@@ -113,7 +152,7 @@ state.
 
 ## 5. What is verified today
 
-28 automated tests cover the routes above, the error envelope, request-id
-behaviour, configuration validation and the database round trip. See
-[TESTING_STRATEGY.md](TESTING_STRATEGY.md) and
-[PHASE_0_REPORT.md](PHASE_0_REPORT.md).
+110 automated tests cover the routes above, the error envelope, request-id
+behaviour, configuration validation, the database round trip, the migrations,
+tenant isolation, every system role's permissions, and login and logout over
+HTTP. See [TESTING_STRATEGY.md](TESTING_STRATEGY.md).

@@ -7,8 +7,9 @@ Zero budget. Open source. Local-first. One command to run.
 > **Status: Phase 0 delivered, Phase 1 groundwork in place.** The API skeleton,
 > health probes, configuration, logging and error handling exist and are tested.
 > The identity, tenancy and audit schema exists and is created by a real
-> migration, with 76 tests passing. Login, permission enforcement, the business
-> modules and the website do **not** exist yet.
+> migration, and login, logout, session revocation and permission enforcement
+> work end to end, with 110 tests passing. The business modules and the website
+> do **not** exist yet.
 > [docs/PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) is the exact record of what
 > was run for Phase 0.
 
@@ -29,7 +30,7 @@ source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m alembic upgrade head     # create the identity and audit schema
 python scripts/seed_reference_data.py
-python -m pytest -v                # 76 tests
+python -m pytest -v                # 110 tests
 python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
 
@@ -44,6 +45,10 @@ troubleshooting: [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
 | `GET /health` | Liveness (does not touch the database) |
 | `GET /health/ready` | Readiness (real database round trip, 503 when it fails) |
 | `GET /api/v1/meta` | Implemented and planned capabilities |
+| `POST /api/v1/auth/login` | Exchange email and password for a session token |
+| `POST /api/v1/auth/logout` | Revoke the current session |
+| `GET /api/v1/auth/me` | Who the token belongs to |
+| `GET /api/v1/audit` | Audit trail for the caller's organisation (needs `audit.read`) |
 | `GET /docs` | Interactive API documentation |
 
 ## Structure
@@ -55,7 +60,7 @@ backend/app/        FastAPI application
   api/routes/       HTTP routes
   modules/identity/ organizations, users, roles, tenancy, passwords, seeding
   modules/audit/    append-only audit trail
-backend/tests/      pytest suite (76 tests)
+backend/tests/      pytest suite (110 tests)
 migrations/         Alembic environment and revisions
 docs/               charter, architecture, database, modules, API, security,
                     roadmap, testing, installation, user guide, contributing

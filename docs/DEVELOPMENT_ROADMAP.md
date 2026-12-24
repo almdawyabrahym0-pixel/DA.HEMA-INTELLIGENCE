@@ -6,7 +6,7 @@ pass. Status as of Phase 0 delivery.
 | Phase | Milestone | Exit criteria | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | Repository, documentation set, FastAPI service with health probes, automated tests passing, installation guide, git history | **Delivered** (see [PHASE_0_REPORT.md](PHASE_0_REPORT.md)) |
-| 1 | Identity, tenancy, database | Schema and migrations, organisations, users, roles, login, sessions, RBAC, tenant isolation with tests, website shell | **In development**: schema, migrations, tenant scoping, audit trail, password hashing and role seeding are done and tested; login, sessions and RBAC enforcement are next |
+| 1 | Identity, tenancy, database | Schema and migrations, organisations, users, roles, login, sessions, RBAC, tenant isolation with tests, website shell | **In development**: schema, migrations, login, logout, session revocation, permission enforcement, audit trail and the two-organisation exit test are done and tested; PostgreSQL RLS and the website shell remain |
 | 2 | Data management | CSV/Excel import with a rejection report, datasets, profiling, quality report, PostgreSQL source connection | Planned |
 | 3 | Business intelligence | KPI definitions, executive and operational dashboards, period comparison, drill-down, export | Planned |
 | 4 | Demand and inventory | Forecasting with holdout evaluation against a naive baseline, inventory policy, replenishment proposals | Planned |
@@ -39,12 +39,17 @@ Done and tested:
 5. Append-only audit trail with a guard that refuses UPDATE and DELETE.
 6. Permission catalogue (16 permissions) and seven system roles, seeded idempotently.
 
+Also done and tested:
+
+7. Login, logout and session revocation on the session table, with only a SHA-256 hash of the token stored.
+8. Permission enforcement in the service layer, one test per system role, and refusals written to the audit trail.
+9. The Phase 1 exit test: two organisations, four roles, cross-tenant isolation.
+
 Next:
 
-7. Login, logout and session revocation on top of the session table.
-8. Permission checks in the service layer, with a test per role.
-9. PostgreSQL row-level security policies.
-10. Next.js website shell with the brand palette and Arabic RTL support.
+10. PostgreSQL row-level security policies, and running the migrations against PostgreSQL.
+11. Next.js website shell with the brand palette and Arabic RTL support.
+12. Password change and invitation acceptance endpoints.
 
 Exit test: a scripted scenario where two organisations and four roles are
 created, and the suite proves that each role sees only what it should and no

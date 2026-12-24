@@ -16,11 +16,24 @@ Keep a Changelog; versions follow semantic versioning.
 - SQLite foreign-key enforcement switched on for every connection.
 - 48 new tests (76 in total), including migration upgrade and downgrade.
 
+### Added (authentication)
+
+- Login, logout, session revocation and revoke-all, with server-side sessions that store only a SHA-256 hash of the token.
+- Session expiry (12 hours), rejection of disabled accounts and suspended memberships, and `last_login_at` tracking.
+- Permission enforcement in the service layer (`Principal.require`, `enforce_permission`) with refusals recorded as `access.denied`.
+- HTTP surface: `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `GET /api/v1/audit`.
+- 34 more tests (110 in total), including one test per system role and the two-organisation exit test.
+- Windows one-click runner `start.bat` with `START_HERE.txt`.
+
+### Fixed
+
+- A refused request rolled back its own `access.denied` audit record. The refusal is now committed before the 403 is returned.
+
 ### Not yet
 
-- Login, logout, sessions and RBAC enforcement.
 - PostgreSQL execution of the migrations and row-level security.
 - Tables for modules 02-09.
+- Password change and invitation acceptance endpoints.
 
 ## [0.1.0] - 2026-12-24 - Phase 0 foundation
 

@@ -1,7 +1,6 @@
 # Testing Strategy - DA.HEMA Intelligence
 
-**Status:** Phase 0 complete, Phase 1 groundwork in place. 76 tests exist and
-pass. The layers below describe what is covered now and what each later phase
+**Status:** Phase 0 complete, Phase 1 in place. 110 tests exist and pass. The layers below describe what is covered now and what each later phase
 must add.
 
 ## 1. Principles
@@ -39,7 +38,16 @@ running the real Alembic migrations, so a broken migration fails the suite.
 | Password hashing: Argon2id, per-hash salt, wrong password, minimum length, corrupt hash | `backend/tests/test_passwords.py` |
 | Permission catalogue and system roles: counts, idempotency, role contents | `backend/tests/test_seed_roles.py` |
 
-Total suite: **76 tests**, all passing.
+## 2c. What Phase 1 adds on top (34 more tests)
+
+| Area | File |
+| --- | --- |
+| Accounts, login, wrong password, disabled account, missing membership, token hashing, expiry, logout, revoke-all, suspended membership | `backend/tests/test_auth_service.py` |
+| One test per system role against the permission matrix, plus the exact viewer set and the owner's full set | `backend/tests/test_permissions.py` |
+| Login, me, logout, 401 and 403 over HTTP, and the refusal being persisted | `backend/tests/test_api_auth.py` |
+| Phase 1 exit test: two organisations, four roles, cross-tenant isolation, refused actions recorded, complete audit trail | `backend/tests/test_phase1_exit.py` |
+
+Total suite: **110 tests**, all passing.
 
 Notable behaviours these tests pin down:
 

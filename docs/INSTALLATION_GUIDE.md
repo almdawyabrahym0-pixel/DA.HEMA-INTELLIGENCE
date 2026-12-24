@@ -76,7 +76,7 @@ The database file is created automatically on first run and is ignored by git.
 python -m pytest -v
 ```
 
-Expected: `76 passed`. If a test fails, the failure output names the file and the
+Expected: `110 passed`. If a test fails, the failure output names the file and the
 assertion; do not proceed until it passes.
 
 ### A7. Create the database schema

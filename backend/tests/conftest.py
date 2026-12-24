@@ -153,3 +153,20 @@ def make_membership(session):
         return membership
 
     return _make
+
+
+@pytest.fixture()
+def api_client(migrated_engine, settings):
+    """A TestClient whose database is the migrated one, not the dev file."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import sessionmaker
+
+    from app.main import create_app
+
+    application = create_app(settings)
+    application.state.engine = migrated_engine
+    application.state.session_factory = sessionmaker(
+        bind=migrated_engine, expire_on_commit=False
+    )
+    with TestClient(application) as client:
+        yield client

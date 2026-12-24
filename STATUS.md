@@ -37,9 +37,12 @@ started, `[~]` partly done, `[!]` written but not executed.
 - [x] Append-only audit trail with UPDATE and DELETE refused
 - [x] Argon2id password hashing with a minimum length policy
 - [x] Permission catalogue and seven system roles, seeded idempotently
-- [ ] Login, logout, session revocation
-- [ ] Permission enforcement in the service layer
+- [x] Login, logout, session revocation (server-side sessions, hashed tokens)
+- [x] Permission enforcement in the service layer, one test per system role
+- [x] Phase 1 exit test: two organisations, four roles, cross-tenant isolation
+- [x] Windows one-click runner (start.bat) and START_HERE.txt
 - [ ] PostgreSQL run and row-level security policies
+- [ ] Website shell
 
 ## Modules
 

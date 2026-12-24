@@ -10,8 +10,9 @@ import time
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import sessionmaker
 
-from app.api.routes import health, meta
+from app.api.routes import audit, auth, health, meta
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -38,6 +39,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.engine = build_engine(settings)
+    app.state.session_factory = sessionmaker(
+        bind=app.state.engine, expire_on_commit=False
+    )
 
     app.add_middleware(RequestIDMiddleware)
     if settings.cors_origins:
@@ -52,6 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(meta.router, prefix=settings.api_v1_prefix)
+    app.include_router(auth.router, prefix=settings.api_v1_prefix)
+    app.include_router(audit.router, prefix=settings.api_v1_prefix)
 
     @app.get("/", tags=["meta"], summary="Service identity")
     def root() -> dict[str, object]:
