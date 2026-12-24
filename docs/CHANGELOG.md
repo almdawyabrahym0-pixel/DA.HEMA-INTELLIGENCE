@@ -3,6 +3,25 @@
 All notable changes to this project are recorded here. Format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [Unreleased] - Phase 1 groundwork
+
+### Added
+
+- Identity, tenancy and audit schema: organizations, branches, departments, users, roles, permissions, role_permissions, memberships, invitations, sessions, audit_logs.
+- Alembic migrations with an initial revision that creates all eleven tables; downgrade to base removes them.
+- Tenant scoping helper (`TenantContext`) that refuses to build a query without an organisation and refuses to move another tenant's row.
+- Append-only audit trail with mapper-level guards against UPDATE and DELETE, plus a tenant-scoped reader.
+- Password hashing with Argon2id and a minimum length policy.
+- Permission catalogue (16 permissions) and seven system roles (owner, administrator, executive, manager, analyst, operational user, viewer), seeded idempotently by `scripts/seed_reference_data.py`.
+- SQLite foreign-key enforcement switched on for every connection.
+- 48 new tests (76 in total), including migration upgrade and downgrade.
+
+### Not yet
+
+- Login, logout, sessions and RBAC enforcement.
+- PostgreSQL execution of the migrations and row-level security.
+- Tables for modules 02-09.
+
 ## [0.1.0] - 2026-12-24 - Phase 0 foundation
 
 ### Added

@@ -4,11 +4,13 @@
 
 Zero budget. Open source. Local-first. One command to run.
 
-> **Status: Phase 0 (foundation) only.** The API skeleton, health probes,
-> configuration, logging and error handling exist and are tested. The business
-> modules, the database schema, authentication and the website do **not** exist
-> yet. [docs/PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) is the exact record of
-> what was run and what it produced.
+> **Status: Phase 0 delivered, Phase 1 groundwork in place.** The API skeleton,
+> health probes, configuration, logging and error handling exist and are tested.
+> The identity, tenancy and audit schema exists and is created by a real
+> migration, with 76 tests passing. Login, permission enforcement, the business
+> modules and the website do **not** exist yet.
+> [docs/PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) is the exact record of what
+> was run for Phase 0.
 
 ## What it will be
 
@@ -25,7 +27,9 @@ cd DA.HEMA-INTELLIGENCE
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m pytest -v                # 28 tests
+python -m alembic upgrade head     # create the identity and audit schema
+python scripts/seed_reference_data.py
+python -m pytest -v                # 76 tests
 python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
 
@@ -47,9 +51,12 @@ troubleshooting: [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
 ```
 backend/app/        FastAPI application
   core/             configuration, logging, request ids, error handling
-  db/               engine factory and database health probe
+  db/               engine factory, session factory, base classes, health probe
   api/routes/       HTTP routes
-backend/tests/      pytest suite (28 tests)
+  modules/identity/ organizations, users, roles, tenancy, passwords, seeding
+  modules/audit/    append-only audit trail
+backend/tests/      pytest suite (76 tests)
+migrations/         Alembic environment and revisions
 docs/               charter, architecture, database, modules, API, security,
                     roadmap, testing, installation, user guide, contributing
 infrastructure/     Docker files (written, not executed)

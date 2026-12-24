@@ -23,9 +23,23 @@ started, `[~]` partly done, `[!]` written but not executed.
 - [x] Documentation set (12 required documents plus the phase report)
 - [x] Windows PowerShell installation guide
 - [x] Local git repository with phase commits
-- [ ] GitHub publication (blocked: no repository credential available)
+- [x] GitHub publication of the commits (verified against the remote)
 - [!] Docker Compose stack (written, Docker unavailable to verify)
-- [!] GitHub Actions workflow (written, not yet executed)
+- [!] GitHub Actions workflow (written, cannot be pushed with a Contents-only token)
+
+## Phase 1 - identity, tenancy, database (groundwork)
+
+- [x] Models for organizations, branches, departments, users, roles, permissions, memberships, invitations, sessions, audit_logs
+- [x] Alembic migration creating all eleven tables
+- [x] Migration downgrade verified
+- [x] Unique constraints, foreign keys, cascade and restrict behaviour verified by tests
+- [x] Tenant scoping helper with cross-tenant tests
+- [x] Append-only audit trail with UPDATE and DELETE refused
+- [x] Argon2id password hashing with a minimum length policy
+- [x] Permission catalogue and seven system roles, seeded idempotently
+- [ ] Login, logout, session revocation
+- [ ] Permission enforcement in the service layer
+- [ ] PostgreSQL run and row-level security policies
 
 ## Modules
 

@@ -6,7 +6,7 @@ pass. Status as of Phase 0 delivery.
 | Phase | Milestone | Exit criteria | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | Repository, documentation set, FastAPI service with health probes, automated tests passing, installation guide, git history | **Delivered** (see [PHASE_0_REPORT.md](PHASE_0_REPORT.md)) |
-| 1 | Identity, tenancy, database | Schema and migrations, organisations, users, roles, login, sessions, RBAC, tenant isolation with tests, website shell | Planned |
+| 1 | Identity, tenancy, database | Schema and migrations, organisations, users, roles, login, sessions, RBAC, tenant isolation with tests, website shell | **In development**: schema, migrations, tenant scoping, audit trail, password hashing and role seeding are done and tested; login, sessions and RBAC enforcement are next |
 | 2 | Data management | CSV/Excel import with a rejection report, datasets, profiling, quality report, PostgreSQL source connection | Planned |
 | 3 | Business intelligence | KPI definitions, executive and operational dashboards, period comparison, drill-down, export | Planned |
 | 4 | Demand and inventory | Forecasting with holdout evaluation against a naive baseline, inventory policy, replenishment proposals | Planned |
@@ -28,15 +28,23 @@ pass. Status as of Phase 0 delivery.
 9. Git repository initialised with phase commits.
 10. GitHub publication prepared; blocked on an access token (see the report).
 
-## Phase 1 detail (next)
+## Phase 1 detail
 
-1. SQLAlchemy models for organisations, users, memberships, roles, permissions.
-2. Alembic migrations, verified on SQLite and PostgreSQL.
-3. Password hashing with Argon2id, login, logout, session revocation.
-4. Permission checks in the service layer with a role matrix.
-5. Tenant isolation: scoping helper plus PostgreSQL RLS policies, with tests that attempt cross-tenant reads.
-6. Audit log written on every mutation.
-7. Next.js website shell with the brand palette and Arabic RTL support.
+Done and tested:
+
+1. SQLAlchemy models for organisations, branches, departments, users, memberships, roles, permissions, invitations, sessions and the audit log.
+2. Alembic migrations on SQLite, including downgrade. PostgreSQL has not been run yet.
+3. Password hashing with Argon2id and a minimum length policy.
+4. Tenant scoping helper with tests that attempt cross-tenant reads.
+5. Append-only audit trail with a guard that refuses UPDATE and DELETE.
+6. Permission catalogue (16 permissions) and seven system roles, seeded idempotently.
+
+Next:
+
+7. Login, logout and session revocation on top of the session table.
+8. Permission checks in the service layer, with a test per role.
+9. PostgreSQL row-level security policies.
+10. Next.js website shell with the brand palette and Arabic RTL support.
 
 Exit test: a scripted scenario where two organisations and four roles are
 created, and the suite proves that each role sees only what it should and no

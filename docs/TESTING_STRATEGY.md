@@ -1,7 +1,8 @@
 # Testing Strategy - DA.HEMA Intelligence
 
-**Status:** Phase 0. 28 tests exist and pass. The layers below describe what is
-covered now and what each later phase must add.
+**Status:** Phase 0 complete, Phase 1 groundwork in place. 76 tests exist and
+pass. The layers below describe what is covered now and what each later phase
+must add.
 
 ## 1. Principles
 
@@ -23,6 +24,22 @@ covered now and what each later phase must add.
 | Versioned metadata, OpenAPI schema, docs page | 4 | `backend/tests/test_api_meta.py` |
 
 Total: **28 tests**, all passing (evidence in [PHASE_0_REPORT.md](PHASE_0_REPORT.md)).
+
+## 2b. What the Phase 1 groundwork adds (48 more tests)
+
+The database tests do not use `create_all()`: each one builds a database by
+running the real Alembic migrations, so a broken migration fails the suite.
+
+| Area | File |
+| --- | --- |
+| Migration upgrade, downgrade, head revision, foreign-key enforcement | `backend/tests/test_migrations.py` |
+| Unique constraints, cascade, restrict and set-null behaviour, defaults | `backend/tests/test_schema_constraints.py` |
+| Tenant scoping: missing, blank and malformed organisation; cross-tenant isolation; refusing to move another tenant's row | `backend/tests/test_tenancy.py` |
+| Audit trail: required fields, append-only guard against UPDATE and DELETE, tenant scoping, newest first, survival of actor deletion | `backend/tests/test_audit_trail.py` |
+| Password hashing: Argon2id, per-hash salt, wrong password, minimum length, corrupt hash | `backend/tests/test_passwords.py` |
+| Permission catalogue and system roles: counts, idempotency, role contents | `backend/tests/test_seed_roles.py` |
+
+Total suite: **76 tests**, all passing.
 
 Notable behaviours these tests pin down:
 

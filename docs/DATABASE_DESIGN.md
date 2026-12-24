@@ -1,8 +1,8 @@
 # Database Design - DA.HEMA Intelligence
 
-**Status:** design only. Phase 0 creates no tables and no migrations. The only
-verified database behaviour is a connection round trip used by the readiness
-probe (`SELECT 1`), covered by tests in `backend/tests/test_db.py`.
+**Status:** the identity, tenancy and audit schema exists and is created by a
+real migration. Modules 02-09 have no tables yet. Section 7 lists exactly what
+was executed and what was not.
 
 ## 1. Engine strategy
 
@@ -61,9 +61,30 @@ Alembic, starting in Phase 1. Rules:
 
 ## 7. What is verified today
 
+Migration `bfeabdab24a7` creates eleven tables: `organizations`, `branches`,
+`departments`, `users`, `roles`, `permissions`, `role_permissions`,
+`memberships`, `invitations`, `sessions`, `audit_logs`.
+
 | Item | Status |
 | --- | --- |
 | Engine factory for SQLite and PostgreSQL URLs | Implemented and tested |
 | Connection round trip through the readiness probe | Tested |
 | Failure reporting when the database is unreachable | Tested |
-| Schema, migrations, RLS policies | Planned (Phase 1) |
+| Initial migration: upgrade creates the schema | Tested |
+| Initial migration: downgrade to base removes it | Tested |
+| Unique constraints (organisation slug, branch and department code per organisation, membership per organisation and user, user email, role slug per organisation) | Tested |
+| Foreign keys enforced (SQLite pragma switched on per connection) | Tested |
+| Cascade delete of branches, restrict delete of a role in use, set-null of a department's branch | Tested |
+| Append-only audit trail (UPDATE and DELETE refused) | Tested |
+| Tenant scoping helper | Tested |
+| Permission catalogue and system roles, seeded idempotently | Tested |
+| PostgreSQL execution of the migration | **Not run** (no PostgreSQL server in the build environment) |
+| Row-level security policies | Planned |
+| Tables for modules 02-09 | Planned |
+
+## 8. Why the schema is portable
+
+Only portable column types are used (`Uuid`, `String`, `Boolean`,
+`DateTime(timezone=True)`, `JSON`, `Numeric`). SQLite stores a `Uuid` as a
+32-character string and PostgreSQL as a native `uuid`, from the same model, so a
+laptop and a server run the same code.

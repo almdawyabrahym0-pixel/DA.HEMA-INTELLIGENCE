@@ -76,10 +76,30 @@ The database file is created automatically on first run and is ignored by git.
 python -m pytest -v
 ```
 
-Expected: `28 passed`. If a test fails, the failure output names the file and the
+Expected: `76 passed`. If a test fails, the failure output names the file and the
 assertion; do not proceed until it passes.
 
-### A7. Start the service
+### A7. Create the database schema
+
+```powershell
+python -m alembic upgrade head
+python scripts\seed_reference_data.py
+```
+
+The first command creates the eleven identity and audit tables in the SQLite
+file. The second loads the permission catalogue and the seven system roles; it
+is idempotent, so running it again changes nothing. Expected output on a fresh
+database:
+
+```
+permissions created: 16
+system roles created: 7
+role grants created: 68
+```
+
+To undo the schema entirely: `python -m alembic downgrade base`.
+
+### A8. Start the service
 
 ```powershell
 python -m uvicorn app.main:app --app-dir backend --reload --port 8000
@@ -107,7 +127,7 @@ python scripts\smoke_test.py http://127.0.0.1:8000
 The smoke test prints one PASS/FAIL line per check and exits non-zero if any
 check fails.
 
-### A8. Stop the service
+### A9. Stop the service
 
 `Ctrl + C` in the window running uvicorn.
 
@@ -122,6 +142,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -v
+python -m alembic upgrade head
+python scripts/seed_reference_data.py
 ./scripts/run_dev.sh
 ```
 

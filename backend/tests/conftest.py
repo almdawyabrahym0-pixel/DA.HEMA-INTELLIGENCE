@@ -40,3 +40,116 @@ def client(app):
 
     with TestClient(app) as test_client:
         yield test_client
+
+
+# ---------------------------------------------------------------------------
+# Phase 1 fixtures: a migrated database and small factories for identity data.
+# ---------------------------------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def alembic_config(database_url: str):
+    from alembic.config import Config
+
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(PROJECT_ROOT / "migrations"))
+    config.set_main_option("sqlalchemy.url", database_url)
+    return config
+
+
+@pytest.fixture()
+def migrated_engine(tmp_path):
+    """A database built by running the real migrations, not create_all()."""
+    from alembic import command
+
+    from app.db.engine import build_engine
+
+    database_url = f"sqlite:///{tmp_path / 'app.db'}"
+    engine = build_engine(Settings(_env_file=None, database_url=database_url))
+    config = alembic_config(database_url)
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture()
+def session(migrated_engine):
+    from sqlalchemy.orm import sessionmaker
+
+    factory = sessionmaker(bind=migrated_engine, expire_on_commit=False)
+    database_session = factory()
+    try:
+        yield database_session
+    finally:
+        database_session.rollback()
+        database_session.close()
+
+
+@pytest.fixture()
+def make_org(session):
+    from app.modules.identity.models import Organization
+
+    def _make(slug: str = "acme", name: str = "Acme Industries", status: str = "active"):
+        organization = Organization(name=name, slug=slug, status=status)
+        session.add(organization)
+        session.flush()
+        return organization
+
+    return _make
+
+
+@pytest.fixture()
+def make_user(session):
+    from app.modules.identity.models import User
+    from app.modules.identity.security import hash_password
+
+    def _make(
+        email: str = "owner@acme.test",
+        full_name: str = "Organisation Owner",
+        password: str = "correct horse battery",
+    ):
+        user = User(
+            email=email.lower(),
+            full_name=full_name,
+            password_hash=hash_password(password),
+        )
+        session.add(user)
+        session.flush()
+        return user
+
+    return _make
+
+
+@pytest.fixture()
+def seeded(session):
+    from app.modules.identity.seed import seed_reference_data
+
+    seed_reference_data(session)
+    return session
+
+
+@pytest.fixture()
+def make_membership(session):
+    from sqlalchemy import select
+
+    from app.modules.identity.models import Membership, Role
+
+    def _make(organization, user, role_slug: str = "owner", status: str = "active"):
+        role = session.scalar(
+            select(Role).where(Role.organization_id.is_(None), Role.slug == role_slug)
+        )
+        assert role is not None, f"system role {role_slug} is not seeded"
+        membership = Membership(
+            organization_id=organization.id,
+            user_id=user.id,
+            role_id=role.id,
+            status=status,
+        )
+        session.add(membership)
+        session.flush()
+        return membership
+
+    return _make
