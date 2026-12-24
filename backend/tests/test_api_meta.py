@@ -14,7 +14,7 @@ def test_meta_endpoint_describes_the_phase(client):
 def test_openapi_schema_lists_every_public_route(client):
     schema = client.get("/openapi.json").json()
     paths = set(schema["paths"])
-    assert {"/", "/health", "/health/ready", "/api/v1/meta"} <= paths
+    assert {"/health", "/health/ready", "/api/v1/meta", "/api/v1/identity", "/api/v1/auth/login"} <= paths
 
 
 def test_login_response_schema_is_the_real_shape(client):

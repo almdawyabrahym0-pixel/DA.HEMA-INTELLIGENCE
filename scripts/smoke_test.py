@@ -22,15 +22,23 @@ def _headers(response) -> dict[str, str]:
     return {key.lower(): value for key, value in response.headers.items()}
 
 
+def _maybe_json(raw: str) -> dict:
+    try:
+        value = json.loads(raw)
+        return value if isinstance(value, dict) else {}
+    except json.JSONDecodeError:
+        return {}
+
+
 def fetch(base_url: str, path: str) -> tuple[int, dict, dict]:
-    request = urllib.request.Request(base_url + path, headers={"Accept": "application/json"})
+    request = urllib.request.Request(base_url + path, headers={"Accept": "*/*"})
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
-            body = response.read().decode("utf-8")
-            return response.status, _headers(response), json.loads(body)
+            raw = response.read().decode("utf-8")
+            return response.status, _headers(response), _maybe_json(raw)
     except urllib.error.HTTPError as error:
-        body = error.read().decode("utf-8")
-        return error.code, _headers(error), json.loads(body)
+        raw = error.read().decode("utf-8")
+        return error.code, _headers(error), _maybe_json(raw)
 
 
 def main() -> int:

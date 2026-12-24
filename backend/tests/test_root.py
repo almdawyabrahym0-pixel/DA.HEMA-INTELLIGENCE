@@ -1,28 +1,54 @@
-"""The service identity endpoint."""
+"""The public site and the service identity endpoint."""
 
 from __future__ import annotations
 
 
-def test_root_reports_product_identity(client, settings):
+def test_root_serves_the_site(client):
     response = client.get("/")
     assert response.status_code == 200
-    body = response.json()
+    assert response.headers["content-type"].startswith("text/html")
+    body = response.text
+    assert "DA.HEMA Intelligence" in body
+    assert "Turn business data into smarter decisions" in body
+
+
+def test_the_site_links_to_the_login_screen(client):
+    body = client.get("/").text
+    assert 'href="/login"' in body
+    assert "/assets/styles.css" in body
+
+
+def test_login_page_is_served(client):
+    response = client.get("/login")
+    assert response.status_code == 200
+    assert "login-form" in response.text
+
+
+def test_app_shell_is_served(client):
+    response = client.get("/app")
+    assert response.status_code == 200
+    assert "audit-wrap" in response.text
+
+
+def test_static_assets_are_served(client):
+    css = client.get("/assets/styles.css")
+    assert css.status_code == 200
+    assert "--navy-900" in css.text
+    js = client.get("/assets/app.js")
+    assert js.status_code == 200
+    assert "DAHEMA_I18N" in client.get("/assets/i18n.js").text
+
+
+def test_identity_reports_the_product(client, settings):
+    body = client.get("/api/v1/identity").json()
     assert body["product"] == "DA.HEMA Intelligence"
-    assert body["tagline"] == "Turn Business Data Into Smarter Decisions."
-    assert body["category"] == "Decision Intelligence Operating System"
+    assert body["tagline"] == settings.tagline
+    assert body["version"] == settings.version
+    assert body["site"] == "/"
 
 
-def test_root_version_matches_settings(client, settings):
-    assert client.get("/").json()["version"] == settings.version
-
-
-def test_root_advertises_health_docs_and_api(client, settings):
-    body = client.get("/").json()
+def test_identity_advertises_health_docs_and_api(client, settings):
+    body = client.get("/api/v1/identity").json()
     assert body["health"] == "/health"
     assert body["docs"] == "/docs"
     assert body["api"] == settings.api_v1_prefix
-    assert body["phase"].startswith("0")
-
-
-def test_root_states_the_current_phase(client):
-    assert "foundation" in client.get("/").json()["phase"]

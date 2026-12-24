@@ -44,8 +44,10 @@ started, `[~]` partly done, `[!]` written but not executed.
 - [x] Owner bootstrap: scripts/create_owner.py and create-owner.bat
 - [x] Password reset: --reset-password and reset-password.bat, sessions revoked
 - [x] /api/v1/meta reports the absolute database path
-- [~] Website: source written (public site, sign-in, app shell, Arabic RTL), not installed or built here
-- [!] start-web.bat written, unexecuted (needs a built website)
+- [x] Website served by the API at /, /login and /app, no build step
+- [x] English and Arabic with a real RTL layout, rendered and checked in a browser
+- [x] Sign-in screen against the real login endpoint; app shell with live audit trail
+- [x] start-web.bat no longer needed: the site runs inside the API process
 - [ ] PostgreSQL run and row-level security policies
 - [ ] Website shell
 

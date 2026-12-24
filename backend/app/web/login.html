@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sign in - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<div class="center-page">
+  <div class="auth-card">
+    <a class="brand" href="/"><span class="dot"></span> DA.HEMA Intelligence</a>
+    <h1 data-i18n="login.title">Sign in</h1>
+    <p class="sub" data-i18n="login.sub">Use the account you created with create-owner.bat.</p>
+
+    <div class="alert error hidden" id="error"></div>
+
+    <form id="login-form" autocomplete="on">
+      <label class="field">
+        <span data-i18n="login.email">Email</span>
+        <input type="email" id="email" name="email" required dir="ltr" autocomplete="username" />
+      </label>
+      <label class="field">
+        <span data-i18n="login.password">Password</span>
+        <input type="password" id="password" name="password" required dir="ltr" autocomplete="current-password" />
+      </label>
+      <button class="btn btn-primary" type="submit" style="width:100%" id="submit" data-i18n="login.submit">Sign in</button>
+    </form>
+
+    <p style="margin-block-start:22px;display:flex;justify-content:space-between;align-items:center">
+      <a class="link-quiet" href="/" data-i18n="login.back">Back to the site</a>
+      <button class="btn btn-ghost" id="lang" type="button" style="padding:8px 14px">العربية</button>
+    </p>
+  </div>
+</div>
+<script src="/assets/i18n.js"></script>
+<script>window.DAHEMA_PAGE = "login";</script>
+<script src="/assets/app.js"></script>
+</body>
+</html>

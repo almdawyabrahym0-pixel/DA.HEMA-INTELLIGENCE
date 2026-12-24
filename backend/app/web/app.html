@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Overview - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="dot"></span> DA.HEMA</a>
+    <nav>
+      <a href="/app" class="active" data-i18n="app.nav.overview">Overview</a>
+      <a href="#analytics" data-i18n="app.nav.analytics">Analytics</a>
+      <a href="#forecasts" data-i18n="app.nav.forecasts">Forecasts</a>
+      <a href="#decisions" data-i18n="app.nav.decisions">Decisions</a>
+      <a href="#audit" data-i18n="app.nav.audit">Audit trail</a>
+    </nav>
+    <p style="margin-block-start:28px;padding-inline:14px;font-size:12px;color:var(--faint);line-height:1.6" data-i18n="app.tagline">Turn business data into smarter decisions.</p>
+  </aside>
+
+  <div class="main">
+    <div class="topline">
+      <span class="brand"><span class="dot"></span> DA.HEMA Intelligence</span>
+      <div class="who">
+        <span id="who-email" dir="ltr">-</span>
+        <span class="pill" id="who-role">-</span>
+        <button class="btn btn-ghost" id="lang" type="button" style="padding:7px 13px">العربية</button>
+        <button class="btn btn-ghost" id="signout" type="button" style="padding:7px 13px" data-i18n="app.signout">Sign out</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1 class="page" data-i18n="app.title">Overview</h1>
+      <p class="page-sub" data-i18n="app.sub">A summary of the business. Every figure below stays empty until the data modules exist.</p>
+
+      <div class="kpis">
+        <div class="kpi"><div class="label" data-i18n="app.kpi.revenue">Revenue</div><div class="value" data-i18n="app.nodata">No data</div></div>
+        <div class="kpi"><div class="label" data-i18n="app.kpi.margin">Contribution margin</div><div class="value" data-i18n="app.nodata">No data</div></div>
+        <div class="kpi"><div class="label" data-i18n="app.kpi.stockouts">Stockouts</div><div class="value" data-i18n="app.nodata">No data</div></div>
+        <div class="kpi"><div class="label" data-i18n="app.kpi.decisions">Open decisions</div><div class="value" data-i18n="app.nodata">No data</div></div>
+      </div>
+
+      <div class="empty">
+        <span class="tag">Phase 1</span>
+        <div data-i18n="app.empty">This area is a shell. The data and charts arrive with the module behind it.</div>
+      </div>
+
+      <h1 class="page" id="audit" style="margin-block-start:44px" data-i18n="app.audit.title">Audit trail</h1>
+      <p class="page-sub" data-i18n="app.audit.sub">Every sign-in, change and refused action, newest first.</p>
+      <div class="alert info hidden" id="audit-note"></div>
+      <div id="audit-wrap"></div>
+    </div>
+  </div>
+</div>
+<script src="/assets/i18n.js"></script>
+<script>window.DAHEMA_PAGE = "app";</script>
+<script src="/assets/app.js"></script>
+</body>
+</html>

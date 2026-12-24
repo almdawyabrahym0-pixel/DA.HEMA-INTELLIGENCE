@@ -7,8 +7,11 @@ request correlation, a consistent error envelope and health probes.
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import sessionmaker
 
@@ -18,6 +21,8 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.request_id import RequestIDMiddleware
 from app.db.engine import build_engine
+
+WEB_DIR = Path(__file__).resolve().parent / "web"
 
 DESCRIPTION = (
     "DA.HEMA Intelligence - Decision Intelligence Operating System. "
@@ -59,19 +64,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router, prefix=settings.api_v1_prefix)
     app.include_router(audit.router, prefix=settings.api_v1_prefix)
 
-    @app.get("/", tags=["meta"], summary="Service identity")
-    def root() -> dict[str, object]:
+    app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def site() -> FileResponse:
+        return FileResponse(WEB_DIR / "index.html")
+
+    @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
+    def login_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "login.html")
+
+    @app.get("/app", response_class=HTMLResponse, include_in_schema=False)
+    def app_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "app.html")
+
+    @app.get(f"{settings.api_v1_prefix}/identity", tags=["meta"], summary="Service identity")
+    def identity() -> dict[str, object]:
         return {
             "product": settings.app_name,
             "category": settings.product_category,
             "tagline": settings.tagline,
             "version": settings.version,
             "environment": settings.environment,
-            "phase": "0 - foundation",
+            "phase": "0 and 1 - foundation and identity",
             "docs": "/docs",
             "openapi": "/openapi.json",
             "health": "/health",
             "api": settings.api_v1_prefix,
+            "site": "/",
         }
 
     @app.middleware("http")

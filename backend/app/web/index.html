@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DA.HEMA Intelligence - Turn business data into smarter decisions</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/"><span class="dot"></span> DA.HEMA Intelligence</a>
+    <nav class="nav">
+      <a href="#platform" data-i18n="nav.platform">Platform</a>
+      <a href="#industries" data-i18n="nav.industries">Industries</a>
+      <a href="#how" data-i18n="nav.how">How we build</a>
+      <a href="/docs" data-i18n="nav.docs">Documentation</a>
+    </nav>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn btn-ghost" id="lang" type="button">العربية</button>
+      <a class="btn btn-light" href="/login" data-i18n="nav.signin">Sign in</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <p class="eyebrow" data-i18n="hero.eyebrow">Decision Intelligence Operating System</p>
+      <h1 class="display" data-i18n="hero.title">Turn business data into smarter decisions.</h1>
+      <p class="lede" data-i18n="hero.body">DA.HEMA Intelligence sits above the systems you already run. It reads your operational data, forecasts what is coming, computes the best feasible action under your real constraints, and puts that decision in front of a named person to approve.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/login" data-i18n="hero.primary">Sign in to the platform</a>
+        <a class="btn btn-ghost" href="#platform" data-i18n="hero.secondary">See the engines</a>
+      </div>
+      <p class="fineprint" data-i18n="hero.note">Zero budget, open source, runs locally. No paid API, no external model endpoint.</p>
+    </div>
+  </section>
+
+  <section class="band alt" id="how">
+    <div class="wrap band-inner">
+      <p class="eyebrow" data-i18n="problem.eyebrow">The problem we solve</p>
+      <h2 class="section" data-i18n="problem.title">Most operational decisions still run on intuition and spreadsheets.</h2>
+      <p class="section-body" data-i18n="problem.body">Serious optimisation usually means months of modelling and specialists who leave with the model. The daily decisions - what to produce, what to reorder, which order to expedite - keep being made without the arithmetic.</p>
+      <div class="grid three">
+        <article class="card">
+          <span class="index">01</span>
+          <h3 data-i18n="problem.p1.title">The data exists, the decision does not</h3>
+          <p data-i18n="problem.p1.body">Sales, stock, purchasing and production live in separate systems. Nobody joins them at the moment a decision is needed.</p>
+        </article>
+        <article class="card">
+          <span class="index">02</span>
+          <h3 data-i18n="problem.p2.title">Models nobody can audit</h3>
+          <p data-i18n="problem.p2.body">A forecast with no measured error, and an optimiser with no solver status, is a guess wearing a suit.</p>
+        </article>
+        <article class="card">
+          <span class="index">03</span>
+          <h3 data-i18n="problem.p3.title">Approvals with no trail</h3>
+          <p data-i18n="problem.p3.body">When a recommendation is accepted, the reasoning, the assumptions and the approver usually vanish.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="platform">
+    <div class="wrap band-inner">
+      <p class="eyebrow" data-i18n="platform.eyebrow">The platform</p>
+      <h2 class="section" data-i18n="platform.title">One engine per question, one decision record for all of them.</h2>
+      <p class="section-body" data-i18n="platform.body">Every capability returns its evidence: the data it used, the objective, the constraints, the alternatives, the model version and the measured result.</p>
+      <div class="grid two">
+        <article class="card">
+          <h3 data-i18n="platform.e1.title">Analytics</h3>
+          <p data-i18n="platform.e1.body">KPIs with published formulas, period comparison, and drill-down to the transaction behind the number.</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="platform.e2.title">Forecasting</h3>
+          <p data-i18n="platform.e2.body">Demand models scored on a holdout window against a naive baseline, with prediction intervals.</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="platform.e3.title">Optimisation</h3>
+          <p data-i18n="platform.e3.body">Linear, mixed-integer and constraint models that report feasibility, solver status and objective value.</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="platform.e4.title">Decisions</h3>
+          <p data-i18n="platform.e4.body">Recommendations with problem, data, objective, constraints, assumptions, alternatives and expected impact.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="industries">
+    <div class="wrap band-inner">
+      <p class="eyebrow" data-i18n="industries.eyebrow">Industry packs</p>
+      <h2 class="section" data-i18n="industries.title">The same engine, configured for how your operation actually works.</h2>
+      <p class="section-body" data-i18n="industries.body">Each pack defines its own master data, constraints and decision templates instead of pretending every business is the same.</p>
+      <div class="industry-grid" id="industries-grid"></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap band-inner">
+      <p class="eyebrow" data-i18n="trust.eyebrow">How we build</p>
+      <h2 class="section" data-i18n="trust.title">Nothing here is claimed before it runs.</h2>
+      <p class="section-body" data-i18n="trust.body">This is an early product and it says so. The foundation is tested; the business modules are not built yet. What exists is verified, and what does not exist is listed as missing.</p>
+      <div class="grid three">
+        <article class="card">
+          <h3 data-i18n="trust.p1.title">Tenant isolation in the database</h3>
+          <p data-i18n="trust.p1.body">Every tenant-owned row carries its organisation, enforced on the server and covered by tests that attempt cross-tenant reads.</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="trust.p2.title">Append-only audit trail</h3>
+          <p data-i18n="trust.p2.body">Sign-ins, changes and refused actions are recorded, and the records refuse to be updated or deleted.</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="trust.p3.title">Human approval on consequential actions</h3>
+          <p data-i18n="trust.p3.body">The system recommends. A named person approves, and the approval is part of the record.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap band-inner">
+      <div class="cta">
+        <h2 data-i18n="cta.title">See what is actually built.</h2>
+        <p data-i18n="cta.body">The platform is running locally with a tested API. Sign in, or read the documentation before you trust a single number.</p>
+        <a class="btn btn-light" href="/login" data-i18n="cta.action">Sign in</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap footer-inner">
+    <span>© 2026 DA.HEMA Intelligence. <span data-i18n="footer.note">Open source, zero budget, local first.</span></span>
+    <a href="/docs" data-i18n="footer.docs">API documentation</a>
+  </div>
+</footer>
+<script src="/assets/i18n.js"></script>
+<script>window.DAHEMA_PAGE = "home";</script>
+<script src="/assets/app.js"></script>
+</body>
+</html>

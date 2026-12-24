@@ -36,6 +36,14 @@ Keep a Changelog; versions follow semantic versioning.
 - `--reset-password` on `scripts/create_owner.py` plus `reset-password.bat`: changes an existing account's password, signs out every open session, refuses an unknown email, and never prints the password.
 - `GET /api/v1/meta` now reports `database.driver` and, for SQLite, the absolute `database.path`, so it is obvious which file the API is reading.
 
+### Added (the website that actually renders)
+
+- The API now serves the site: `/` (public page), `/login`, `/app` and `/assets`, from plain HTML, CSS and JavaScript with no build step.
+- English default with a full Arabic dictionary and a real RTL layout: the direction attribute flips the page and the CSS uses logical properties, so nothing is merely translated.
+- Sign-in posts to the real `/api/v1/auth/login`, keeps the token in sessionStorage and mirrors it to a cookie so a refresh keeps the session.
+- The app shell shows the signed-in email and role, KPI placeholders with explicit empty states, and the live audit trail (with a "your role does not include this" panel on 403).
+- The service identity moved to `/api/v1/identity`; `/` is now the site.
+
 ### Fixed
 
 - A refused request rolled back its own `access.denied` audit record. The refusal is now committed before the 403 is returned.

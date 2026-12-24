@@ -42,7 +42,8 @@ troubleshooting: [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
 
 | Route | Purpose |
 | --- | --- |
-| `GET /` | Service identity |
+| `GET /` | The public site (HTML) |
+| `GET /api/v1/identity` | Service identity (JSON) |
 | `GET /health` | Liveness (does not touch the database) |
 | `GET /health/ready` | Readiness (real database round trip, 503 when it fails) |
 | `GET /api/v1/meta` | Implemented and planned capabilities |
@@ -63,14 +64,23 @@ signs out every open session.
 
 ## Website
 
-`website/` holds the Next.js application: the public site, the sign-in screen and
-the application shell, English by default with a real Arabic RTL layout.
-Windows: double-click `start-web.bat` after `start.bat` is running. It expects
-the API on `127.0.0.1:8000` and serves the site on `127.0.0.1:3000`.
+The site is served by the API itself, so there is nothing to install:
 
-**Status of the website: source written, not yet installed or built here.** The
-packages could not finish installing in the build environment, so the build and
-the rendered pages are unverified. Do not treat it as working until it builds.
+| Address | What it is |
+| --- | --- |
+| `http://127.0.0.1:8000/` | Public site: hero, problem, platform engines, industry packs, how we build |
+| `http://127.0.0.1:8000/login` | Sign-in screen, posting to the real `/api/v1/auth/login` |
+| `http://127.0.0.1:8000/app` | Application shell: sidebar, header, KPI placeholders, live audit trail |
+| `http://127.0.0.1:8000/docs` | API documentation |
+
+Plain HTML, CSS and JavaScript under `backend/app/web/`, no build step and no
+Node.js needed. English is the default; the button in the header switches to
+Arabic and flips the whole layout to RTL. The token is kept in sessionStorage
+and mirrored to a cookie so a refresh does not sign you out.
+
+`website/` still holds the Next.js version written earlier. It is **not** used
+by the running app and has never been built; the FastAPI-served site above is
+the one that runs.
 
 ## Structure
 
@@ -87,7 +97,8 @@ docs/               charter, architecture, database, modules, API, security,
                     roadmap, testing, installation, user guide, contributing
 infrastructure/     Docker files (written, not executed)
 scripts/            run_dev.sh, run_dev.ps1, smoke_test.py
-website/            Next.js site and application shell (unverified build)
+backend/app/web/    the site the API serves: HTML, CSS, JS, no build step
+website/            earlier Next.js version, unused and unbuilt
 sample_data/        demo datasets (added in Phase 2)
 ```
 
