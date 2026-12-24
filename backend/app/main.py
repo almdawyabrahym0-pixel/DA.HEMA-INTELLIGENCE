@@ -15,7 +15,17 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import sessionmaker
 
-from app.api.routes import audit, auth, data, health, invitations, meta, reports
+from app.api.routes import (
+    audit,
+    auth,
+    data,
+    decisions,
+    health,
+    invitations,
+    meta,
+    optimization,
+    reports,
+)
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -66,6 +76,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(data.router, prefix=settings.api_v1_prefix)
     app.include_router(reports.router, prefix=settings.api_v1_prefix)
     app.include_router(invitations.router, prefix=settings.api_v1_prefix)
+    app.include_router(optimization.router, prefix=settings.api_v1_prefix)
+    app.include_router(decisions.router, prefix=settings.api_v1_prefix)
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
@@ -88,6 +100,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/invite/{token}", include_in_schema=False)
     def invite_page(token: str) -> FileResponse:
         return FileResponse(WEB_DIR / "invite.html")
+
+    @app.get("/decisions", include_in_schema=False)
+    def decisions_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "decisions.html")
 
     @app.get("/reports", include_in_schema=False)
     def reports_page() -> FileResponse:

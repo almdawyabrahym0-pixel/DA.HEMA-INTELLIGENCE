@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Decisions - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/app"><span class="dot"></span> DA.HEMA Intelligence</a>
+    <nav class="nav">
+      <a href="/app" data-i18n="app.nav.overview">Overview</a>
+      <a href="/executive" data-i18n="exec.title">Executive dashboard</a>
+      <a href="/reports" data-i18n="reports.title">Reports</a>
+      <a href="/decisions" class="active" data-i18n="decisions.title">Decisions</a>
+      <a href="/docs" data-i18n="nav.docs">Documentation</a>
+    </nav>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="who" class="muted"></span>
+      <button class="btn btn-ghost" id="lang" type="button">العربية</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" style="padding-block:34px 70px">
+  <h1 class="page" data-i18n="decisions.title">Decisions</h1>
+  <p class="page-sub" data-i18n="decisions.sub">The engine proposes quantities and the constraints it worked under. Nothing is ordered until a person with approval rights accepts it.</p>
+
+  <section class="panel">
+    <h2 data-i18n="opt.title">Run the purchase plan</h2>
+    <div class="filters">
+      <label for="dataset" data-i18n="exec.dataset">Dataset</label>
+      <select id="dataset"></select>
+      <label for="budget" data-i18n="opt.budget">Budget</label>
+      <input type="number" id="budget" class="mini-input" value="5000" min="1" step="100" />
+      <label for="capacity" data-i18n="opt.capacity">Storage limit (units)</label>
+      <input type="number" id="capacity" class="mini-input" value="500" min="1" step="10" />
+      <button class="btn btn-primary" type="button" id="run" data-i18n="opt.run">Run</button>
+    </div>
+    <p class="muted" data-i18n="opt.note">Maximises gross margin on the units bought, subject to the budget and the storage limit, with each item capped by its shortfall against expected demand.</p>
+  </section>
+
+  <div class="alert hidden" id="dec-alert"></div>
+  <div id="plan"></div>
+
+  <section class="panel">
+    <h2 data-i18n="decisions.list">Decision records</h2>
+    <table class="grid" id="dec-table">
+      <thead>
+        <tr>
+          <th data-i18n="decisions.col.title">Title</th>
+          <th data-i18n="decisions.col.status">Status</th>
+          <th data-i18n="decisions.col.margin">Planned margin</th>
+          <th data-i18n="decisions.col.created">Proposed</th>
+          <th data-i18n="decisions.col.actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="dec-body"></tbody>
+    </table>
+    <p class="muted hidden" id="dec-empty" data-i18n="decisions.empty">No decisions yet.</p>
+  </section>
+</main>
+
+<script src="/assets/i18n.js"></script>
+<script>window.DAHEMA_PAGE = "decisions";</script>
+<script src="/assets/app.js"></script>
+<script src="/assets/decisions.js"></script>
+</body>
+</html>

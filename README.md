@@ -161,3 +161,7 @@ Not yet chosen. Until one is added, all rights are reserved by the author.
 Session handling and CSRF protection: [docs/SECURITY.md](docs/SECURITY.md).
 
 Invitations: [docs/INVITATIONS.md](docs/INVITATIONS.md).
+
+Optimisation: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md).
+
+Decision records: [docs/DECISIONS.md](docs/DECISIONS.md).

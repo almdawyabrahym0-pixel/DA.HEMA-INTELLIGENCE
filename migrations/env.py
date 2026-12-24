@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 from app.db.base import Base  # noqa: E402
 from app.modules.audit import models as audit_models  # noqa: E402,F401
 from app.modules.data import models as data_models  # noqa: E402,F401
+from app.modules.decisions import models as decision_models  # noqa: E402,F401
 from app.modules.identity import models as identity_models  # noqa: E402,F401
 
 config = context.config
