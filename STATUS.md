@@ -87,3 +87,18 @@ screenshot of the signed-in application beside the headline, and new sections fo
 preview, how it works, security and trust, pricing plans and an FAQ. Pricing is presentational only;
 there is no billing system and no price is charged.
 
+## Module 02 - data management (in progress)
+
+Landed so far:
+
+- Schema and migration `f152ba35d929`: `datasets`, `dataset_columns`, `import_runs`, `import_issues`,
+  every row tenant scoped, upgrade and downgrade verified on an empty database.
+- File reading and profiling in `backend/app/modules/data/profiling.py`: CSV through the standard
+  library, XLSX through openpyxl in `data_only` mode (cached values only, formulas never evaluated),
+  hard limits of 25 MB / 200,000 rows / 200 columns, column type detection, missing values,
+  duplicate rows, a quality score and a plain-language issue list. 15 tests.
+- Suite at this point: 133 tests, 0 failures.
+
+Still to build: the upload and preview endpoints with permission enforcement and audit writes, the
+drag-and-drop upload screen, the quality report screen, the executive dashboard on real uploaded
+sales and inventory data, and this module's own documentation.
