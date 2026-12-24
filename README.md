@@ -165,3 +165,5 @@ Invitations: [docs/INVITATIONS.md](docs/INVITATIONS.md).
 Optimisation: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md).
 
 Decision records: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+User guides: [English](docs/USER_GUIDE_EN.md) · [بالعربي المصري](docs/USER_GUIDE_AR.md).
