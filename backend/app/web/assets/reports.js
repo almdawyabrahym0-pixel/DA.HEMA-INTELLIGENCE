@@ -72,7 +72,7 @@
           var row = node("tr");
           row.appendChild(node("td", null, report.name));
           row.appendChild(node("td", null, report.dataset_name));
-          row.appendChild(node("td", "mono", periodLabel(report)));
+          row.appendChild(node("td", "mono nowrap", periodLabel(report)));
           row.appendChild(node("td", "mono", report.created_at.replace("T", " ").slice(0, 16)));
           row.appendChild(node("td", "mono", report.kpi_count));
           var actions = node("td", "row-actions");

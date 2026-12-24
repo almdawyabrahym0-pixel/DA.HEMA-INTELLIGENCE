@@ -362,3 +362,9 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .sidebar .nav-sections { margin-block-start: 18px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
 .sidebar .nav-sections a { font-size: 13px; }
 .sidebar-tagline { margin-block-start: 28px; padding-inline: 14px; font-size: 12px; color: var(--faint); line-height: 1.6; }
+
+/* A table that needs more room scrolls inside its panel instead of squeezing
+   a cell until its words break. */
+.table-wrap { overflow-x: auto; }
+.table-wrap > table.grid { width: max-content; min-width: 100%; }
+table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
