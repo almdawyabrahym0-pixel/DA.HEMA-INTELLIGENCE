@@ -601,3 +601,55 @@ def test_margin_is_unavailable_without_a_cost_column(api_client, owner_headers):
     kpis = {kpi["code"]: kpi for kpi in body["kpis"]}
     assert kpis["gross_profit"]["available"] is False
     assert kpis["gross_profit"]["value"] is None
+
+
+def _rows(api_client, headers, dataset_id, **params):
+    return api_client.get(
+        f"/api/v1/data/datasets/{dataset_id}/rows", headers=headers, params=params
+    )
+
+
+def test_rows_returns_the_rows_behind_a_kpi(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    response = _rows(api_client, owner_headers, created["id"])
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["total"] == 4
+    assert body["columns"] == ["date", "sku", "region", "units", "revenue", "on_hand", "reorder_level"]
+    assert len(body["rows"]) == 4
+    assert body["rows"][0]["values"][1] == "A-100"
+    assert body["rows"][0]["row_number"] == 2
+
+
+def test_rows_paginate_without_losing_the_total(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    first = _rows(api_client, owner_headers, created["id"], limit=2, offset=0).json()
+    second = _rows(api_client, owner_headers, created["id"], limit=2, offset=2).json()
+    assert first["total"] == second["total"] == 4
+    assert len(first["rows"]) == len(second["rows"]) == 2
+    assert first["rows"][0]["row_number"] != second["rows"][0]["row_number"]
+
+
+def test_rows_honour_the_period_filter(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    body = _rows(
+        api_client, owner_headers, created["id"], start="2026-02-01", end="2026-02-28"
+    ).json()
+    assert body["total"] == 2
+    assert all(row["values"][0].startswith("2026-02") for row in body["rows"])
+
+
+def test_rows_reject_a_bad_date(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    assert _rows(api_client, owner_headers, created["id"], start="February").status_code == 422
+
+
+def test_rows_are_scoped_to_the_organisation(api_client, owner_headers, session):
+    created = _upload(api_client, owner_headers, ANALYTICS_CSV.encode()).json()
+    other_user = create_user(
+        session, email="seventh@data.test", full_name="Seventh", password="correct horse battery"
+    )
+    create_organization(session, name="Seventh Co", slug="seventh-co", owner=other_user)
+    session.commit()
+    headers = _login(api_client, "seventh@data.test", "correct horse battery")
+    assert _rows(api_client, headers, created["id"]).status_code == 404

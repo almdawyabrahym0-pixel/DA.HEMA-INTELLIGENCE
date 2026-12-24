@@ -49,15 +49,25 @@ The response names the dataset and the source file (`dataset_name`, `source_file
 lists `columns_used`. The app prints that under the chart, so a reader can trace a figure back to a
 file, a column and a formula without asking.
 
+## Drill-down
+
+`GET /api/v1/data/datasets/{id}/rows?limit=50&offset=0&start=YYYY-MM-DD&end=YYYY-MM-DD` returns the
+rows a figure was computed from, in file order, with the same period filter the KPI used. The
+response carries the column names, the total number of matching rows and the requested page. In the
+app, clicking a KPI card opens that table with the count in its heading, so a reader can check a
+number instead of trusting it. A KPI that is unavailable is not clickable, because there is nothing
+behind it.
+
 ## Tests
 
-Eight endpoint tests: KPI values on a known file, definitions and formulas present on every KPI, the
+Endpoint tests: KPI values on a known file, definitions and formulas present on every KPI, the
 period filter, the previous-period comparison with its exact window, comparison switched off, an
 unavailable KPI staying empty rather than zero, the monthly series, a malformed date refused, and
-organisation scoping.
+organisation scoping. Plus the margin tests and five drill-down tests: the rows behind a KPI, pagination
+that keeps the total, the period filter, a malformed date refused, and organisation scoping.
 
 ## Not built yet
 
 - Cost per unit and contribution margin after variable costs (only gross profit and gross margin exist).
-- Saved views, per-KPI drill-down to the underlying rows, and exports.
+- Saved views and exports.
 - Forecasting and optimisation, which are later modules and are not claimed here.

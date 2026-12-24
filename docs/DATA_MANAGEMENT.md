@@ -53,6 +53,8 @@ would silently corrupt the column. Integer and decimal values in the same column
 | GET | `/api/v1/data/datasets/{id}/runs` | Import and cleaning history |
 | POST | `/api/v1/data/sheets` | List the worksheets of an XLSX before importing |
 | GET | `/api/v1/data/datasets/{id}/dashboard` | KPIs and series computed from the stored rows |
+| GET | `/api/v1/data/datasets/{id}/analytics` | KPI catalogue with definitions, formulas and a period comparison |
+| GET | `/api/v1/data/datasets/{id}/rows` | The rows behind a KPI, paginated |
 
 All four require a bearer token and the `data.import` permission, and every query is scoped to the
 caller's organisation in the service layer. A dataset from another organisation returns 404, not 403,

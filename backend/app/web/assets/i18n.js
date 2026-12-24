@@ -499,3 +499,24 @@ window.DAHEMA_I18N = {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+/* Drill-down copy. */
+(function () {
+  var extra = {
+    en: {
+      "analytics.rows.title": "Rows behind",
+      "analytics.rows.open": "Show the rows behind this number",
+      "analytics.rows.more": "Only the first 50 rows are shown; narrow the period to see others.",
+      "data.loading": "Loading..."
+    },
+    ar: {
+      "analytics.rows.title": "الصفوف اللي ورا",
+      "analytics.rows.open": "اعرض الصفوف اللي اتحسب منها الرقم",
+      "analytics.rows.more": "أول 50 صف بس ظاهرين؛ ضيّق الفترة لو عايز تشوف غيرهم.",
+      "data.loading": "جاري التحميل..."
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();

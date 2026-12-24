@@ -303,6 +303,20 @@ class SheetListResponse(BaseModel):
     sheets: list[str]
 
 
+class RowBody(BaseModel):
+    row_number: int
+    values: list[str | None]
+
+
+class RowsResponse(BaseModel):
+    dataset_id: str
+    columns: list[str]
+    total: int
+    offset: int
+    limit: int
+    rows: list[RowBody]
+
+
 class KpiBody(BaseModel):
     code: str
     name: str
@@ -335,6 +349,47 @@ class AnalyticsResponse(BaseModel):
     kpis: list[KpiBody]
     series: list[SeriesPoint]
     comparison: PeriodBody | None = None
+
+
+@router.get(
+    "/datasets/{dataset_id}/rows",
+    summary="The rows behind a KPI, paginated and period filtered",
+    response_model=RowsResponse,
+)
+def dataset_rows(
+    dataset_id: uuid.UUID,
+    limit: int = Query(default=50, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    start: str | None = Query(default=None),
+    end: str | None = Query(default=None),
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> RowsResponse:
+    from datetime import date as _date
+
+    def parse(value: str | None) -> "date | None":
+        if not value:
+            return None
+        try:
+            return _date.fromisoformat(value)
+        except ValueError as error:
+            raise HTTPException(
+                status_code=422, detail="Dates must be in YYYY-MM-DD format."
+            ) from error
+
+    try:
+        payload = service.rows_page(
+            session,
+            principal,
+            dataset_id,
+            limit=limit,
+            offset=offset,
+            start=parse(start),
+            end=parse(end),
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return RowsResponse(**payload)
 
 
 @router.get(

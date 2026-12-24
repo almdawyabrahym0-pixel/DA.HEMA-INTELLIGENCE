@@ -627,3 +627,62 @@ def analytics(
             "end": previous_end.isoformat() if previous_end else None,
         }
     return payload
+
+
+def rows_page(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    limit: int = 50,
+    offset: int = 0,
+    start: "date | None" = None,
+    end: "date | None" = None,
+) -> dict[str, Any]:
+    """A page of the stored rows, with the column names attached.
+
+    This is the drill-down behind a KPI: it returns the rows the number was
+    computed from, in file order, with the period filter applied the same way
+    the analytics endpoint applies it.
+    """
+
+    from app.modules.analytics.kpis import Column, detect_roles, parse_date
+
+    dataset = get_dataset(session, principal, dataset_id)
+    columns = columns_for(session, dataset)
+    names = [column.name for column in columns]
+    shaped = [Column(name=c.name, position=c.position, detected_type=c.detected_type) for c in columns]
+    date_column = detect_roles(shaped).get("date", [None])[0]
+
+    stored = list(
+        session.scalars(
+            select(DatasetRow)
+            .where(DatasetRow.dataset_id == dataset.id)
+            .order_by(DatasetRow.row_number)
+        )
+    )
+    selected: list[DatasetRow] = []
+    for row in stored:
+        if date_column is None or (start is None and end is None):
+            selected.append(row)
+            continue
+        moment = parse_date(row.values[date_column.position] if date_column.position < len(row.values) else "")
+        if moment is None:
+            continue
+        if start is not None and moment < start:
+            continue
+        if end is not None and moment > end:
+            continue
+        selected.append(row)
+
+    page = selected[offset : offset + limit]
+    return {
+        "dataset_id": str(dataset.id),
+        "columns": names,
+        "total": len(selected),
+        "offset": offset,
+        "limit": limit,
+        "rows": [
+            {"row_number": row.row_number, "values": list(row.values)} for row in page
+        ],
+    }

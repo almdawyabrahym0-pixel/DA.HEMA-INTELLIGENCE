@@ -415,6 +415,21 @@
     grid.innerHTML = "";
     (payload.kpis || []).forEach(function (kpi) {
       var card = node("div", "kpi-card" + (kpi.available ? "" : " muted-card"));
+      if (kpi.available) {
+        card.classList.add("clickable");
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.title = t("analytics.rows.open");
+        card.addEventListener("click", function () {
+          loadRows(state.current ? state.current.id : null, kpi);
+        });
+        card.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            loadRows(state.current ? state.current.id : null, kpi);
+          }
+        });
+      }
       card.appendChild(node("div", "kpi-name", kpi.name));
 
       if (!kpi.available) {
@@ -449,6 +464,62 @@
       var source = node("p", "muted", t("analytics.source") + ": " + payload.dataset_name + " (" + payload.source_file + ")");
       trend.appendChild(source);
     }
+  }
+
+
+  /* The rows a KPI was computed from, so a number can be checked instead of
+     trusted. Uses the same period filter as the cards above it. */
+  function loadRows(datasetId, kpi) {
+    var wrap = document.getElementById("kpi-rows");
+    if (!wrap || !datasetId) return;
+    var start = document.getElementById("start");
+    var end = document.getElementById("end");
+    var query = ["limit=50"];
+    if (start && start.value) query.push("start=" + encodeURIComponent(start.value));
+    if (end && end.value) query.push("end=" + encodeURIComponent(end.value));
+
+    wrap.innerHTML = "";
+    wrap.appendChild(node("p", "muted", t("data.loading")));
+
+    fetch("/api/v1/data/datasets/" + datasetId + "/rows?" + query.join("&"), {
+      headers: authHeaders({}),
+      cache: "no-store"
+    })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        wrap.innerHTML = "";
+        if (!payload) {
+          wrap.appendChild(node("p", "muted", t("data.failed")));
+          return;
+        }
+        var heading = node("h3", null, t("analytics.rows.title") + " " + kpi.name + " (" + payload.total + ")");
+        wrap.appendChild(heading);
+
+        var table = node("table", "grid");
+        var thead = node("thead");
+        var head = node("tr");
+        head.appendChild(node("th", null, "#"));
+        (payload.columns || []).forEach(function (name) { head.appendChild(node("th", null, name)); });
+        thead.appendChild(head);
+        table.appendChild(thead);
+        var tbody = node("tbody");
+        (payload.rows || []).forEach(function (row) {
+          var tr = node("tr");
+          tr.appendChild(node("td", "mono", row.row_number));
+          (row.values || []).forEach(function (value) { tr.appendChild(node("td", "mono", value)); });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+
+        if (payload.total > (payload.rows || []).length) {
+          wrap.appendChild(node("p", "muted", t("analytics.rows.more")));
+        }
+      })
+      .catch(function () {
+        wrap.innerHTML = "";
+        wrap.appendChild(node("p", "muted", t("data.failed")));
+      });
   }
 
   /* ---------------- quality report ---------------- */
