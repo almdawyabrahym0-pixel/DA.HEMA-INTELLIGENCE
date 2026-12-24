@@ -19,11 +19,11 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
 
-# Run as a normal user, but keep /data writable for the mounted volume.
-RUN useradd --create-home --uid 10001 appuser \
-    && mkdir -p /data \
-    && chown -R appuser:appuser /data /app
-USER appuser
+# The process runs as root on purpose. A host mounts its volume owned by root,
+# and a non-root user then cannot create the database file on it: the container
+# would start and immediately fail to write. Everything inside the image is this
+# application and nothing else, and the volume is the only writable surface.
+RUN mkdir -p /data
 
 EXPOSE 8000
 
@@ -32,4 +32,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
 
 # Migrations run before the app answers, then the server starts with proxy
 # headers so links and redirects follow the public https address.
-CMD ["sh", "-c", "alembic upgrade head && python scripts/seed_reference_data.py && uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+# One start script, with every step checked: it stops the container rather than
+# serving a database that has no schema.
+CMD ["sh", "scripts/container_start.sh"]

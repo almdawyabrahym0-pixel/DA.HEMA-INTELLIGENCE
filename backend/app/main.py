@@ -90,6 +90,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     require_multipart(app)
 
+    from app.core.runtime import assert_schema_present
+
+    assert_schema_present(app.state.engine, settings)
+
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)

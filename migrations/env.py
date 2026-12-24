@@ -26,15 +26,23 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
+    """One source of truth: the application settings.
+
+    They already resolve DAHEMA_DATABASE_URL, and on a host with a mounted
+    volume they fall back to the database file on that volume. Reading
+    alembic.ini first would let the two disagree, which is how a fresh deploy
+    ends up migrating an empty file while the app reads another.
+    """
+
     configured = os.environ.get("DAHEMA_DATABASE_URL")
     if configured:
         return configured
-    from_config = config.get_main_option("sqlalchemy.url")
-    if from_config:
-        return from_config
     from app.core.config import get_settings
 
-    return get_settings().database_url
+    from_settings = get_settings().database_url
+    if from_settings:
+        return from_settings
+    return config.get_main_option("sqlalchemy.url") or "sqlite:///./dahema_dev.db"
 
 
 def run_migrations_offline() -> None:

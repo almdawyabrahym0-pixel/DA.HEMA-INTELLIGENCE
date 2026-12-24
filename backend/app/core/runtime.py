@@ -12,13 +12,11 @@ import os
 import secrets
 from pathlib import Path
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 
-VOLUME = Path("/data")
-
-
-def _data_dir() -> Path:
-    return VOLUME if VOLUME.is_dir() else Path(".")
+def _data_dir(settings: Settings) -> Path:
+    volume = Path(settings.volume_dir)
+    return volume if volume.is_dir() else Path(".")
 
 
 def _log(message: str) -> None:
@@ -27,7 +25,7 @@ def _log(message: str) -> None:
 
 
 def prepare(settings: Settings) -> Settings:
-    data_dir = _data_dir()
+    data_dir = _data_dir(settings)
     notes: list[str] = []
 
     if "DAHEMA_DATABASE_URL" not in os.environ and settings.database_url.endswith("dahema_dev.db"):
@@ -83,3 +81,35 @@ def prepare(settings: Settings) -> Settings:
         )
     )
     return settings
+
+
+REQUIRED_TABLES = ("permissions", "roles", "users", "memberships", "datasets", "decisions")
+
+
+def assert_schema_present(engine, settings: Settings | None = None) -> None:
+    """Refuse to serve a database that has no schema.
+
+    A half-migrated deployment is worse than a stopped one: it answers every
+    request with an internal error and says nothing useful. This makes the
+    failure name itself at start-up instead.
+    """
+
+    from sqlalchemy import inspect
+
+    settings = settings or get_settings()
+    if settings.environment not in ("production", "staging"):
+        # A developer's scratch database is built by the tests; only a deployed
+        # installation is refused, which is where a silent half-migration bites.
+        return
+    if str(engine.url).endswith(":memory:"):
+        return
+    tables = set(inspect(engine).get_table_names())
+    missing = sorted(set(REQUIRED_TABLES) - tables)
+    if not missing:
+        return
+    raise RuntimeError(
+        "The database has no " + ", ".join(missing) + " table(s), so migrations have not run "
+        "against it. Resolved database URL: " + str(engine.url).split("@")[-1]
+        + ". Tables present: " + (", ".join(sorted(tables)) or "none")
+        + ". Run 'alembic upgrade head' against that same URL and start again."
+    )

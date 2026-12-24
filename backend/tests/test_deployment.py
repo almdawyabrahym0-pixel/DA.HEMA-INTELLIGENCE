@@ -106,13 +106,17 @@ def test_smtp_stays_the_default_so_local_installs_do_not_change():
 
 
 def test_the_start_command_runs_migrations_before_serving():
+    """Every entry point runs the same script, and that script migrates first."""
+
+    script = (REPO / "scripts" / "container_start.sh").read_text(encoding="utf-8")
     procfile = (REPO / "Procfile").read_text(encoding="utf-8")
     deploy = json.loads((REPO / "railway.json").read_text(encoding="utf-8"))
-    for command in (procfile, deploy["deploy"]["startCommand"]):
-        assert "alembic upgrade head" in command
-        assert "uvicorn" in command
-        assert "--proxy-headers" in command
-        assert "0.0.0.0" in command
+    assert "container_start.sh" in procfile
+    assert "container_start.sh" in deploy["deploy"]["startCommand"]
+    assert "alembic upgrade head" in script
+    assert "uvicorn" in script
+    assert "--proxy-headers" in script
+    assert "0.0.0.0" in script
 
 
 def test_an_upload_leaves_no_file_on_disk(api_client, tmp_path, monkeypatch, seeded, session):
@@ -181,6 +185,25 @@ def test_the_setup_page_is_served(api_client):
     assert "First setup" in response.text
 
 
+def test_a_mounted_volume_becomes_the_database_and_uploads_location(tmp_path, monkeypatch):
+    """The migration tool and the app must agree on the file, so this is resolved
+    when the settings are built, not later at start-up."""
+
+    volume = tmp_path / "data"
+    volume.mkdir()
+    monkeypatch.delenv("DAHEMA_DATABASE_URL", raising=False)
+    monkeypatch.delenv("DAHEMA_UPLOADS_DIR", raising=False)
+    settings = Settings(volume_dir=str(volume))
+    assert settings.database_url == "sqlite:///" + str((volume / "app.db").resolve())
+    assert settings.uploads_dir == str(volume / "uploads")
+
+
+def test_without_a_volume_it_stays_local(tmp_path, monkeypatch):
+    monkeypatch.delenv("DAHEMA_DATABASE_URL", raising=False)
+    settings = Settings(volume_dir=str(tmp_path / "no-such-volume"))
+    assert settings.database_url.endswith("dahema_dev.db")
+
+
 def test_runtime_defaults_fill_gaps_and_say_so(tmp_path, monkeypatch, capsys):
     """With nothing configured, start-up picks a database, an uploads folder and a
     secret, and prints which default it took."""
@@ -190,9 +213,7 @@ def test_runtime_defaults_fill_gaps_and_say_so(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     for name in ("DAHEMA_DATABASE_URL", "DAHEMA_UPLOADS_DIR", "DAHEMA_SECRET_KEY", "RAILWAY_PUBLIC_DOMAIN"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(runtime, "VOLUME", tmp_path / "no-volume-here")
-
-    settings = Settings()
+    settings = Settings(volume_dir=str(tmp_path / "no-volume-here"))
     prepared = runtime.prepare(settings)
 
     assert prepared.database_url.startswith("sqlite:///")
@@ -213,9 +234,10 @@ def test_production_turns_on_the_secure_cookie(tmp_path, monkeypatch):
     from app.core import runtime
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(runtime, "VOLUME", tmp_path / "no-volume-here")
     monkeypatch.setenv("DAHEMA_SECRET_KEY", "an-explicit-secret")
-    settings = Settings(environment="production", cookie_secure=False)
+    settings = Settings(
+        environment="production", cookie_secure=False, volume_dir=str(tmp_path / "no-volume-here")
+    )
     prepared = runtime.prepare(settings)
     assert prepared.cookie_secure is True
 
@@ -224,10 +246,11 @@ def test_the_public_domain_from_the_host_becomes_the_base_url(tmp_path, monkeypa
     from app.core import runtime
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(runtime, "VOLUME", tmp_path / "no-volume-here")
     monkeypatch.setenv("DAHEMA_SECRET_KEY", "an-explicit-secret")
     monkeypatch.setenv("RAILWAY_PUBLIC_DOMAIN", "da-hema.up.railway.app")
-    prepared = runtime.prepare(Settings(public_base_url=""))
+    prepared = runtime.prepare(
+        Settings(public_base_url="", volume_dir=str(tmp_path / "no-volume-here"))
+    )
     assert prepared.public_base_url == "https://da-hema.up.railway.app"
 
 
@@ -243,3 +266,69 @@ def test_the_csrf_token_is_derived_from_the_secret_when_one_is_set(monkeypatch):
         assert len(value) == 64
     finally:
         get_settings.cache_clear()
+
+
+def test_migrations_and_the_app_agree_on_the_volume_database(tmp_path, monkeypatch):
+    """The bug this guards against: alembic reading alembic.ini while the app read
+    the volume, so a fresh deploy migrated an empty file and every request failed."""
+
+    import subprocess
+    import sys
+
+    volume = tmp_path / "volume"
+    volume.mkdir()
+    env = {
+        key: value
+        for key, value in __import__("os").environ.items()
+        if key not in ("DAHEMA_DATABASE_URL",)
+    }
+    env["DAHEMA_VOLUME_DIR"] = str(volume)
+    env["PYTHONPATH"] = str(REPO / "backend")
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=REPO,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr[-800:]
+    assert (volume / "app.db").is_file(), "the migration must land on the volume"
+
+    from app.core.config import Settings
+
+    monkeypatch.setenv("DAHEMA_VOLUME_DIR", str(volume))
+    monkeypatch.delenv("DAHEMA_DATABASE_URL", raising=False)
+    assert Settings().database_url == "sqlite:///" + str((volume / "app.db").resolve())
+
+
+def test_the_container_refuses_a_database_without_a_schema(tmp_path):
+    from sqlalchemy import create_engine
+
+    from app.core.runtime import assert_schema_present
+
+    empty = create_engine("sqlite:///" + str(tmp_path / "empty.db"))
+    settings = Settings(environment="production", volume_dir=str(tmp_path / "none"))
+    with pytest.raises(RuntimeError) as failure:
+        assert_schema_present(empty, settings)
+    message = str(failure.value)
+    assert "permissions" in message
+    assert "alembic upgrade head" in message
+
+
+def test_the_start_script_checks_every_step_and_stops_on_failure():
+    script = (REPO / "scripts" / "container_start.sh").read_text(encoding="utf-8")
+    assert "set -eu" in script
+    assert "alembic upgrade head" in script
+    assert "FATAL" in script
+    assert "schema ok" in script
+    assert "--proxy-headers" in script
+    assert "exec uvicorn" in script
+
+
+def test_the_image_and_the_platform_use_the_same_start_script():
+    dockerfile = (REPO / "Dockerfile").read_text(encoding="utf-8")
+    deploy = json.loads((REPO / "railway.json").read_text(encoding="utf-8"))
+    assert "container_start.sh" in dockerfile
+    assert deploy["deploy"]["startCommand"].endswith("container_start.sh")
+    assert deploy["build"]["builder"] == "DOCKERFILE"

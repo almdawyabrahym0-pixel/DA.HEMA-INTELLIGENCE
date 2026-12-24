@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     database_url: str = "sqlite:///./dahema_dev.db"
     port: int = 8000
+    # Where a host mounts its volume. Everything durable lives under it.
+    volume_dir: str = "/data"
     secret_key: str = ""
     uploads_dir: str = "./uploads"
     cors_origins: list[str] = []
@@ -74,12 +76,14 @@ class Settings(BaseSettings):
         defaults to the working directory would be wiped on every deploy.
         """
 
-        volume = Path("/data")
+        volume = Path(self.volume_dir)
         if volume.is_dir():
             if "DAHEMA_DATABASE_URL" not in os.environ and self.database_url.endswith("dahema_dev.db"):
-                object.__setattr__(self, "database_url", "sqlite:////data/app.db")
+                object.__setattr__(
+                    self, "database_url", "sqlite:///" + str((volume / "app.db").resolve())
+                )
             if "DAHEMA_UPLOADS_DIR" not in os.environ and self.uploads_dir == "./uploads":
-                object.__setattr__(self, "uploads_dir", "/data/uploads")
+                object.__setattr__(self, "uploads_dir", str(volume / "uploads"))
         return self
 
     @field_validator("api_v1_prefix")
