@@ -142,6 +142,7 @@ def compute_kpis(
         )
 
     revenue = roles.get("revenue", [None])[0]
+    cost = roles.get("cost", [None])[0]
     units = roles.get("units", [None])[0]
     stock = roles.get("stock", [None])[0]
     reorder = roles.get("reorder", [None])[0]
@@ -173,6 +174,40 @@ def compute_kpis(
             "Revenue",
             "Total revenue recorded in the period.",
             "Sum of the revenue column over the rows in the period.",
+            None,
+            [],
+            available=False,
+            unit="money",
+        )
+
+    if revenue is not None and cost is not None:
+        revenue_total = sum(values(revenue))
+        cost_total = sum(values(cost))
+        add(
+            "gross_profit",
+            "Gross profit",
+            "Revenue minus the cost recorded for the same rows in the period.",
+            f"Sum of '{revenue.name}' minus the sum of '{cost.name}' over the rows in the period.",
+            revenue_total - cost_total,
+            [revenue.name, cost.name],
+            unit="money",
+        )
+        if revenue_total:
+            add(
+                "gross_margin",
+                "Gross margin",
+                "Gross profit as a share of revenue in the period.",
+                "Gross profit divided by revenue, multiplied by 100.",
+                ((revenue_total - cost_total) / revenue_total) * 100,
+                [revenue.name, cost.name],
+                unit="percent",
+            )
+    else:
+        add(
+            "gross_profit",
+            "Gross profit",
+            "Revenue minus the recorded cost for the same rows.",
+            "Sum of revenue minus the sum of cost.",
             None,
             [],
             available=False,

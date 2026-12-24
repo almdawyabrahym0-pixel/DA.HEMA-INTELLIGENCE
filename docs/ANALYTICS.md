@@ -27,6 +27,8 @@ Columns are mapped to business roles by name, then by type: `date`, `revenue`, `
 | `stock_on_hand` | Stock on hand | Units held at the end of the period | Each item's value in its latest row inside the period, summed across items |
 | `below_reorder` | Items below reorder level | Items whose stock is under their own reorder level | Count of items where the latest stock is less than the latest reorder level |
 | `items` | Items covered | Distinct items in the period | Count of distinct item values |
+| `gross_profit` | Gross profit | Revenue minus the recorded cost | Sum of revenue minus sum of cost |
+| `gross_margin` | Gross margin | Gross profit as a share of revenue | Gross profit divided by revenue, times 100 |
 
 Stock is treated as a level, not a flow: summing it across rows would count the same item twice. That
 distinction is enforced in the code and covered by a test.
@@ -56,6 +58,6 @@ organisation scoping.
 
 ## Not built yet
 
-- Contribution margin and cost KPIs (the cost column is detected but no margin KPI is defined yet).
+- Cost per unit and contribution margin after variable costs (only gross profit and gross margin exist).
 - Saved views, per-KPI drill-down to the underlying rows, and exports.
 - Forecasting and optimisation, which are later modules and are not claimed here.

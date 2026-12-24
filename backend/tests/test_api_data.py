@@ -577,3 +577,27 @@ def test_analytics_is_scoped_to_the_organisation(api_client, owner_headers, sess
     session.commit()
     headers = _login(api_client, "sixth@data.test", "correct horse battery")
     assert _analytics(api_client, headers, created["id"]).status_code == 404
+
+
+MARGIN_CSV = (
+    "date,sku,units,revenue,cost\n"
+    "2026-03-01,A-1,10,1000,600\n"
+    "2026-03-02,A-2,5,500,400\n"
+)
+
+
+def test_gross_profit_and_margin(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, MARGIN_CSV.encode()).json()
+    body = _analytics(api_client, owner_headers, created["id"]).json()
+    kpis = {kpi["code"]: kpi for kpi in body["kpis"]}
+    assert kpis["gross_profit"]["value"] == 500
+    assert kpis["gross_margin"]["value"] == 33.33
+    assert kpis["gross_margin"]["unit"] == "percent"
+
+
+def test_margin_is_unavailable_without_a_cost_column(api_client, owner_headers):
+    created = _upload(api_client, owner_headers, SALES_CSV.encode()).json()
+    body = _analytics(api_client, owner_headers, created["id"]).json()
+    kpis = {kpi["code"]: kpi for kpi in body["kpis"]}
+    assert kpis["gross_profit"]["available"] is False
+    assert kpis["gross_profit"]["value"] is None
