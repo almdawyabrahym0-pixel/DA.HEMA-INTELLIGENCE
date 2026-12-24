@@ -1,0 +1,139 @@
+"""Data management schema: imported datasets, their columns and import runs.
+
+Tenancy: every tenant-owned row carries ``organization_id`` (directly, or through
+its parent dataset) so the service layer can scope every query the same way the
+identity module does.
+
+The uploaded file itself is never stored as a blob in this phase. What is stored
+is the profile of the file (columns, types, counts, issues) and the accepted
+rows in a normalised table, which keeps the database small and the upload path
+auditable.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    String,
+    Text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, utcnow
+
+DATASET_STATUSES = ("uploaded", "profiled", "imported", "failed", "archived")
+IMPORT_STATUSES = ("pending", "validated", "imported", "rejected")
+COLUMN_TYPES = ("integer", "number", "date", "boolean", "text", "empty", "mixed")
+ISSUE_TYPES = (
+    "missing_value",
+    "duplicate_row",
+    "duplicate_key",
+    "type_mismatch",
+    "negative_value",
+    "outlier",
+    "unknown_column",
+)
+
+
+class Dataset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One uploaded file, belonging to one organisation."""
+
+    __tablename__ = "datasets"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    source_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(120), nullable=False, default="text/csv")
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    sheet_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    column_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="uploaded")
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    columns: Mapped[list["DatasetColumn"]] = relationship(
+        back_populates="dataset", cascade="all, delete-orphan", order_by="DatasetColumn.position"
+    )
+    runs: Mapped[list["ImportRun"]] = relationship(
+        back_populates="dataset", cascade="all, delete-orphan"
+    )
+
+
+class DatasetColumn(UUIDPrimaryKeyMixin, Base):
+    """The profile of one column of one dataset."""
+
+    __tablename__ = "dataset_columns"
+    __table_args__ = (Index("ix_dataset_columns_dataset_position", "dataset_id", "position"),)
+
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    detected_type: Mapped[str] = mapped_column(String(20), nullable=False, default="text")
+    null_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    distinct_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    sample_values: Mapped[list[Any] | None] = mapped_column(JSON, nullable=True)
+
+    dataset: Mapped[Dataset] = relationship(back_populates="columns")
+
+
+class ImportRun(UUIDPrimaryKeyMixin, Base):
+    """One validation and import attempt for a dataset."""
+
+    __tablename__ = "import_runs"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    rows_total: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rows_accepted: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rows_rejected: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    quality_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    report: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+    dataset: Mapped[Dataset] = relationship(back_populates="runs")
+    issues: Mapped[list["ImportIssue"]] = relationship(
+        back_populates="run", cascade="all, delete-orphan"
+    )
+
+
+class ImportIssue(UUIDPrimaryKeyMixin, Base):
+    """One problem found while validating an uploaded file."""
+
+    __tablename__ = "import_issues"
+    __table_args__ = (Index("ix_import_issues_run_type", "import_run_id", "issue_type"),)
+
+    import_run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("import_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    row_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    column_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    issue_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+
+    run: Mapped[ImportRun] = relationship(back_populates="issues")
