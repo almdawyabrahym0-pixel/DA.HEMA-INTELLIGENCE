@@ -396,6 +396,46 @@ window.DAHEMA_I18N = {
   });
 })();
 
+/* Landing page (RedSun-style rebuild): the decorative labels only.
+   Every sentence a visitor reads is a key above; nothing here adds a claim. */
+(function () {
+  var extra = {
+    en: {
+      "a11y.skip": "Skip to content",
+      "bg.hero": "Intelligence",
+      "bg.product": "Product",
+      "bg.problem": "The Problem",
+      "bg.platform": "The Engine",
+      "bg.industries": "Industries",
+      "bg.how": "How It Works",
+      "bg.trust": "Trust",
+      "bg.pricing": "Pricing",
+      "bg.faq": "Questions",
+      "bg.cta": "Start",
+      "footer.sections": "Sections",
+      "footer.more": "More"
+    },
+    ar: {
+      "a11y.skip": "تخطَّ إلى المحتوى",
+      "bg.hero": "ذكاء",
+      "bg.product": "المنتج",
+      "bg.problem": "المشكلة",
+      "bg.platform": "المحرك",
+      "bg.industries": "القطاعات",
+      "bg.how": "كيف يعمل",
+      "bg.trust": "الثقة",
+      "bg.pricing": "الأسعار",
+      "bg.faq": "أسئلة",
+      "bg.cta": "ابدأ",
+      "footer.sections": "أقسام الصفحة",
+      "footer.more": "روابط"
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();
+
 /* Data management copy (Module 02). */
 (function () {
   var extra = {
