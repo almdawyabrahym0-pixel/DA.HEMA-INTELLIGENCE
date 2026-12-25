@@ -14,7 +14,7 @@ a command produced them.
 | BUG-011 mobile overflow | FIXED, VERIFIED by browser measurement |
 | BUG-012 three pages ignoring the language | FIXED, VERIFIED in Chrome |
 | BUG-001, BUG-002, BUG-003 | FIXED earlier, tests in place |
-| Full-suite re-run after BUG-007 | PENDING, reported as pending |
+| Full-suite re-run after BUG-007 | DONE: 56 files, 579 tests, 0 failures, 0 errors, 0 skipped |
 
 ## What is not claimed
 

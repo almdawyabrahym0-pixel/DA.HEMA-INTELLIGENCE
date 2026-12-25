@@ -35,7 +35,7 @@ or marked expected-to-fail.
 | --- | --- |
 | Test files | 55 |
 | Tests collected | 570 |
-| Tests executed | 570 |
+| Tests executed | 570 (579 after the BUG-007 fix; see `docs/fixes/REGRESSION_RESULTS.md`) |
 | Failures | 0 |
 | Errors | 0 |
 | Skipped | 0 |

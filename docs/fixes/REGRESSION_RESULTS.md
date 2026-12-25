@@ -15,7 +15,18 @@ The full suite ran to completion: 55 files, 570 tests, 0 failures, 0 errors,
 | Targeted auth, schema and integrity suite | `pytest test_api_auth.py test_auth_service.py test_password_reset.py test_schema_constraints.py test_database_integrity.py -q --junit-xml` | 56 tests, 0 failures, 0 errors, 0 skipped, 28.2 s |
 | Live end-to-end, against a running server | curl on `/api/v1/auth/login` and `/api/v1/auth/password-reset/*` | new password 200, old password 401, used token 400, unknown address 202 with the same body |
 
-The full-suite re-run after this change is the outstanding item, and it is
-reported as outstanding rather than assumed green: a change to the auth routes
-and the schema can break tests elsewhere, and only the whole suite proves it did
-not.
+## After the BUG-007 fix, the whole suite
+
+Run again file by file with a JUnit XML each, then summed:
+
+| Metric | Before the fix | After the fix |
+| --- | --- | --- |
+| Test files | 55 | 56 |
+| Tests executed | 570 | 579 |
+| Failures | 0 | 0 |
+| Errors | 0 | 0 |
+| Skipped | 0 | 0 |
+
+The nine added tests are `test_password_reset.py`. Nothing regressed: the same
+suites that passed before pass now, and the two new endpoints did not disturb the
+auth, schema or integrity suites.
