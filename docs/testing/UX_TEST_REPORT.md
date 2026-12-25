@@ -157,3 +157,60 @@ real layout, and it is the one the conclusion rests on.
 No touch, gesture, keyboard-only, screen-reader or iOS/Android device pass has
 been run. The sweep covers layout, language and console state at two widths in a
 desktop Chrome viewport, nothing more.
+
+## Enterprise interface pass, 25 December 2026
+
+Six steps of interface work ran against the same running application, each
+verified in a real Chrome session at 1280 and 390 px in English and Arabic
+before it was pushed. This section records what was measured at the end.
+
+**Regression suite.** The full suite was run per file with JUnit XML collected
+for each: **631 tests, 0 failures, 0 errors, 0 skipped, 61 files**. That
+includes the new `backend/tests/test_ui_modules.py` (19 guards: every control on
+the analytics, executive, planning, quality, reports, decisions and integrations
+pages has a label pointing at its own control; `table.grid` opts out of the
+`.grid` layout utility; the saved-reports and decision tables keep their action
+columns inside the panel; the state pill has its own class; the three
+control-bearing tables become cards on a phone; the shared UI layer offers
+toasts, a confirmation dialog and skeletons; destructive actions ask first).
+
+**Layout sweep.** Fourteen signed-in pages at 1280 and 390 px, in English and
+Arabic: `/app`, `/executive`, `/analytics`, `/planning`, `/reports`, `/quality`,
+`/sources`, `/sync`, `/decisions`, `/alerts`, `/members`, `/integrations`,
+`/settings`, `/docs`. Result: 14/14 pages with `scrollWidth` at or below the
+viewport in each of the four combinations, no broken images, and no console
+error except the pre-existing one on the generated `/docs` reference, which is
+outside the shell.
+
+**Fixes that came out of this round, each measured rather than eyeballed**
+
+- Every table in the application carried `class="grid"` for its look, and the
+  landing page's `.grid` utility sets `display: grid` on the same class, so no
+  table was laid out as a table. Header cells summed 549 px inside a 912 px
+  table; after `table.grid { display: table }` they sum 913 px against 912.
+- The saved-reports table sized itself to `max-content` (five download buttons on
+  one line) and the panel cut its last column, so the header read "DOWNLOA". It
+  now takes the panel's width and the buttons wrap: 912 px inside a 966 px panel,
+  last column 973-1223 with the panel edge at 1250.
+- The decision records table squeezed seven columns until the action buttons
+  spilled into their neighbours. Measured after the fix: seven cells tiling
+  311-1223 px inside a 966 px panel with no cell overflowing.
+- On the Arabic phone view a dataset's "Replace file" button was cut at the panel
+  edge ("eplace file"). After the fix all eight buttons measure inside the panel
+  bounds (239-309 px within 20-360 px).
+- The members, API-key and webhook tables now lay their rows out as cards below
+  700 px, because a sideways-scrolling row always left the select or the button
+  half outside the panel.
+
+**Interaction states exercised.** A confirmation dialog appeared for suspending a
+member, titled with the action and the person's name; Cancel left all three rows
+unchanged; Suspend completed, the row switched to suspended and the toast read
+"Mona Salah: suspended."; the member was then restored. The loading skeleton
+measured 3 rows and 9 bars. A real analytics query was run (grouped by item, sum
+of revenue: 3 rows, 3 groups, bars and table drawn) and a real report generated
+(the table grew from 2 to 3 rows and the confirmation appeared).
+
+**Still not claimed.** No touch, gesture, keyboard-only, screen-reader or physical
+device pass. No dependency CVE audit, no PostgreSQL run, no Docker image build,
+no CI history, and no signed-in session against the production database: those
+remain blocked as recorded earlier.
