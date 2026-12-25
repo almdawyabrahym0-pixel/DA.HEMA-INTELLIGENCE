@@ -15,6 +15,7 @@ from fastapi import (
     Form,
     HTTPException,
     Query,
+    Request,
     Response,
     UploadFile,
     status,
@@ -1015,6 +1016,7 @@ def dataset_rows(
 )
 def dataset_analytics(
     dataset_id: uuid.UUID,
+    request: Request,
     start: str | None = Query(default=None, description="Period start, YYYY-MM-DD"),
     end: str | None = Query(default=None, description="Period end, YYYY-MM-DD"),
     compare: str = Query(default="previous", pattern="^(previous|none)$"),
@@ -1034,6 +1036,9 @@ def dataset_analytics(
             ) from error
 
     try:
+        # The page sends its language in the cookie, so the sentences the
+        # server writes come back in the same language the page is showing.
+        lang = "ar" if (request.cookies.get("dahema_lang") or "").lower().startswith("ar") else "en"
         payload = service.analytics(
             session,
             principal,
@@ -1041,6 +1046,7 @@ def dataset_analytics(
             start=parse(start, "start"),
             end=parse(end, "end"),
             compare=compare,
+            lang=lang,
         )
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error

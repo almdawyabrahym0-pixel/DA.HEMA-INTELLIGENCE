@@ -6,17 +6,17 @@
   var dict = window.DAHEMA_I18N;
   var page = window.DAHEMA_PAGE;
 
+  /* One source of truth: the cookie. It is what the server receives, so the
+     sentences the server writes and the labels the page writes always agree.
+     localStorage used to hold a second copy and the two drifted apart
+     (BUG-QA-003). */
   function lang() {
-    var saved = localStorage.getItem(LANG_KEY);
-    if (!saved) {
-      var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
-      saved = match ? decodeURIComponent(match[1]) : "";
-    }
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var saved = match ? decodeURIComponent(match[1]) : "";
     return saved === "ar" ? "ar" : "en";
   }
 
   function hasExplicitLang() {
-    if (localStorage.getItem(LANG_KEY)) return true;
     return /(?:^|;\s*)dahema_lang=/.test(document.cookie);
   }
 
@@ -36,7 +36,6 @@
   }
 
   function setLanguage(next) {
-    localStorage.setItem(LANG_KEY, next);
     document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
     applyLanguage();
   }
@@ -75,9 +74,35 @@
 
   function toggleLanguage() {
     var next = lang() === "ar" ? "en" : "ar";
-    localStorage.setItem(LANG_KEY, next);
     document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
     applyLanguage();
+    saveLanguage(next);
+  }
+
+  /* The switch used to change only the cookie while the server kept its own
+     copy in the saved preferences, and the sentences the server writes came
+     back in the other language. Saving here makes the preference the one
+     source of truth, so the two can never disagree (BUG-QA-003). */
+  function saveLanguage(next) {
+    fetch("/api/v1/me/preferences", {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store"
+    })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (prefs) {
+        if (!prefs) return null;
+        return api("/api/v1/me/preferences", {
+          method: "PUT",
+          body: {
+            language: next,
+            timezone: prefs.timezone || "UTC",
+            date_format: prefs.date_format || "YYYY-MM-DD",
+            currency: prefs.currency || ""
+          }
+        });
+      })
+      .catch(function () {});
   }
 
   /* The session token lives in an httpOnly cookie, so this page cannot read it

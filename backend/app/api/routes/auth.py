@@ -16,6 +16,7 @@ from app.api.deps import (
     bearer_token,
     current_principal,
     get_db,
+    login_csrf,
 )
 from app.core.ratelimit import login_limiter, login_key
 from app.modules.identity.access import Principal
@@ -107,6 +108,7 @@ def login(
     request: Request,
     response: Response,
     session: Session = Depends(get_db),
+    _csrf: None = Depends(login_csrf),
 ) -> LoginResponse:
     client = request.client
     key = login_key(client.host if client else None, payload.email)

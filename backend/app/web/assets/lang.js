@@ -5,12 +5,11 @@
 (function () {
   "use strict";
 
+  /* The cookie is the only copy: it is what the server receives, so a page
+     can never disagree with the sentences the server writes (BUG-QA-003). */
   function lang() {
-    var saved = localStorage.getItem("dahema_lang");
-    if (!saved) {
-      var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
-      saved = match ? decodeURIComponent(match[1]) : "";
-    }
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var saved = match ? decodeURIComponent(match[1]) : "";
     return saved === "ar" ? "ar" : "en";
   }
 

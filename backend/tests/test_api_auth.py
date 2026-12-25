@@ -189,3 +189,27 @@ def test_a_bearer_request_needs_no_csrf_token(api_client, owner_credentials):
         "/api/v1/auth/logout", headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 200
+
+
+def test_a_sign_in_must_echo_the_csrf_cookie(api_client, owner_credentials):
+    """BUG-QA-005: a page on another site could sign a visitor into an account
+    the attacker controls. The sign-in page hands out the CSRF cookie, so a
+    browser always has it; a cross-site form can neither read nor suppress it.
+    """
+
+    api_client.cookies.set("dahema_csrf", "csrf-value-from-the-page")
+    refused = api_client.post(
+        "/api/v1/auth/login",
+        json=owner_credentials,
+        headers={"X-CSRF-Token": "a-value-from-another-site"},
+    )
+    assert refused.status_code == 403, refused.text
+    assert "csrf" in refused.text.lower()
+
+    accepted = api_client.post(
+        "/api/v1/auth/login",
+        json=owner_credentials,
+        headers={"X-CSRF-Token": "csrf-value-from-the-page"},
+    )
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json().get("access_token")

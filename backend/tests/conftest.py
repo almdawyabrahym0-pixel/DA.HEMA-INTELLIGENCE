@@ -29,6 +29,29 @@ def settings(tmp_path: Path) -> Settings:
     )
 
 
+def _browser_like(client):
+    """Make the test client behave like the page: echo the CSRF cookie.
+
+    A sign-in must send back the value of the ``dahema_csrf`` cookie the
+    sign-in page handed out (BUG-QA-005). A real browser does that from the
+    page's own script; the tests post straight to the endpoint, so the client
+    is wrapped to add the header the page would have added.
+    """
+
+    original = client.request
+
+    def request(method, url, **kwargs):
+        headers = dict(kwargs.pop("headers", None) or {})
+        if str(url).endswith("/api/v1/auth/login") and "X-CSRF-Token" not in headers:
+            token = client.cookies.get("dahema_csrf")
+            if token:
+                headers["X-CSRF-Token"] = token
+        return original(method, url, headers=headers, **kwargs)
+
+    client.request = request
+    return client
+
+
 @pytest.fixture()
 def app(settings: Settings):
     return create_app(settings)
@@ -39,7 +62,7 @@ def client(app):
     from fastapi.testclient import TestClient
 
     with TestClient(app) as test_client:
-        yield test_client
+        yield _browser_like(test_client)
 
 
 # ---------------------------------------------------------------------------
@@ -169,4 +192,4 @@ def api_client(migrated_engine, settings):
         bind=migrated_engine, expire_on_commit=False
     )
     with TestClient(application) as client:
-        yield client
+        yield _browser_like(client)

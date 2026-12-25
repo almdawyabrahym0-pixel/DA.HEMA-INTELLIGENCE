@@ -63,6 +63,35 @@ UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 bearer_scheme = HTTPBearer(auto_error=False, description="Paste the access_token from /api/v1/auth/login")
 
 
+def login_csrf(request: Request) -> None:
+    """A sign-in must echo the CSRF cookie the sign-in page handed out.
+
+    Every other write is protected by the session-derived token in
+    ``bearer_token``. A login has no session yet, so it uses the plain
+    double-submit pair instead: the value in the ``dahema_csrf`` cookie has to
+    come back in the ``X-CSRF-Token`` header. Without this a page on another
+    site could sign a visitor into an account the attacker controls, and the
+    visitor would then be typing their data into someone else's workspace
+    (BUG-QA-005).
+    """
+
+    if request.method not in UNSAFE_METHODS:
+        return
+    expected = request.cookies.get(CSRF_COOKIE, "")
+    # A caller with no CSRF cookie has no cookie surface to attack: that is an
+    # API client using the bearer token, not a browser. A browser always has
+    # the cookie, because the sign-in page hands it out before the form is
+    # submitted, and a page on another site can neither read nor suppress it.
+    if not expected:
+        return
+    sent = request.headers.get(CSRF_HEADER, "")
+    if not (sent and secrets.compare_digest(sent, expected)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="missing or invalid CSRF token",
+        )
+
+
 def bearer_token(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),

@@ -625,6 +625,7 @@ def analytics(
     start: "date | None" = None,
     end: "date | None" = None,
     compare: str = "previous",
+    lang: str = "en",
 ) -> dict[str, Any]:
     """KPIs, series and a period comparison for one dataset.
 
@@ -648,7 +649,7 @@ def analytics(
     shaped = [Column(name=c.name, position=c.position, detected_type=c.detected_type) for c in columns]
 
     override = dataset.column_roles or None
-    current = compute_kpis(shaped, rows, start=start, end=end, override=override)
+    current = compute_kpis(shaped, rows, start=start, end=end, override=override, lang=lang)
     payload: dict[str, Any] = {
         "dataset_id": str(dataset.id),
         "dataset_name": dataset.name,
@@ -665,7 +666,7 @@ def analytics(
     if compare == "previous" and (start or end):
         previous_start, previous_end = previous_period(start, end)
         before = compute_kpis(
-            shaped, rows, start=previous_start, end=previous_end, override=override
+            shaped, rows, start=previous_start, end=previous_end, override=override, lang=lang
         )
         before_by_code = {item["code"]: item for item in before}
         for item in payload["kpis"]:

@@ -40,6 +40,81 @@ class Column:
     detected_type: str
 
 
+
+# The sentences a KPI card shows are written here, not in the browser, so the
+# Arabic version has to live beside the English one. A string with no Arabic
+# entry is returned unchanged: never blank, never a key (BUG-QA-004).
+ARABIC: dict[str, str] = {
+    "Rows in period": "الصفوف في الفترة",
+    "How many data rows fall inside the selected period.":
+        "عدد صفوف البيانات اللي تاريخها واقع جوه الفترة المختارة.",
+    "Count of rows whose date column falls between the period start and end.":
+        "عدّ الصفوف اللي عمود التاريخ بتاعها بين بداية الفترة ونهايتها.",
+    "Revenue": "الإيرادات",
+    "Total revenue recorded in the period, from the revenue column of the imported file.":
+        "إجمالي الإيرادات المسجلة في الفترة، من عمود الإيرادات في الملف اللي اترفع.",
+    "Total revenue recorded in the period.": "إجمالي الإيرادات المسجلة في الفترة.",
+    "Sum of the revenue column over the rows in the period.":
+        "مجموع عمود الإيرادات على صفوف الفترة.",
+    "Gross profit": "الربح الإجمالي",
+    "Revenue minus the cost recorded for the same rows in the period.":
+        "الإيرادات ناقص التكلفة المسجلة لنفس الصفوف في الفترة.",
+    "Revenue minus the recorded cost for the same rows.":
+        "الإيرادات ناقص التكلفة المسجلة لنفس الصفوف.",
+    "Sum of revenue minus the sum of cost.": "مجموع الإيرادات ناقص مجموع التكلفة.",
+    "Gross margin": "هامش الربح الإجمالي",
+    "Gross profit as a share of revenue in the period.":
+        "الربح الإجمالي كنسبة من الإيرادات في الفترة.",
+    "Gross profit divided by revenue, multiplied by 100.":
+        "الربح الإجمالي مقسوم على الإيرادات، مضروب في ١٠٠.",
+    "Units sold": "الوحدات المبيعة",
+    "Total quantity sold in the period.": "إجمالي الكمية المبيعة في الفترة.",
+    "Sum of the units column over the rows in the period.":
+        "مجموع عمود الوحدات على صفوف الفترة.",
+    "Revenue per unit": "الإيراد لكل وحدة",
+    "Average revenue earned for each unit sold in the period.":
+        "متوسط الإيراد لكل وحدة مبيعة في الفترة.",
+    "Revenue divided by units sold.": "الإيرادات مقسومة على الوحدات المبيعة.",
+    "Stock on hand": "المخزون المتاح",
+    "Units held in stock at the end of the period, taken from each item's most recent row.":
+        "الوحدات الموجودة في المخزن آخر الفترة، من آخر صف لكل صنف.",
+    "Items below reorder level": "أصناف تحت حد إعادة الطلب",
+    "Items whose stock at the end of the period is lower than their own reorder level.":
+        "الأصناف اللي مخزونها آخر الفترة أقل من حد إعادة الطلب بتاعها.",
+    "Items covered": "الأصناف المشمولة",
+    "How many distinct items appear in the period.":
+        "عدد الأصناف المختلفة اللي ظهرت في الفترة.",
+}
+
+# Formulas that carry a column name cannot be a plain dictionary lookup.
+ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^Sum of '(.+)' over the rows in the period\.$"),
+     "مجموع '{0}' على صفوف الفترة."),
+    (re.compile(r"^Sum of '(.+)' minus the sum of '(.+)' over the rows in the period\.$"),
+     "مجموع '{0}' ناقص مجموع '{1}' على صفوف الفترة."),
+    (re.compile(r"^Count of distinct values of '(.+)' in the period\.$"),
+     "عدّ القيم المختلفة في '{0}' خلال الفترة."),
+    (re.compile(r"^Count of items where the latest '(.+)' is less than the latest '(.+)'\.$"),
+     "عدّ الأصناف اللي آخر قيمة '{0}' فيها أقل من آخر قيمة '{1}'."),
+    (re.compile(r"^For each item, the value of '(.+)' in its latest row inside the period, "
+                r"then summed across items\.$"),
+     "لكل صنف، قيمة '{0}' في آخر صف جوه الفترة، ثم مجموعها على كل الأصناف."),
+)
+
+
+def localise(text: str, lang: str = "en") -> str:
+    """The same sentence in the reader's language, or the English one."""
+
+    if lang != "ar" or not isinstance(text, str):
+        return text
+    if text in ARABIC:
+        return ARABIC[text]
+    for pattern, template in ARABIC_PATTERNS:
+        match = pattern.match(text)
+        if match:
+            return template.format(*match.groups())
+    return text
+
 MAPPABLE_ROLES = ("date", "revenue", "units", "stock", "reorder", "cost", "sku", "region")
 
 
@@ -105,6 +180,7 @@ def compute_kpis(
     start: date | None = None,
     end: date | None = None,
     override: dict[str, str] | None = None,
+    lang: str = "en",
 ) -> list[dict[str, Any]]:
     """Compute the KPI list for the rows inside the requested period."""
 
@@ -149,9 +225,9 @@ def compute_kpis(
         kpis.append(
             {
                 "code": code,
-                "name": name,
-                "definition": definition,
-                "formula": formula,
+                "name": localise(name, lang),
+                "definition": localise(definition, lang),
+                "formula": localise(formula, lang),
                 "value": None if value is None else round(value, 2),
                 "unit": unit,
                 "columns_used": used,
