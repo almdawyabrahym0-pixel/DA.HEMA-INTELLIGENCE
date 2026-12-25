@@ -159,6 +159,17 @@
     var submit = document.getElementById("submit");
     if (!form) return;
 
+    /* A visitor bounced here from a page that needed a session is told why,
+       instead of landing on an empty form with no explanation (BUG-QA-006). */
+    if (/[?&]reason=expired/.test(window.location.search)) {
+      var notice = t("login.expired");
+      if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", notice, "warn");
+      else if (errorBox) {
+        errorBox.textContent = notice;
+        errorBox.classList.remove("hidden");
+      }
+    }
+
     if (token()) {
       // A CSRF cookie alone does not prove a session: ask the server before
       // sending the visitor to a page that would only bounce them back.
@@ -213,7 +224,7 @@
   /* ---------------- app page ---------------- */
   function initApp() {
     if (!token()) {
-      window.location.replace("/login");
+      window.location.replace("/login?reason=expired");
       return;
     }
 
@@ -231,7 +242,7 @@
       .then(function (response) {
         if (response.status === 401) {
           forgetToken();
-          window.location.replace("/login");
+          window.location.replace("/login?reason=expired");
           return null;
         }
         return response.json();
