@@ -8,7 +8,7 @@ a command produced them.
 | Item | Status |
 | --- | --- |
 | BUG-007 password reset, API | FIXED, VERIFIED by 9 tests |
-| BUG-007 password reset, page | OPEN |
+| BUG-007 password reset, page | FIXED and VERIFIED in Chrome at 390 px in Arabic (`/reset`, `/reset?token=`), screenshots `ux-reset-request-mobile-ar.png`, `ux-reset-done-mobile-ar.png` |
 | BUG-008 list paging | OPEN, needs a decision on cursor vs offset before the API shape changes |
 | BUG-009 webhook secret uniqueness | OPEN, needs a duplicate pre-flight before the constraint |
 | BUG-011 mobile overflow | FIXED, VERIFIED by browser measurement |

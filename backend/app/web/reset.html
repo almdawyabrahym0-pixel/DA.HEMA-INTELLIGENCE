@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Password reset - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<div class="center-page">
+  <div class="auth-card">
+    <a class="brand" href="/"><span class="dot"></span> DA.HEMA Intelligence</a>
+
+    <div id="request-panel">
+      <h1 data-i18n="reset.request.title">Forgot your password?</h1>
+      <p class="sub" data-i18n="reset.request.sub">Enter the address you sign in with. If it has an account, a link to set a new password is sent to it.</p>
+      <div class="alert ok hidden" id="request-ok"></div>
+      <div class="alert error hidden" id="request-error"></div>
+      <form id="request-form" autocomplete="on">
+        <label class="field">
+          <span data-i18n="reset.email">Email</span>
+          <input type="email" id="email" name="email" required dir="ltr" autocomplete="username" />
+        </label>
+        <button class="btn btn-primary" type="submit" style="width:100%" id="request-submit" data-i18n="reset.send">Send the link</button>
+      </form>
+    </div>
+
+    <div id="confirm-panel" class="hidden">
+      <h1 data-i18n="reset.title">Set a new password</h1>
+      <div class="alert ok hidden" id="confirm-ok"></div>
+      <div class="alert error hidden" id="confirm-error"></div>
+      <form id="confirm-form" autocomplete="off">
+        <label class="field">
+          <span data-i18n="reset.newpass">New password</span>
+          <input type="password" id="new-password" name="new-password" required minlength="10" dir="ltr" autocomplete="new-password" />
+        </label>
+        <label class="field">
+          <span data-i18n="reset.repeat">Repeat the new password</span>
+          <input type="password" id="repeat-password" name="repeat-password" required minlength="10" dir="ltr" autocomplete="new-password" />
+        </label>
+        <button class="btn btn-primary" type="submit" style="width:100%" id="confirm-submit" data-i18n="reset.save">Save the new password</button>
+      </form>
+    </div>
+
+    <p style="margin-block-start:22px;display:flex;justify-content:space-between;align-items:center">
+      <a class="link-quiet" href="/login" data-i18n="reset.backlogin">Back to sign in</a>
+      <button class="btn btn-ghost" id="lang" type="button" style="padding:8px 14px">العربية</button>
+    </p>
+  </div>
+</div>
+<script src="/assets/lang.js"></script>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+<script src="/assets/reset.js"></script>
+</body>
+</html>

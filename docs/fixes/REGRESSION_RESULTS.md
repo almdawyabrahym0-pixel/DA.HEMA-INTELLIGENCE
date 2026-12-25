@@ -12,7 +12,8 @@ The full suite ran to completion: 55 files, 570 tests, 0 failures, 0 errors,
 | --- | --- | --- |
 | New feature tests | `pytest backend/tests/test_password_reset.py -q` | 9 passed |
 | Migration chain | `alembic upgrade head` on a fresh database via the test fixture | applied, single head |
-| Targeted auth suite | `pytest backend/tests/test_api_auth.py backend/tests/test_auth_service.py -q` | see the run log |
+| Targeted auth, schema and integrity suite | `pytest test_api_auth.py test_auth_service.py test_password_reset.py test_schema_constraints.py test_database_integrity.py -q --junit-xml` | 56 tests, 0 failures, 0 errors, 0 skipped, 28.2 s |
+| Live end-to-end, against a running server | curl on `/api/v1/auth/login` and `/api/v1/auth/password-reset/*` | new password 200, old password 401, used token 400, unknown address 202 with the same body |
 
 The full-suite re-run after this change is the outstanding item, and it is
 reported as outstanding rather than assumed green: a change to the auth routes

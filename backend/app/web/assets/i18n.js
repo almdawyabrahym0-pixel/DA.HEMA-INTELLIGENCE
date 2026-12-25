@@ -1392,3 +1392,39 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "settings.currencyNote": "رمز بس: الأرقام جاية من ملفاتك، ده بيغير شكل الوحدة في العرض.",
   "settings.save": "حفظ"
 });
+
+Object.assign(window.DAHEMA_I18N["en"], {
+  "login.forgot": "Forgot your password?",
+  "reset.title": "Set a new password",
+  "reset.request.title": "Forgot your password?",
+  "reset.request.sub": "Enter the address you sign in with. If it has an account, a link to set a new password is sent to it.",
+  "reset.email": "Email",
+  "reset.send": "Send the link",
+  "reset.sent": "If that address has an account, a link is on its way. It works once and expires in 60 minutes.",
+  "reset.newpass": "New password",
+  "reset.repeat": "Repeat the new password",
+  "reset.save": "Save the new password",
+  "reset.mismatch": "The two passwords are not the same.",
+  "reset.short": "A password needs at least 10 characters.",
+  "reset.done": "Your password is set. Every other session is signed out.",
+  "reset.backlogin": "Back to sign in",
+  "reset.notoken": "This page needs the link from the email."
+});
+
+Object.assign(window.DAHEMA_I18N["ar"], {
+  "login.forgot": "نسيت كلمة السر؟",
+  "reset.title": "تعيين كلمة سر جديدة",
+  "reset.request.title": "نسيت كلمة السر؟",
+  "reset.request.sub": "اكتب الإيميل اللي بتدخل بيه. لو ليه حساب، هيتبعتله لينك يعيّن بيه كلمة سر جديدة.",
+  "reset.email": "الإيميل",
+  "reset.send": "ابعت اللينك",
+  "reset.sent": "لو الإيميل ده ليه حساب، اللينك في السكة. بيشتغل مرة واحدة وبينتهي بعد ٦٠ دقيقة.",
+  "reset.newpass": "كلمة السر الجديدة",
+  "reset.repeat": "أعد كتابة كلمة السر الجديدة",
+  "reset.save": "احفظ كلمة السر",
+  "reset.mismatch": "كلمتين السر مش زي بعض.",
+  "reset.short": "كلمة السر لازم ١٠ حروف على الأقل.",
+  "reset.done": "تم تعيين كلمة السر، وكل الجلسات التانية اتقفلت.",
+  "reset.backlogin": "رجوع لتسجيل الدخول",
+  "reset.notoken": "الصفحة دي محتاجة اللينك اللي في الإيميل."
+});

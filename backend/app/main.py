@@ -134,6 +134,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def site() -> FileResponse:
         return FileResponse(WEB_DIR / "index.html")
 
+    @app.get("/reset", response_class=HTMLResponse, include_in_schema=False)
+    def reset_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "reset.html")
+
     @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
     def login_page() -> FileResponse:
         return FileResponse(WEB_DIR / "login.html")
