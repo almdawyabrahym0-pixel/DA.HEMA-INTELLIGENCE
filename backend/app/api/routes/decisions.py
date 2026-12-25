@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.pagination import InvalidCursorError, decode_cursor, next_cursor
 from app.api.deps import get_db, require_permission
+from app.core.text import lang_from, localise_payload
 from app.modules.data.service import DatasetNotFoundError
 from app.modules.decisions.models import Decision
 from app.modules.decisions.service import (
@@ -305,6 +306,7 @@ class DetectBody(BaseModel):
 @router.post("/detect", summary="Propose decisions from what the data shows, without a person starting it")
 def detect(
     body: DetectBody,
+    request: Request,
     principal: Principal = Depends(require_permission("optimization.run")),
     session: Session = Depends(get_db),
 ) -> dict:
@@ -319,7 +321,7 @@ def detect(
             raise HTTPException(status_code=404, detail=str(error)) from error
         raise
     session.commit()
-    return result
+    return localise_payload(result, lang_from(request.cookies))
 
 
 class PrepareOrderRequest(BaseModel):

@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.api.pagination import InvalidCursorError, decode_cursor, next_cursor
 from app.api.deps import get_db, require_permission
+from app.core.text import lang_from, localise_payload
 from app.modules.data import service, sources
 from app.modules.data.models import Dataset
 from app.modules.data.service import DataError, DatasetNotFoundError
@@ -706,10 +707,13 @@ class QualityOverview(BaseModel):
     response_model=QualityOverview,
 )
 def quality_overview(
+    request: Request,
     principal: Principal = Depends(require_permission("data.import")),
     session: Session = Depends(get_db),
 ) -> QualityOverview:
-    return QualityOverview(**service.quality_overview(session, principal))
+    return QualityOverview(
+        **localise_payload(service.quality_overview(session, principal), lang_from(request.cookies))
+    )
 
 
 @router.get(
@@ -954,6 +958,7 @@ def _view_body(view) -> ViewBody:
 )
 def dataset_forecast(
     dataset_id: uuid.UUID,
+    request: Request,
     periods: int = Query(default=3, ge=1, le=24),
     holdout: int = Query(default=3, ge=1, le=12),
     principal: Principal = Depends(require_permission("data.import")),
@@ -965,7 +970,7 @@ def dataset_forecast(
         )
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
-    return ForecastResponse(**payload)
+    return ForecastResponse(**localise_payload(payload, lang_from(request.cookies)))
 
 
 @router.get(

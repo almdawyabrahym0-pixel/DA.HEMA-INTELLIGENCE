@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_permission
+from app.core.text import lang_from, localise_payload
 from app.modules.data.service import DatasetNotFoundError
 from app.modules.identity.access import Principal
 from app.modules.optimization.service import OptimisationError, build_plan
@@ -26,17 +27,21 @@ class OptimiseRequest(BaseModel):
 @router.post("", summary="Maximise margin subject to a budget and a storage limit")
 def optimise(
     payload: OptimiseRequest,
+    request: Request,
     principal: Principal = Depends(require_permission("optimization.run")),
     session: Session = Depends(get_db),
 ) -> dict:
     try:
-        return build_plan(
-            session,
-            principal,
-            payload.dataset_id,
-            budget=payload.budget,
-            capacity=payload.capacity,
-            periods=payload.periods,
+        return localise_payload(
+            build_plan(
+                session,
+                principal,
+                payload.dataset_id,
+                budget=payload.budget,
+                capacity=payload.capacity,
+                periods=payload.periods,
+            ),
+            lang_from(request.cookies),
         )
     except OptimisationError as error:
         raise HTTPException(
@@ -60,6 +65,7 @@ class ReorderRequest(BaseModel):
 )
 def reorder(
     payload: ReorderRequest,
+    request: Request,
     principal: Principal = Depends(require_permission("optimization.run")),
     session: Session = Depends(get_db),
 ) -> dict:
@@ -67,13 +73,16 @@ def reorder(
     from app.modules.optimization.reorder import reorder_points
 
     try:
-        return reorder_points(
-            session,
-            principal,
-            payload.dataset_id,
-            lead_time_periods=payload.lead_time_periods,
-            service_level=payload.service_level,
-            column_overrides=payload.columns,
+        return localise_payload(
+            reorder_points(
+                session,
+                principal,
+                payload.dataset_id,
+                lead_time_periods=payload.lead_time_periods,
+                service_level=payload.service_level,
+                column_overrides=payload.columns,
+            ),
+            lang_from(request.cookies),
         )
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
@@ -140,13 +149,15 @@ def create_scenario(
 def compare_scenarios(
     left: uuid.UUID,
     right: uuid.UUID,
+    request: Request,
     principal: Principal = Depends(require_permission("optimization.run")),
     session: Session = Depends(get_db),
 ) -> dict:
     from app.modules.optimization import scenarios
 
     try:
-        return scenarios.compare(session, principal, left, right)
+        return localise_payload(scenarios.compare(session, principal, left, right),
+                                lang_from(request.cookies))
     except scenarios.ScenarioNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     except OptimisationError as error:
