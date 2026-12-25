@@ -64,8 +64,8 @@
       .map(function (item) {
         return (
           "<tr>" +
-          "<td>" + item.name +
-            ' <button class="btn btn-ghost btn-small" data-reimport="' + item.dataset_id + '">' +
+          '<td><span class="ds-name">' + item.name + "</span>" +
+            ' <button class="btn btn-ghost btn-small ds-replace" data-reimport="' + item.dataset_id + '">' +
             "Replace file</button>" +
             '<input type="file" class="hidden" id="file-' + item.dataset_id + '" accept=".csv,.xlsx,.json" />' +
             "</td>" +

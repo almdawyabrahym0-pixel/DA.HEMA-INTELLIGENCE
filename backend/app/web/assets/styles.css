@@ -814,3 +814,14 @@ table.grid { display: table; }
   .form-row .ctl > select { max-width: none; }
   .form-row > .btn { width: 100%; }
 }
+
+/* The dataset name and its "Replace file" button shared one table cell, so on
+   a phone the cell was wider than the visible panel and the button was clipped
+   at the edge (in Arabic, at the left). On a narrow screen the button drops to
+   its own line and the cell fits. */
+.ds-name { display: inline-block; }
+@media (max-width: 700px) {
+  #quality-table td:first-child { white-space: normal; }
+  #quality-table .ds-replace { display: block; margin-block-start: 6px; }
+  #quality-table th:first-child, #quality-table td:first-child { min-width: 0; }
+}

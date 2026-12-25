@@ -115,3 +115,15 @@ def test_the_quality_table_sits_in_a_panel_like_every_other_table(quality_html):
     assert panel != -1, "the dataset score table should sit inside a panel"
     assert quality_html.index("</table>", start) > panel
     assert 'data-i18n="quality.datasets.title"' in quality_html
+
+
+def test_the_dataset_name_and_replace_button_are_separate_elements(api_client):
+    """On a phone the two shared one cell and the button was clipped at the
+    panel edge in Arabic, where the cell starts at the right."""
+    script = api_client.get("/assets/quality.js").text
+    assert 'class="ds-name"' in script
+    assert "ds-replace" in script
+    css = api_client.get("/assets/styles.css").text
+    assert re.search(r"#quality-table \.ds-replace\s*\{\s*display:\s*block", css), (
+        "the replace button must drop to its own line on a narrow screen"
+    )
