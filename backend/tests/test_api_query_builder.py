@@ -220,3 +220,35 @@ def test_an_unknown_second_grouping_column_is_refused(api_client, owner_headers,
 def test_no_second_grouping_means_no_heatmap(api_client, owner_headers, dataset):
     body = _run(api_client, owner_headers, dataset["id"], group_by="region", metric="revenue").json()
     assert body["heatmap"] is None
+
+
+def test_a_scatter_returns_one_point_per_row_with_both_numbers(api_client, owner_headers, dataset):
+    response = api_client.post(
+        "/api/v1/analytics/scatter",
+        headers=owner_headers,
+        json={"dataset_id": dataset["id"], "x_column": "units", "y_column": "revenue"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["points_total"] == 3
+    assert body["skipped_rows"] == 1, "the row with an empty units cell must not be drawn at zero"
+    assert {"x": 3.0, "y": 30.0} in body["points"]
+
+
+def test_a_scatter_of_a_missing_column_is_refused(api_client, owner_headers, dataset):
+    response = api_client.post(
+        "/api/v1/analytics/scatter",
+        headers=owner_headers,
+        json={"dataset_id": dataset["id"], "x_column": "ghost", "y_column": "revenue"},
+    )
+    assert response.status_code == 422
+
+
+def test_a_scatter_is_limited_and_says_how_many_it_drew(api_client, owner_headers, dataset):
+    body = api_client.post(
+        "/api/v1/analytics/scatter",
+        headers=owner_headers,
+        json={"dataset_id": dataset["id"], "x_column": "units", "y_column": "revenue", "limit": 1},
+    ).json()
+    assert body["points_drawn"] == 1
+    assert body["points_total"] == 3

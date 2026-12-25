@@ -141,6 +141,34 @@ def delete_query(
     session.commit()
 
 
+class ScatterRequest(BaseModel):
+    dataset_id: uuid.UUID
+    x_column: str
+    y_column: str
+    limit: int = 500
+
+
+@router.post("/scatter", summary="Two numeric columns as points, one per row")
+def scatter(
+    payload: ScatterRequest,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return queries.scatter(
+            session,
+            principal,
+            payload.dataset_id,
+            x_column=payload.x_column,
+            y_column=payload.y_column,
+            limit=payload.limit,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+
+
 # ---------------------------------------------------------------- KPIs
 
 from app.modules.analytics import kpi as kpis  # noqa: E402

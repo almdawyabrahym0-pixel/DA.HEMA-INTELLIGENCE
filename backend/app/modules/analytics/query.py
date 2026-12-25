@@ -305,3 +305,62 @@ def delete_query(session: Session, principal: Principal, query_id: uuid.UUID) ->
         payload={"name": saved.name},
     )
     session.flush()
+
+
+def scatter(
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    x_column: str,
+    y_column: str,
+    limit: int = 500,
+) -> dict[str, Any]:
+    """Two numeric columns as points, one per row.
+
+    A row missing either number is skipped and counted, not drawn at zero: a
+    point at zero would be a claim the data does not make.
+    """
+
+    dataset = get_dataset(session, principal, dataset_id)
+    columns = [column.name for column in columns_for(session, dataset)]
+    for name in (x_column, y_column):
+        if name not in columns:
+            raise DataError("unknown_column", f"This dataset has no column called {name}.", 422)
+    limit = max(1, min(int(limit), 2000))
+
+    rows = [
+        list(row.values)
+        for row in session.scalars(
+            select(DatasetRow)
+            .where(DatasetRow.dataset_id == dataset.id)
+            .order_by(DatasetRow.row_number)
+        )
+    ]
+
+    def value_of(row: list[str], name: str) -> Any:
+        index = columns.index(name)
+        return row[index] if index < len(row) else ""
+
+    points = []
+    skipped = 0
+    for row in rows:
+        x = _number(value_of(row, x_column))
+        y = _number(value_of(row, y_column))
+        if x is None or y is None:
+            skipped += 1
+            continue
+        points.append({"x": x, "y": y})
+
+    sampled = points[:limit]
+    return {
+        "dataset_id": str(dataset.id),
+        "dataset_name": dataset.name,
+        "x_column": x_column,
+        "y_column": y_column,
+        "points": sampled,
+        "points_total": len(points),
+        "points_drawn": len(sampled),
+        "skipped_rows": skipped,
+        "rows_read": len(rows),
+    }
