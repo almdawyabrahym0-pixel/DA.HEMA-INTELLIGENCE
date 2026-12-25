@@ -5,6 +5,7 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- an Integrations page: API keys and webhooks in one place, each secret shown once with a copy button, with delivery history per receiver
 - scheduled report delivery: a stored report on an interval, sent through the configured transport, every attempt recorded, with the next run computed from when it ran
 - the worker now runs three kinds of due work in one thread: source sync, report delivery and the KPI alert sweep
 - webhooks: a receiver registered per organisation, fired on decision proposed, approved and rejected, signed with HMAC-SHA256, and every delivery recorded with what came back

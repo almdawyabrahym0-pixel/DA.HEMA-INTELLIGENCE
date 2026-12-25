@@ -47,3 +47,10 @@ here rather than done quietly.
 - Per-key rate limits.
 - A key that acts as one person without their role: the key inherits the role
   of the person who made it, so a key is only ever as powerful as its maker.
+
+## The page
+
+`/integrations` in the navigation lists the keys with their prefix, scope,
+last use and state, makes a key and shows the secret once with a copy button,
+and revokes one. The webhook half of the same page registers a receiver, shows
+its signing secret once, lists its deliveries, and removes it.

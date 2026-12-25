@@ -418,3 +418,23 @@ table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
   gap: 4px;
 }
 .notif-item.unread { border-inline-start: 3px solid #2f6fed; }
+
+/* Integrations: a secret shown once */
+.secret-box {
+  border: 1px solid #2f6fed;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-block: 14px;
+  display: grid;
+  gap: 8px;
+}
+.secret-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.secret-row code {
+  font-family: ui-monospace, monospace;
+  font-size: 12.5px;
+  word-break: break-all;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(47, 111, 237, 0.12);
+}
+.check { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }

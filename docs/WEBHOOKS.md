@@ -52,3 +52,9 @@ the failure is visible in the delivery list.
 - Delivery from a background worker: the attempt happens inside the request
   that caused the event, with a five-second timeout.
 - Per-webhook filtering beyond the event name.
+
+## The page
+
+`/integrations` lists registered webhooks with their events, registers one from
+a URL and a set of event checkboxes, shows the signing secret once, shows the
+delivery history of any receiver, and removes one.

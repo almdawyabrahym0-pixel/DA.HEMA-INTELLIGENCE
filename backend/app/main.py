@@ -162,6 +162,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def decisions_page() -> HTMLResponse:
         return render_page("decisions.html", "decisions")
 
+    @app.get("/integrations", include_in_schema=False)
+    def integrations_page() -> HTMLResponse:
+        return render_page("integrations.html", "integrations")
+
     @app.get("/members", include_in_schema=False)
     def members_page() -> HTMLResponse:
         return render_page("members.html", "members")
