@@ -627,3 +627,40 @@ table.audit td { color: var(--slate-300); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- breadcrumb in the shell top bar ---------- */
+.crumbs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--slate-400); min-width: 0; }
+.crumbs a { color: var(--slate-400); }
+.crumbs a:hover { color: var(--paper); }
+.crumb-sep { color: rgba(148, 163, 184, 0.45); }
+.crumb-now { color: var(--paper); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { .crumbs { display: none; } }
+
+/* ---------- mobile navigation and small-screen forms ----------
+   Below the width where the sidebar becomes a column, the same links become a
+   horizontal strip above the content: navigation stays reachable on a phone
+   instead of disappearing, and no page needs its own mobile menu. */
+@media (max-width: 959px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar {
+    display: block;
+    border-inline-end: none;
+    border-block-end: 1px solid var(--line-strong);
+    padding: 10px 12px;
+    overflow-x: auto;
+    background: rgba(11, 23, 40, 0.75);
+  }
+  .sidebar .brand, .sidebar .sidebar-tagline, .sidebar .nav-sections { display: none; }
+  .sidebar nav { flex-direction: row; gap: 6px; margin-block-start: 0; }
+  .sidebar nav a { white-space: nowrap; padding: 8px 12px; font-size: 13px; }
+  .sidebar nav a.active { box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.45); }
+}
+
+/* A select must not be squeezed until its own value is unreadable. */
+.mini-input, .field select, .filters select { max-width: 100%; min-width: 0; }
+@media (max-width: 700px) {
+  .filters { gap: 8px; }
+  .filters label { flex: 1 0 100%; }
+  .filters select, .filters input { flex: 1 1 100%; width: 100%; }
+  .filters .btn { flex: 1 1 100%; }
+}

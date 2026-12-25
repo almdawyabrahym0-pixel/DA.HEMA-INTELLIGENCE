@@ -61,3 +61,29 @@ def test_the_topbar_carries_the_language_switch_and_the_signed_in_user():
     markup = topbar("reports")
     assert 'id="lang"' in markup
     assert 'id="who"' in markup
+
+
+def test_every_signed_in_page_uses_one_sidebar(api_client):
+    """One shell: the sidebar, the top bar and a breadcrumb on every page.
+
+    Before this, eleven pages rendered the horizontal navigation instead, so the
+    product looked like two different products depending on where you were.
+    """
+
+    import re
+
+    pages = [
+        "/app", "/executive", "/analytics", "/planning", "/reports", "/quality",
+        "/sources", "/sync", "/decisions", "/alerts", "/members", "/integrations",
+        "/settings",
+    ]
+    for path in pages:
+        response = api_client.get(path)
+        assert response.status_code == 200, path
+        html = response.text
+        assert html.count('class="sidebar"') == 1, "expected exactly one sidebar on " + path
+        assert 'class="topline"' in html, "no top bar on " + path
+        assert 'class="crumbs"' in html, "no breadcrumb on " + path
+        assert 'class="nav-modules"' in html, "no module navigation on " + path
+        # Every module link is still there: nothing was removed by unifying.
+        assert len(re.findall(r'<a href="/(app|executive|analytics|planning|reports|quality|sources|sync|decisions|alerts|members|integrations|settings|docs)"', html)) >= 14

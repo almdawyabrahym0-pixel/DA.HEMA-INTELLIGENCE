@@ -102,12 +102,66 @@ def sidebar(active: str) -> str:
     )
 
 
+def module_label(active: str) -> str:
+    """The English label of the current page, for the breadcrumb."""
+    for key, _href, _i18n, label in MODULES:
+        if key == active:
+            return label
+    return "Overview"
+
+
+def topline(active: str) -> str:
+    """The bar above the content: breadcrumb, identity, language, sign out."""
+    return (
+        '<div class="topline">\n'
+        '      <nav class="crumbs" aria-label="Breadcrumb">\n'
+        '        <a href="/app">DA.HEMA</a>\n'
+        '        <span class="crumb-sep">/</span>\n'
+        f'        <span class="crumb-now">{escape(module_label(active))}</span>\n'
+        "      </nav>\n"
+        '      <div class="who">\n'
+        '        <span id="who-email" dir="ltr">-</span>\n'
+        '        <span class="pill" id="who-role">-</span>\n'
+        '        <button class="btn btn-ghost" id="lang" type="button" style="padding:7px 13px">العربية</button>\n'
+        '        <button class="btn btn-ghost" id="signout" type="button" style="padding:7px 13px" '
+        'data-i18n="app.signout">Sign out</button>\n'
+        "      </div>\n"
+        "    </div>"
+    )
+
+
 def render(page: str, active: str) -> HTMLResponse:
-    """Serve one page with the shared navigation filled in."""
+    """Serve one page inside the one shell every signed-in page uses.
+
+    Pages written before the shell was unified carry ``<!--SHELL_NAV-->`` where a
+    horizontal navigation used to be. That placeholder now means "this page is
+    part of the signed-in shell": it is removed, the page body is wrapped in the
+    sidebar layout, and the same top bar the overview page has is put above it,
+    so every page gets the same navigation, breadcrumb and identity block
+    without any page's own markup being rewritten.
+    """
+
     path = WEB_DIR / page
     markup = path.read_text(encoding="utf-8")
+
+    # A page carrying both placeholders used to render the navigation twice.
+    if NAV_PLACEHOLDER in markup and SIDEBAR_PLACEHOLDER in markup:
+        markup = markup.replace(SIDEBAR_PLACEHOLDER, "")
+
     if NAV_PLACEHOLDER in markup:
-        markup = markup.replace(NAV_PLACEHOLDER, topbar(active))
+        markup = markup.replace(NAV_PLACEHOLDER, "")
+        markup = markup.replace(
+            "<body>",
+            "<body>\n<div class=\"shell\">\n" + sidebar(active) + '\n<div class="main">\n' + topline(active),
+            1,
+        )
+        markup = markup.replace(
+            "</body>",
+            '</div>\n</div>\n<script src="/assets/shell.js"></script>\n</body>',
+            1,
+        )
+
     if SIDEBAR_PLACEHOLDER in markup:
         markup = markup.replace(SIDEBAR_PLACEHOLDER, sidebar(active))
+
     return HTMLResponse(markup)
