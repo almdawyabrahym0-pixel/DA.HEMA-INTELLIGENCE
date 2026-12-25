@@ -37,8 +37,8 @@ Nine documents: this one, `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX
 
 ## Phase 5 — Intelligence
 
-1. Exponential smoothing and a regression model in the forecasting centre, with a model registry.
-2. Reorder point and safety stock formulas in the optimisation engine.
+1. Done: two more models in the forecasting centre, scored the same way as the existing three. `holt` is exponential smoothing with a level and a trend, its alpha and beta chosen by one-step error on the training window; `regression` is least squares on a straight line plus a month-of-year adjustment, falling back to the line when there is not a full cycle to estimate the adjustment from. Every model now reports the parameters it was fitted with. Each forecast writes a row per model into `forecast_fits`, exposed at `GET /api/v1/analytics/forecasts`, so a forecast can be explained afterwards. 8 tests in `test_forecast_models.py`.
+2. Done: `backend/app/modules/optimization/reorder.py` and `POST /api/v1/optimize/reorder`. Safety stock is `z * sigma_demand * sqrt(lead_time)` and the reorder point is `mean_demand * lead_time + safety stock`; both formulas are printed with the answer. z comes from a published table of service levels and a level outside the table is refused rather than interpolated, because a made-up z changes how much stock a business holds. 7 tests in `test_reorder_points.py`, with the expected numbers computed by hand in the test.
 3. Scenario comparison: save two sets of assumptions and compare outcomes.
 
 ## Phase 6 — Decisions

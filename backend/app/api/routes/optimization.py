@@ -45,3 +45,39 @@ def optimise(
         ) from error
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+
+
+class ReorderRequest(BaseModel):
+    dataset_id: uuid.UUID
+    lead_time_periods: float = Field(gt=0, le=365)
+    service_level: float = Field(default=0.95, gt=0, lt=1)
+    columns: dict[str, str] | None = None
+
+
+@router.post(
+    "/reorder",
+    summary="Reorder point and safety stock per item, with the arithmetic shown",
+)
+def reorder(
+    payload: ReorderRequest,
+    principal: Principal = Depends(require_permission("optimization.run")),
+    session: Session = Depends(get_db),
+) -> dict:
+    from app.modules.data.service import DataError
+    from app.modules.optimization.reorder import reorder_points
+
+    try:
+        return reorder_points(
+            session,
+            principal,
+            payload.dataset_id,
+            lead_time_periods=payload.lead_time_periods,
+            service_level=payload.service_level,
+            column_overrides=payload.columns,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except (OptimisationError, DataError) as error:
+        raise HTTPException(
+            status_code=getattr(error, "status_code", 422), detail=getattr(error, "message", str(error))
+        ) from error

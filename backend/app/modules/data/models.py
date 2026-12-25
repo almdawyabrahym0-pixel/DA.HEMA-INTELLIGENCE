@@ -355,3 +355,31 @@ class KpiVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class ForecastFit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One model fitted and scored against a holdout window.
+
+    The registry exists so a forecast can be explained later: which models were
+    tried, the parameters each was fitted with, the error it measured, and which
+    one was chosen. Nothing here is recomputed on read.
+    """
+
+    __tablename__ = "forecast_fits"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    model: Mapped[str] = mapped_column(String(40), nullable=False)
+    parameters: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    mae: Mapped[float | None] = mapped_column(Float, nullable=True)
+    mape: Mapped[float | None] = mapped_column(Float, nullable=True)
+    holdout: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    periods: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    chosen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

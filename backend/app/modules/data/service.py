@@ -977,6 +977,28 @@ def forecast(
 
     payload = analytics(session, principal, dataset_id)
     result = build_forecast(payload["series"], periods=periods, holdout=holdout)
+
+    # Record the fit in the registry: every model tried, its parameters, its
+    # measured error, and which one won. A forecast that cannot be explained
+    # later is not worth much.
+    from app.modules.data.models import ForecastFit
+
+    for score in result.get("models", []):
+        session.add(
+            ForecastFit(
+                organization_id=principal.organization_id,
+                dataset_id=dataset_id,
+                created_by_user_id=principal.user_id,
+                model=score["name"],
+                parameters=score.get("parameters") or None,
+                mae=score.get("mae"),
+                mape=score.get("mape"),
+                holdout=result.get("holdout") or 0,
+                periods=result.get("periods") or 0,
+                chosen=score["name"] == result.get("chosen"),
+            )
+        )
+    session.flush()
     result["dataset_id"] = payload["dataset_id"]
     result["dataset_name"] = payload["dataset_name"]
     result["source_file"] = payload["source_file"]

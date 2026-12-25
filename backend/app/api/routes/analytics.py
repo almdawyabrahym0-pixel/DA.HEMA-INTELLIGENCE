@@ -336,3 +336,43 @@ def delete_kpi(
     except kpis.KpiNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     session.commit()
+
+
+@router.get("/forecasts", summary="The model registry: every fit recorded, newest first")
+def forecast_registry(
+    dataset_id: uuid.UUID | None = None,
+    limit: int = 100,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    from sqlalchemy import select
+
+    from app.modules.data.models import ForecastFit
+
+    statement = (
+        select(ForecastFit)
+        .where(ForecastFit.organization_id == principal.organization_id)
+        .order_by(ForecastFit.created_at.desc())
+        .limit(max(1, min(int(limit), 500)))
+    )
+    if dataset_id is not None:
+        statement = statement.where(ForecastFit.dataset_id == dataset_id)
+    items = list(session.scalars(statement))
+    return {
+        "count": len(items),
+        "fits": [
+            {
+                "id": str(item.id),
+                "dataset_id": str(item.dataset_id),
+                "model": item.model,
+                "parameters": item.parameters,
+                "mae": item.mae,
+                "mape": item.mape,
+                "holdout": item.holdout,
+                "periods": item.periods,
+                "chosen": item.chosen,
+                "fitted_at": item.created_at.isoformat() if item.created_at else None,
+            }
+            for item in items
+        ],
+    }

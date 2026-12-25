@@ -4,7 +4,15 @@ Three models, all free and dependency-free:
 
 * ``naive`` - the last observed value, repeated;
 * ``seasonal_naive`` - the value from the same month one cycle earlier;
-* ``linear_trend`` - a least-squares straight line through the observed months.
+* ``linear_trend`` - a least-squares straight line through the observed months;
+* ``holt`` - exponential smoothing with a level and a trend, its two weights
+  chosen by one-step error on the training window;
+* ``regression`` - least squares on a straight line plus a month-of-year
+  adjustment, which falls back to the straight line when there is not a full
+  cycle of history to estimate the adjustment from.
+
+Every model reports the parameters it was fitted with, so a score can be
+reproduced instead of taken on trust.
 
 Every model is scored on a holdout window: the last ``holdout`` months are
 hidden from the model, the model predicts them, and the error is measured
@@ -67,11 +75,137 @@ def _linear_trend(values: Sequence[float], horizon: int, season: int) -> list[fl
     return [intercept + slope * (n + step) for step in range(horizon)]
 
 
-MODELS: dict[str, Callable[[Sequence[float], int, int], list[float]]] = {
-    "naive": _naive,
-    "seasonal_naive": _seasonal_naive,
-    "linear_trend": _linear_trend,
+def _holt(values: Sequence[float], horizon: int, season: int, alpha: float = 0.5, beta: float = 0.3) -> list[float]:
+    """Holt's linear exponential smoothing: a level and a trend, both smoothed.
+
+    ``alpha`` weights the newest observation in the level, ``beta`` the newest
+    change in the trend. Both are chosen by :func:`_holt_params` rather than
+    guessed, and the chosen pair is reported with the score.
+    """
+
+    if len(values) < 2:
+        return [values[-1]] * horizon
+    level = values[0]
+    trend = values[1] - values[0]
+    for value in values[1:]:
+        previous_level = level
+        level = alpha * value + (1 - alpha) * (level + trend)
+        trend = beta * (level - previous_level) + (1 - beta) * trend
+    return [level + (step + 1) * trend for step in range(horizon)]
+
+
+def _holt_params(train: Sequence[float]) -> dict[str, float]:
+    """Pick alpha and beta by one-step error on the training window."""
+
+    best = (0.5, 0.3)
+    best_error = None
+    for alpha in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9):
+        for beta in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9):
+            error = 0.0
+            for index in range(2, len(train) + 1):
+                predicted = _holt(train[:index], 1, SEASON_LENGTH, alpha, beta)[0]
+                error += abs(train[index - 1] - predicted)
+            if best_error is None or error < best_error:
+                best_error = error
+                best = (alpha, beta)
+    return {"alpha": best[0], "beta": best[1]}
+
+
+def _solve(matrix: list[list[float]], vector: list[float]) -> list[float] | None:
+    """Gaussian elimination with partial pivoting, or None if it is singular."""
+
+    size = len(vector)
+    augmented = [row[:] + [vector[index]] for index, row in enumerate(matrix)]
+    for column in range(size):
+        pivot = max(range(column, size), key=lambda row: abs(augmented[row][column]))
+        if abs(augmented[pivot][column]) < 1e-12:
+            return None
+        augmented[column], augmented[pivot] = augmented[pivot], augmented[column]
+        divisor = augmented[column][column]
+        augmented[column] = [value / divisor for value in augmented[column]]
+        for row in range(size):
+            if row == column:
+                continue
+            factor = augmented[row][column]
+            if factor:
+                augmented[row] = [
+                    value - factor * base for value, base in zip(augmented[row], augmented[column])
+                ]
+    return [augmented[index][size] for index in range(size)]
+
+
+def _regression(values: Sequence[float], horizon: int, season: int, months: Sequence[int] | None = None) -> list[float]:
+    """Least squares on a straight line plus a month-of-year adjustment.
+
+    With fewer than a full cycle of history there is nothing to estimate a
+    seasonal adjustment from, so it falls back to the straight line. That is
+    reported as ``seasonal: false`` in the model's parameters.
+    """
+
+    n = len(values)
+    if n < 2:
+        return [values[-1]] * horizon
+    use_season = months is not None and len(months) == n and n >= SEASON_LENGTH + 2
+    if not use_season:
+        return _linear_trend(values, horizon, season)
+
+    base_month = int(months[0])
+    features: list[list[float]] = []
+    for index in range(n):
+        row = [1.0, float(index)]
+        for month in range(12):
+            if month == base_month % 12:
+                continue
+            row.append(1.0 if int(months[index]) % 12 == month else 0.0)
+        features.append(row)
+
+    width = len(features[0])
+    matrix = [[0.0] * width for _ in range(width)]
+    vector = [0.0] * width
+    for row, target in zip(features, values):
+        for i in range(width):
+            vector[i] += row[i] * target
+            for j in range(width):
+                matrix[i][j] += row[i] * row[j]
+    coefficients = _solve(matrix, vector)
+    if coefficients is None:
+        return _linear_trend(values, horizon, season)
+
+    output = []
+    for step in range(horizon):
+        index = n + step
+        month = (int(months[-1]) + step + 1) % 12
+        row = [1.0, float(index)]
+        for candidate in range(12):
+            if candidate == base_month % 12:
+                continue
+            row.append(1.0 if month == candidate else 0.0)
+        output.append(sum(coefficient * value for coefficient, value in zip(coefficients, row)))
+    return output
+
+
+MODELS: dict[str, tuple[Callable[..., list[float]], Callable[[Sequence[float]], dict[str, Any]]]] = {
+    "naive": (_naive, lambda train: {}),
+    "seasonal_naive": (_seasonal_naive, lambda train: {"season_length": SEASON_LENGTH}),
+    "linear_trend": (_linear_trend, lambda train: {}),
+    "holt": (_holt, _holt_params),
+    "regression": (
+        _regression,
+        lambda train: {"seasonal": len(train) >= SEASON_LENGTH + 2, "season_length": SEASON_LENGTH},
+    ),
 }
+
+
+def _month_of(label: str) -> int:
+    """The month number of a YYYY-MM label, or 0 when it is not one."""
+
+    parts = str(label).split("-")
+    if len(parts) < 2:
+        return 0
+    try:
+        return int(parts[1])
+    except ValueError:
+        return 0
 
 
 def _error(actual: Sequence[float], predicted: Sequence[float]) -> tuple[float, float | None]:
@@ -119,12 +253,17 @@ def build_forecast(
     actual = values[-holdout:]
 
     scores: list[dict[str, Any]] = []
-    for name, model in MODELS.items():
+    for name, (model, parameters_for) in MODELS.items():
         if name == "seasonal_naive" and len(values) < SEASON_LENGTH + 1:
             continue
-        predicted = model(train, holdout, SEASON_LENGTH)
+        parameters = parameters_for(train)
+        if name == "regression":
+            months = [_month_of(label) for label in labels[:-holdout]]
+            predicted = model(train, holdout, SEASON_LENGTH, months=months)
+        else:
+            predicted = model(train, holdout, SEASON_LENGTH, **parameters)
         mae, mape = _error(actual, predicted)
-        scores.append({"name": name, "mae": mae, "mape": mape})
+        scores.append({"name": name, "mae": mae, "mape": mape, "parameters": parameters})
     if not scores:
         base["note"] = "There is not enough history to score any model."
         return base
@@ -133,13 +272,15 @@ def build_forecast(
     base["models"] = scores
     base["chosen"] = best["name"]
 
-    chosen_model = MODELS[best["name"]]
-    future = chosen_model(values, periods, SEASON_LENGTH)
+    chosen_fit, chosen_parameters = MODELS[best["name"]]
+    if best["name"] == "regression":
+        future = chosen_fit(values, periods, SEASON_LENGTH, months=[_month_of(label) for label in labels])
+        backtest = chosen_fit(train, holdout, SEASON_LENGTH, months=[_month_of(label) for label in labels[:-holdout]])
+    else:
+        future = chosen_fit(values, periods, SEASON_LENGTH, **best["parameters"])
+        backtest = chosen_fit(train, holdout, SEASON_LENGTH, **best["parameters"])
 
-    residuals = [
-        abs(a - p)
-        for a, p in zip(actual, chosen_model(train, holdout, SEASON_LENGTH))
-    ]
+    residuals = [abs(a - p) for a, p in zip(actual, backtest)]
     spread = 1.96 * (sum(residuals) / len(residuals)) if residuals else 0.0
 
     forecast_labels = next_periods(labels[-1], periods)
