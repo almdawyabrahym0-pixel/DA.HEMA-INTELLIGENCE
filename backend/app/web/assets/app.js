@@ -29,6 +29,9 @@
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (prefs) {
         if (!prefs || (prefs.language !== "ar" && prefs.language !== "en")) return;
+        // A switch clicked while this request was in flight has already chosen
+        // a language: do not overwrite it with the stored one.
+        if (hasExplicitLang()) return;
         document.cookie = "dahema_lang=" + prefs.language + "; path=/; max-age=31536000; samesite=lax";
         applyLanguage();
       })
@@ -53,6 +56,11 @@
     for (var i = 0; i < nodes.length; i += 1) {
       var key = nodes[i].getAttribute("data-i18n");
       if (key) nodes[i].textContent = t(key);
+    }
+    var holders = document.querySelectorAll("[data-i18n-placeholder]");
+    for (var j = 0; j < holders.length; j += 1) {
+      var pkey = holders[j].getAttribute("data-i18n-placeholder");
+      if (pkey) holders[j].setAttribute("placeholder", t(pkey));
     }
     var button = document.getElementById("lang");
     if (button) button.textContent = current === "ar" ? "English" : "العربية";
