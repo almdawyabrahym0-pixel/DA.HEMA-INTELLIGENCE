@@ -27,7 +27,7 @@ print("[start] uploads: " + settings.uploads_dir)
 PY
 
 echo "[start] checking that the database outlives this container"
-if ! python - <<'PYGUARD'
+if python - <<'PYGUARD'
 import os, sys
 from app.core.config import get_settings
 from app.api.routes.health import storage_is_persistent
