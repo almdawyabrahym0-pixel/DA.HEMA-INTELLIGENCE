@@ -1458,3 +1458,33 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "signup.error": "حصلت مشكلة. جرّب تاني بعد لحظة.",
   "login.create": "أول مرة هنا؟ اعمل حساب"
 });
+
+Object.assign(window.DAHEMA_I18N["en"], {
+  "builder.agg.sum": "Sum",
+  "builder.agg.count": "Count of rows",
+  "builder.agg.average": "Average",
+  "builder.agg.min": "Minimum",
+  "builder.agg.max": "Maximum",
+  "builder.op.equals": "equals",
+  "builder.op.not_equals": "does not equal",
+  "builder.op.greater_than": "greater than",
+  "builder.op.less_than": "less than",
+  "builder.op.contains": "contains",
+  "builder.op.is_empty": "is empty",
+  "invite.submit": "Accept and sign in"
+});
+
+Object.assign(window.DAHEMA_I18N["ar"], {
+  "builder.agg.sum": "المجموع",
+  "builder.agg.count": "عدد الصفوف",
+  "builder.agg.average": "المتوسط",
+  "builder.agg.min": "أقل قيمة",
+  "builder.agg.max": "أعلى قيمة",
+  "builder.op.equals": "يساوي",
+  "builder.op.not_equals": "مش يساوي",
+  "builder.op.greater_than": "أكبر من",
+  "builder.op.less_than": "أقل من",
+  "builder.op.contains": "فيه",
+  "builder.op.is_empty": "فاضي",
+  "invite.submit": "اقبل وادخل"
+});

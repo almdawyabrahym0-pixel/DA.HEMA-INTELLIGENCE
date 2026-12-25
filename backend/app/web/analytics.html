@@ -40,23 +40,23 @@
       </select>
       <label for="q-agg" data-i18n="builder.aggregation">Aggregation</label>
       <select id="q-agg" class="mini-input">
-        <option value="sum">Sum</option>
-        <option value="count">Count of rows</option>
-        <option value="average">Average</option>
-        <option value="min">Minimum</option>
-        <option value="max">Maximum</option>
+        <option value="sum" data-i18n="builder.agg.sum">Sum</option>
+        <option value="count" data-i18n="builder.agg.count">Count of rows</option>
+        <option value="average" data-i18n="builder.agg.average">Average</option>
+        <option value="min" data-i18n="builder.agg.min">Minimum</option>
+        <option value="max" data-i18n="builder.agg.max">Maximum</option>
       </select>
     </div>
     <div class="filters" style="flex-wrap:wrap;gap:10px;margin-block-start:10px">
       <label for="q-filter-column" data-i18n="builder.filter">Filter (optional)</label>
       <select id="q-filter-column" class="mini-input"></select>
       <select id="q-filter-op" class="mini-input">
-        <option value="equals">equals</option>
-        <option value="not_equals">does not equal</option>
-        <option value="greater_than">greater than</option>
-        <option value="less_than">less than</option>
-        <option value="contains">contains</option>
-        <option value="is_empty">is empty</option>
+        <option value="equals" data-i18n="builder.op.equals">equals</option>
+        <option value="not_equals" data-i18n="builder.op.not_equals">does not equal</option>
+        <option value="greater_than" data-i18n="builder.op.greater_than">greater than</option>
+        <option value="less_than" data-i18n="builder.op.less_than">less than</option>
+        <option value="contains" data-i18n="builder.op.contains">contains</option>
+        <option value="is_empty" data-i18n="builder.op.is_empty">is empty</option>
       </select>
       <input type="text" id="q-filter-value" class="mini-input" dir="ltr" placeholder="North" />
       <label for="q-x" data-i18n="builder.x">X (scatter)</label>
