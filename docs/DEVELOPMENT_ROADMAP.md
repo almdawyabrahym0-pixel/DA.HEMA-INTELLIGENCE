@@ -43,20 +43,20 @@ Nine documents: this one, `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX
 
 ## Phase 6 — Decisions
 
-1. Issue detection that proposes a decision without a person starting it.
+1. Done: issue detection that proposes a decision without a person starting it (`backend/app/modules/decisions/detect.py`, `POST /api/v1/decisions/detect`). It proposes from the data itself: an item under its reorder point, duplicate rows, a column that is empty. It never approves anything, and it does not open a second proposal for an issue that already has one open. 4 tests in `test_decision_detection.py`.
 2. Done: a decision now has an owner, an execution state and a measured outcome (`backend/app/modules/decisions/service.py`, `/api/v1/decisions/{id}/assign|start|complete`). Only an approved decision can start; completing needs an outcome value or a note, so a decision cannot be closed silently; a rejected decision cannot be assigned. 8 tests in `test_decision_execution.py`.
 3. Done: `POST /api/v1/decisions/{id}/revise` changes a proposal and writes an immutable `decision_revisions` row with the before and the after and an optional note, readable at `/revisions`. An approved decision cannot be revised: changing the numbers under an approval would make that approval mean something nobody agreed to, and the way to change an approved decision is to propose a new one.
 
 ## Phase 7 — Enterprise operations
 
-1. Alerts and notifications: thresholds, in-app centre, severity, preferences.
-2. Organisation management: branches, departments, profile.
-3. API keys, webhooks and the first integration connector.
-4. Scheduled report delivery.
+1. Done: alerts and notifications: thresholds on a KPI or a metric, an in-app centre with severity, and per-person notification preferences. `/alerts`, `assets/alerts.js`; `test_alerts.py`.
+2. Partly done: the organisation profile and its people are managed (settings page, members page, roles and invitations; `test_members.py`, `test_tenancy.py`, `test_api_invitations.py`). Branches and departments exist as tables in `identity/models.py` with their columns and relationships, but nothing creates or lists them yet: there is no route and no page for them. That is a real gap, not a styling one.
+3. Done: API keys, webhooks and the first integration connector. A key is shown once and stored hashed; a webhook is signed with its own secret; the connector is the database source in Phase 3. `test_api_keys.py`, `test_webhooks.py`, `test_webhook_secret.py`, `test_api_sources.py`.
+4. Done: scheduled report delivery, with the schedule, the recipient and the delivery record per report. `test_report_delivery.py`.
 
 ## Phase 8 — Production readiness
 
-1. PostgreSQL deployment exercised end to end.
-2. Load test with a documented ceiling.
-3. Penetration test and remediation.
-4. Backup and restore procedure for the volume.
+1. Partly done: the code path is exercised against a PostgreSQL schema and its dialect differences are tested (`test_postgres_compatibility.py`, `docs/postgres-schema.sql`, `scripts/postgres-schema.sh`), but a live PostgreSQL deployment has not been run from this environment: there is no PostgreSQL server and no Docker here, and the production database is on the owner's Railway account, which is read-only for this work. Recorded in `docs/POSTGRES.md` and the QA report as BLOCKED, not as done.
+2. Done: a load test with a documented ceiling (`scripts/load_test.py`, `docs/LOAD_TEST.md`): the single worker saturates near 104 requests per second on the page routes while `/health` reaches 536-571; the ceiling is the worker, not the database.
+3. Partly done: the security review and its remediations are recorded (`docs/SECURITY_REVIEW.md`, `docs/SECURITY_AUDIT.md`, `docs/SECURITY_DESIGN.md`, `test_permissions.py`, `test_tenant_isolation.py`, `test_qa_round3.py`), including the sign-in CSRF gap and the production redirect loop found in this round. A third-party penetration test has not been run.
+4. Done: a backup and restore procedure that is tested by restoring: `scripts/backup.py` writes the database and its files, and `test_backup.py` backs up a database with rows, damages the live one, restores, and checks the rows came back.
