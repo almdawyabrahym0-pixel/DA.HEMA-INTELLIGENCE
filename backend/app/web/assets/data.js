@@ -337,6 +337,23 @@
 
   /* The organisation at a glance: counts the server computed, each one from
      this organisation's own rows. A number nobody measured says so. */
+  /* A deployment that keeps its database on the container filesystem loses
+     every account and every row on the next deploy. That is not something a
+     person should find out afterwards, so the page says it. */
+  function warnAboutStorage() {
+    var box = document.getElementById("storage-warning");
+    if (!box) return;
+    fetch("/api/v1/meta", { credentials: "same-origin", cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (body) {
+        var persistent = body && body.database ? body.database.persistent : null;
+        if (persistent !== false) return;
+        box.textContent = t("storage.atRisk");
+        box.className = "alert error";
+      })
+      .catch(function () { /* the page works without the warning */ });
+  }
+
   function loadOverview() {
     var cards = document.getElementById("ov-cards");
     if (!cards) return;
@@ -1000,6 +1017,7 @@
     if (mapButton) mapButton.addEventListener("click", saveMapping);
     loadDatasets();
     loadOverview();
+    warnAboutStorage();
     var langButton = document.getElementById("lang");
     if (langButton) langButton.addEventListener("click", function () { setTimeout(refreshLanguage, 0); });
   }

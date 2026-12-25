@@ -15,6 +15,7 @@ router = APIRouter(tags=["meta"])
 class DatabaseInfo(BaseModel):
     driver: str
     path: str | None = None
+    persistent: bool | None = None
 
 
 class MailInfo(BaseModel):
@@ -40,6 +41,9 @@ def meta(request: Request) -> MetaResponse:
     if engine is not None and engine.url.get_backend_name() == "sqlite":
         name = engine.url.database or ""
         database.path = str(Path(name).resolve()) if name and name != ":memory:" else name
+        from app.api.routes.health import storage_is_persistent
+
+        database.persistent = storage_is_persistent(engine)
 
     # This list is what the product actually does. It used to describe the
     # foundation only and call analytics, forecasting, optimisation and

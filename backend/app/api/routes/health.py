@@ -10,6 +10,30 @@ from app.db.health import check_database
 
 router = APIRouter(tags=["health"])
 
+def storage_is_persistent(engine) -> bool | None:
+    """Whether the database file sits on a mount that outlives the container.
+
+    A SQLite file on a container filesystem is deleted with the container, so
+    every deploy silently replaces the whole database. That is what happened on
+    the hosted deployment: accounts and their data disappeared on a deploy. The
+    probe answers the question instead of leaving it to be discovered.
+    """
+
+    import os
+
+    if engine is None or engine.url.get_backend_name() != "sqlite":
+        return None  # a server database keeps its own storage
+    name = engine.url.database or ""
+    if not name or name == ":memory:":
+        return False
+    directory = os.path.dirname(os.path.abspath(name)) or "/"
+    try:
+        return bool(os.path.ismount(directory))
+    except OSError:
+        return False
+
+
+
 
 @router.get("/health", summary="Liveness probe")
 def liveness() -> dict[str, str]:
@@ -67,4 +91,18 @@ def readiness(request: Request, response: Response) -> dict[str, object]:
         revision = None
 
     components["schema"] = {"status": "ok", "revision": revision, "tables": tables}
-    return {"status": "ok", "components": components, "revision": revision, "tables": tables}
+    persistent = storage_is_persistent(engine)
+    components["storage"] = {
+        "status": "ok" if persistent is not False else "at risk",
+        "persistent": persistent,
+        "note": None if persistent is not False else (
+            "the database is a file on the container filesystem: a deploy replaces it"
+        ),
+    }
+    return {
+        "status": "ok",
+        "components": components,
+        "revision": revision,
+        "tables": tables,
+        "storage_persistent": persistent,
+    }

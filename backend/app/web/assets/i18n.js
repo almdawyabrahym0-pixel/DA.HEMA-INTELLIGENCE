@@ -400,6 +400,7 @@ window.DAHEMA_I18N = {
 (function () {
   var extra = {
     en: {
+      "storage.atRisk": "This deployment keeps its database on the container filesystem, so the next deploy replaces it and every account and row with it. Attach a persistent volume at /data before anyone puts real data here.",
       "ov.title": "The organisation at a glance",
       "ov.sub": "Every number here is counted from your own records. A number nobody measured says so.",
       "ov.activity": "Recent activity",
@@ -645,6 +646,7 @@ window.DAHEMA_I18N = {
       "data.type.mixed": "Mixed"
     },
     ar: {
+      "storage.atRisk": "النشرة دي بتحفظ قاعدة البيانات على نظام ملفات الحاوية، فأول نشر جديد بيستبدلها ومعاها كل الحسابات والصفوف. اربط تخزين دائم على /data قبل أي بيانات حقيقية.",
       "ov.title": "نظرة عامة على المؤسسة",
       "ov.sub": "كل رقم هنا محسوب من سجلاتك انت. وأي رقم محدش قاسه بيقول كده.",
       "ov.activity": "آخر النشاط",
