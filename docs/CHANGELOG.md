@@ -5,6 +5,7 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- QA Phase 6, partial: all fourteen pages answer in both languages, /decisions exercised in Chrome at desktop in English and Arabic and at 390 px with no console error, and BUG-010 found (the header clips at mobile width); the rest of the sweep is listed as owed in docs/testing/UX_TEST_REPORT.md
 - QA Phases 4, 5 and 7: 16 tenant-isolation and role-matrix tests with no cross-tenant access found, and the OWASP-style pass written up in docs/testing/SECURITY_TEST_REPORT.md
 - QA Phase 3: eight database integrity tests (cascades across decisions, notifications and schedules, rollback mid-write, not-null and foreign-key refusals) plus a 5000-row volume measurement, recorded in docs/testing/REGRESSION_TEST_REPORT.md
 - QA Phase 2: 42 negative-path API tests covering anonymity, unknown and malformed ids, wrong-shaped bodies, missing methods and nine cross-organisation resource types, all passing, with the results in docs/testing/API_TEST_REPORT.md
