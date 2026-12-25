@@ -482,7 +482,7 @@
   /* The rows a KPI was computed from, so a number can be checked instead of
      trusted. Uses the same period filter as the cards above it. */
   function loadRows(datasetId, kpi) {
-    var wrap = document.getElementById("kpi-rows");
+    var wrap = document.getElementById("kpi-detail-rows");
     if (!wrap || !datasetId) return;
     var start = document.getElementById("start");
     var end = document.getElementById("end");

@@ -73,3 +73,50 @@ def test_the_old_token_names_still_point_at_the_palette(api_client):
     assert "--navy-900: var(--ink-900)" in body
     assert "--electric: var(--blue-600)" in body
     assert "--cyan: var(--cyan-500)" in body
+
+
+WEB = pathlib.Path(__file__).resolve().parents[1] / "app" / "web"
+
+
+def test_every_sidebar_section_link_points_at_a_section_that_exists():
+    """BUG-QA-001: two section links pointed at anchors the page does not have.
+
+    Forecasts and Decisions became pages of their own, but the sidebar kept the
+    two in-page links to them. Clicking either did nothing, on every page.
+    """
+    from app.web.shell import OVERVIEW_SECTIONS
+
+    overview = (WEB / "app.html").read_text(encoding="utf-8")
+    for href, _i18n, label in OVERVIEW_SECTIONS:
+        assert href.startswith("#"), href
+        assert 'id="%s"' % href[1:] in overview, (
+            "the sidebar section link %r (%s) has no target in app.html, so the "
+            "link does nothing when clicked (BUG-QA-001)" % (href, label)
+        )
+
+
+def test_the_section_links_only_appear_on_the_page_that_has_them():
+    """BUG-QA-001: the same dead links sat in the sidebar of every other page."""
+    from app.web.shell import sidebar
+
+    assert 'class="nav-sections"' in sidebar("overview")
+    for active in ("executive", "analytics", "planning", "reports", "quality",
+                   "sources", "sync", "decisions", "alerts", "members",
+                   "integrations", "settings", "documentation"):
+        assert 'class="nav-sections"' not in sidebar(active), (
+            "the overview section links are in the sidebar of %r, where their "
+            "anchors do not exist (BUG-QA-001)" % active
+        )
+
+
+def test_no_page_repeats_an_element_id():
+    """BUG-QA-002: the overview page used the id "kpi-rows" twice.
+
+    The KPI strip's "Rows imported" value and the analytics section's "rows
+    behind this KPI" container shared one id, so getElementById always returned
+    the first one and the analytics table was written into the small KPI cell.
+    """
+    for page in sorted(WEB.glob("*.html")):
+        ids = re.findall(r'\sid="([^"]+)"', page.read_text(encoding="utf-8"))
+        dupes = sorted({i for i in ids if ids.count(i) > 1})
+        assert not dupes, "%s repeats these ids: %s (BUG-QA-002)" % (page.name, dupes)

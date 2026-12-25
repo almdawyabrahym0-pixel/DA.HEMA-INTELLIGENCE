@@ -39,11 +39,12 @@ MODULES: tuple[tuple[str, str, str, str], ...] = (
     ("documentation", "/docs", "nav.docs", "Documentation"),
 )
 
-# Sections inside the overview page, shown under the module links.
+# Sections inside the overview page, shown under the module links on that page
+# only. Forecasts and Decisions used to be sections of the overview page and now
+# have pages of their own, so the two entries that pointed at them are gone: the
+# anchors had no target and the links did nothing (BUG-QA-001).
 OVERVIEW_SECTIONS: tuple[tuple[str, str, str], ...] = (
     ("#analytics", "app.nav.analytics", "Analytics"),
-    ("#forecasts", "app.nav.forecasts", "Forecasts"),
-    ("#decisions", "app.nav.decisions", "Decisions"),
     ("#audit", "app.nav.audit", "Audit trail"),
 )
 
@@ -87,15 +88,23 @@ def topbar(active: str) -> str:
 
 
 def sidebar(active: str) -> str:
+    # The section links are in-page anchors, so they only mean anything on the
+    # page that carries those sections. On every other page they did nothing
+    # when clicked (BUG-QA-001).
+    sections = ""
+    if active == "overview":
+        sections = (
+            '    <nav class="nav-sections">\n'
+            f"{section_links()}\n"
+            "    </nav>\n"
+        )
     return (
         '<aside class="sidebar">\n'
         '    <a class="brand" href="/"><span class="dot"></span> DA.HEMA</a>\n'
         '    <nav class="nav-modules">\n'
         f"{module_links(active)}\n"
         "    </nav>\n"
-        '    <nav class="nav-sections">\n'
-        f"{section_links()}\n"
-        "    </nav>\n"
+        + sections +
         '    <p class="sidebar-tagline" data-i18n="app.tagline">'
         "Turn business data into smarter decisions.</p>\n"
         "  </aside>"

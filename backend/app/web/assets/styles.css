@@ -306,8 +306,8 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .kpi-card.clickable { cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
 .kpi-card.clickable:hover { border-color: rgba(90, 170, 255, 0.6); }
 .kpi-card.clickable:focus { outline: 2px solid rgba(90, 170, 255, 0.7); outline-offset: 2px; }
-#kpi-rows { margin-block-start: 22px; }
-#kpi-rows table.grid { margin-block-start: 10px; }
+#kpi-detail-rows { margin-block-start: 22px; }
+#kpi-detail-rows table.grid { margin-block-start: 10px; }
 
 /* ---------------- executive dashboard ---------------- */
 .exec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-block-end: 8px; }
