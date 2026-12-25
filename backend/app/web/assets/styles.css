@@ -801,3 +801,16 @@ table.audit td { color: var(--slate-300); }
 table.grid { display: table; }
 
 .builder-grid--wide { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+/* --- planning and data quality: the same labelled control row --- */
+.form-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-block-end: 18px; }
+.form-row .ctl { flex: 0 1 auto; min-width: 156px; }
+.form-row .ctl > select { max-width: 240px; }
+.form-row > .btn { height: 40px; padding: 0 20px; }
+.form-row + p.muted { margin-block: -6px 12px; }
+@media (max-width: 700px) {
+  .form-row { width: 100%; }
+  .form-row .ctl { flex: 1 1 100%; min-width: 0; }
+  .form-row .ctl > select { max-width: none; }
+  .form-row > .btn { width: 100%; }
+}

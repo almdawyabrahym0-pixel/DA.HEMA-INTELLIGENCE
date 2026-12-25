@@ -76,3 +76,42 @@ def test_the_new_control_labels_exist_in_both_languages(api_client):
     ):
         assert body.count('"%s"' % key) == 2, "missing a language for %s" % key
     assert "المقارنة" in body and "اسم المؤشر" in body
+
+
+@pytest.fixture()
+def planning_html(api_client):
+    response = api_client.get("/planning")
+    assert response.status_code == 200
+    return response.text
+
+
+@pytest.fixture()
+def quality_html(api_client):
+    response = api_client.get("/quality")
+    assert response.status_code == 200
+    return response.text
+
+
+def test_every_planning_control_has_a_label_pointing_at_it(planning_html):
+    blocks = re.findall(r'<div class="ctl">(.*?)</div>', planning_html, re.S)
+    assert len(blocks) >= 10, "planning should group its controls"
+    for block in blocks:
+        label = re.search(r'<label for="([^"]+)"', block)
+        assert label, "a control block without a label: %r" % block[:120]
+        assert 'id="%s"' % label.group(1) in block
+
+
+def test_every_quality_control_has_a_label_pointing_at_it(quality_html):
+    blocks = re.findall(r'<div class="ctl">(.*?)</div>', quality_html, re.S)
+    assert len(blocks) == 3, "dataset, correction and column should each be labelled"
+    for block in blocks:
+        label = re.search(r'<label for="([^"]+)"', block)
+        assert label and 'id="%s"' % label.group(1) in block
+
+
+def test_the_quality_table_sits_in_a_panel_like_every_other_table(quality_html):
+    start = quality_html.index('id="quality-table"')
+    panel = quality_html.rfind('<section class="panel"', 0, start)
+    assert panel != -1, "the dataset score table should sit inside a panel"
+    assert quality_html.index("</table>", start) > panel
+    assert 'data-i18n="quality.datasets.title"' in quality_html

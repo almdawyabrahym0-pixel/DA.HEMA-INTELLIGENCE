@@ -20,13 +20,10 @@
       <h2 data-i18n="plan.forecast.title">Forecast</h2>
       <p data-i18n="plan.forecast.sub">Five models are fitted and scored on the last months they never saw. The one with the lowest measured error wins, and its parameters are listed.</p>
     </div>
-    <div class="filters" style="flex-wrap:wrap;gap:10px">
-      <label for="f-dataset" data-i18n="plan.dataset">Dataset</label>
-      <select id="f-dataset" class="mini-input"></select>
-      <label for="f-periods" data-i18n="plan.forecast.periods">Months ahead</label>
-      <input type="number" id="f-periods" class="mini-input" dir="ltr" value="3" min="1" max="24" />
-      <label for="f-holdout" data-i18n="plan.forecast.holdout">Holdout months</label>
-      <input type="number" id="f-holdout" class="mini-input" dir="ltr" value="3" min="1" max="12" />
+    <div class="form-row">
+      <div class="ctl"><label for="f-dataset" data-i18n="plan.dataset">Dataset</label><select id="f-dataset"></select></div>
+      <div class="ctl"><label for="f-periods" data-i18n="plan.forecast.periods">Months ahead</label><input type="number" id="f-periods" dir="ltr" value="3" min="1" max="24" /></div>
+      <div class="ctl"><label for="f-holdout" data-i18n="plan.forecast.holdout">Holdout months</label><input type="number" id="f-holdout" dir="ltr" value="3" min="1" max="12" /></div>
       <button class="btn btn-primary" type="button" id="f-run" data-i18n="plan.forecast.go">Forecast</button>
     </div>
     <p class="muted" id="f-note"></p>
@@ -56,18 +53,15 @@
       <h2 data-i18n="plan.reorder.title">Reorder point and safety stock</h2>
       <p data-i18n="plan.reorder.sub">Safety stock = z x demand spread x square root of lead time. Reorder point = mean demand over the lead time + safety stock.</p>
     </div>
-    <div class="filters" style="flex-wrap:wrap;gap:10px">
-      <label for="r-dataset" data-i18n="plan.dataset">Dataset</label>
-      <select id="r-dataset" class="mini-input"></select>
-      <label for="r-lead" data-i18n="plan.reorder.lead">Lead time (periods)</label>
-      <input type="number" id="r-lead" class="mini-input" dir="ltr" value="1" min="0.1" step="0.1" />
-      <label for="r-service" data-i18n="plan.reorder.service">Service level</label>
-      <select id="r-service" class="mini-input">
+    <div class="form-row">
+      <div class="ctl"><label for="r-dataset" data-i18n="plan.dataset">Dataset</label><select id="r-dataset"></select></div>
+      <div class="ctl"><label for="r-lead" data-i18n="plan.reorder.lead">Lead time (periods)</label><input type="number" id="r-lead" dir="ltr" value="1" min="0.1" step="0.1" /></div>
+      <div class="ctl"><label for="r-service" data-i18n="plan.reorder.service">Service level</label><select id="r-service">
         <option value="0.90">90%</option>
         <option value="0.95" selected>95%</option>
         <option value="0.975">97.5%</option>
         <option value="0.99">99%</option>
-      </select>
+      </select></div>
       <button class="btn btn-primary" type="button" id="r-run" data-i18n="plan.reorder.go">Compute</button>
     </div>
     <p class="muted" id="r-note"></p>
@@ -88,12 +82,11 @@
       <h2 data-i18n="plan.scenario.title">Compare two scenarios</h2>
       <p data-i18n="plan.scenario.sub">Save two sets of assumptions and compare them. Both sides are recomputed when you compare, so nothing shown here is a stale number.</p>
     </div>
-    <div class="filters" style="flex-wrap:wrap;gap:10px">
-      <label for="s-dataset" data-i18n="plan.dataset">Dataset</label>
-      <select id="s-dataset" class="mini-input"></select>
-      <input type="text" id="s-name" class="mini-input" placeholder="Tight budget" style="min-width:150px" />
-      <input type="number" id="s-budget" class="mini-input" dir="ltr" placeholder="budget" />
-      <input type="number" id="s-capacity" class="mini-input" dir="ltr" placeholder="storage limit" />
+    <div class="form-row">
+      <div class="ctl"><label for="s-dataset" data-i18n="plan.dataset">Dataset</label><select id="s-dataset"></select></div>
+      <div class="ctl"><label for="s-name" data-i18n="plan.scenario.name">Scenario</label><input type="text" id="s-name" placeholder="Tight budget" style="min-width:150px" /></div>
+      <div class="ctl"><label for="s-budget" data-i18n="plan.scenario.budget">Budget</label><input type="number" id="s-budget" dir="ltr" placeholder="budget" /></div>
+      <div class="ctl"><label for="s-capacity" data-i18n="plan.scenario.capacity">Storage</label><input type="number" id="s-capacity" dir="ltr" placeholder="storage limit" /></div>
       <button class="btn btn-ghost" type="button" id="s-save" data-i18n="plan.scenario.save">Save scenario</button>
     </div>
     <table class="grid hidden" id="s-table">
