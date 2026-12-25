@@ -23,7 +23,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_permission
-from app.modules.data import service
+from app.modules.data import service, sources
 from app.modules.data.service import DataError, DatasetNotFoundError
 from app.modules.identity.access import Principal
 
@@ -335,6 +335,159 @@ def reimport_dataset(
         raise HTTPException(status_code=error.status_code, detail=error.message) from error
     session.commit()
     session.refresh(dataset)
+    return _detail(session, dataset, service.latest_run(session, dataset))
+
+
+class SourceBody(BaseModel):
+    id: str
+    name: str
+    kind: str
+    host: str | None
+    port: int | None
+    database: str
+    username: str | None
+    last_test_at: str | None
+    last_test_ok: bool | None
+    last_test_message: str | None
+
+
+class SourceListResponse(BaseModel):
+    count: int
+    sources: list[SourceBody]
+
+
+class SourceCreate(BaseModel):
+    name: str
+    kind: str
+    database: str
+    host: str | None = None
+    port: int | None = None
+    username: str | None = None
+    password: str | None = None
+
+
+class SourceTestResult(BaseModel):
+    ok: bool
+    message: str
+    tested_at: str
+
+
+class SourcePull(BaseModel):
+    table: str | None = None
+    query: str | None = None
+    max_rows: int = 20_000
+    name: str | None = None
+
+
+def _source_body(source) -> SourceBody:
+    return SourceBody(
+        id=str(source.id),
+        name=source.name,
+        kind=source.kind,
+        host=source.host,
+        port=source.port,
+        database=source.database,
+        username=source.username,
+        last_test_at=source.last_test_at.isoformat() if source.last_test_at else None,
+        last_test_ok=source.last_test_ok,
+        last_test_message=source.last_test_message,
+    )
+
+
+@router.get("/sources", summary="Database sources this organisation reads from", response_model=SourceListResponse)
+def list_sources(
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> SourceListResponse:
+    items = sources.list_sources(session, principal)
+    return SourceListResponse(count=len(items), sources=[_source_body(item) for item in items])
+
+
+@router.post(
+    "/sources",
+    summary="Register a database source; the password is stored encrypted and never returned",
+    response_model=SourceBody,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_source(
+    body: SourceCreate,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> SourceBody:
+    try:
+        source = sources.create_source(
+            session,
+            principal,
+            name=body.name,
+            kind=body.kind,
+            database=body.database,
+            host=body.host,
+            port=body.port,
+            username=body.username,
+            password=body.password,
+        )
+    except service.DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    return _source_body(source)
+
+
+@router.delete("/sources/{source_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_source(
+    source_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> None:
+    try:
+        sources.delete_source(session, principal, source_id)
+    except sources.SourceNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    session.commit()
+
+
+@router.post("/sources/{source_id}/test", summary="Open a connection and record the result", response_model=SourceTestResult)
+def test_source(
+    source_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> SourceTestResult:
+    try:
+        result = sources.test_source(session, principal, source_id)
+    except sources.SourceNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except service.DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    return SourceTestResult(**result)
+
+
+@router.post(
+    "/sources/{source_id}/pull",
+    summary="Read rows from a source into a new dataset",
+    response_model=DatasetDetail,
+    status_code=status.HTTP_201_CREATED,
+)
+def pull_source(
+    source_id: uuid.UUID,
+    body: SourcePull,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> DatasetDetail:
+    try:
+        dataset = sources.pull_source(
+            session,
+            principal,
+            source_id,
+            table=body.table,
+            query=body.query,
+            max_rows=body.max_rows,
+            name=body.name,
+        )
+    except sources.SourceNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except service.DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
     return _detail(session, dataset, service.latest_run(session, dataset))
 
 

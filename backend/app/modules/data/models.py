@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -217,3 +218,36 @@ class Report(UUIDPrimaryKeyMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
+
+
+SOURCE_KINDS = ("postgresql", "mysql", "sqlite")
+
+
+class DataSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A database this organisation reads from, with its credentials encrypted.
+
+    The password is never stored in clear text and is never returned by the API.
+    ``last_test_at`` and ``last_test_ok`` record what happened the last time
+    someone asked the source to prove it is reachable, so the screen can show a
+    real state instead of an assumption.
+    """
+
+    __tablename__ = "data_sources"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    host: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    port: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    database: Mapped[str] = mapped_column(String(200), nullable=False)
+    username: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    password_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    options: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    last_test_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    last_test_message: Mapped[str | None] = mapped_column(Text, nullable=True)

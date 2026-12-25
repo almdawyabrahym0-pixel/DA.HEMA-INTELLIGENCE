@@ -39,6 +39,11 @@ Every endpoint is under `/api/v1` except `/health`. Authentication is a bearer t
 | POST | `/api/v1/invitations/{token}/accept` | Accept an invitation and sign in (public) | invitations |
 | GET | `/api/v1/invitations/{token}/preview` | What the acceptance page may show (public) | invitations |
 | GET | `/api/v1/data/quality` | Quality history and issue categories for every dataset | data |
+| GET | `/api/v1/data/sources` | Database sources this organisation reads from | sources |
+| POST | `/api/v1/data/sources` | Register a source; the password is stored encrypted and never returned | sources |
+| DELETE | `/api/v1/data/sources/{source_id}` | Remove a source | sources |
+| POST | `/api/v1/data/sources/{source_id}/test` | Open a connection and record the result | sources |
+| POST | `/api/v1/data/sources/{source_id}/pull` | Read rows from a source into a new dataset | sources |
 | POST | `/api/v1/data/datasets/{dataset_id}/reimport` | Import a new file over an existing dataset, keeping its runs | data |
 | GET | `/api/v1/meta` | Build and capability metadata | meta |
 | GET | `/api/v1/me/preferences` | The caller's own interface preferences | preferences |
