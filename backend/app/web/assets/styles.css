@@ -1035,3 +1035,17 @@ table.grid td .btn + .btn { margin-inline-start: 8px; }
 /* The filter hint belongs under the filter rows, not inside the action row
    where it collided with the scatter labels (review item 17). */
 .filter-note { margin: 4px 0 10px; font-size: 13px; }
+
+/* The sign-in and sign-up cards carry the same mark as the app header, and it
+   was reading as a line of small text rather than as the product's mark
+   (review item 18). On the auth cards it is a real brand block. */
+.auth-card .brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+  margin-block-end: 6px;
+}
+.auth-card .brand .dot {
+  width: 16px; height: 16px; border-radius: 5px;
+  background: linear-gradient(135deg, var(--cyan), var(--electric));
+  box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.14);
+}
