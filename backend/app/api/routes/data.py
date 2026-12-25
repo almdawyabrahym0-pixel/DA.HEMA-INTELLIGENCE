@@ -1118,6 +1118,39 @@ def list_workbook_sheets(
 
 
 @router.get(
+    "/datasets/{dataset_id}/impact",
+    summary="What deleting this dataset would remove, counted now",
+)
+def dataset_delete_impact(
+    dataset_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> dict:
+    try:
+        return service.dataset_impact(session, principal, dataset_id)
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+
+
+@router.delete(
+    "/datasets/{dataset_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a dataset, its rows and everything computed from them",
+)
+def delete_dataset(
+    dataset_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> Response:
+    try:
+        service.delete_dataset(session, principal, dataset_id)
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
     "/datasets/{dataset_id}/dashboard",
     summary="KPIs and series computed from the imported rows",
     response_model=DashboardResponse,

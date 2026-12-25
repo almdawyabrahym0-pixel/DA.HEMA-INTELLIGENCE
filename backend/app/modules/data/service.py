@@ -209,6 +209,132 @@ def get_dataset(session: Session, principal: Principal, dataset_id: uuid.UUID) -
     return dataset
 
 
+# ---------------------------------------------------------------- delete
+# What a delete takes with it. Every one of these rows belongs to the dataset
+# and cannot outlive it; a decision is kept, because it is a record of what
+# somebody decided, and it only loses its link to the data it came from.
+DELETED_WITH_DATASET = (
+    "rows", "columns", "import_runs", "import_issues", "reports", "saved_views",
+    "saved_queries", "kpis", "forecasts", "scenarios", "sync_schedules",
+)
+
+
+def dataset_impact(session: Session, principal: Principal, dataset_id: uuid.UUID) -> dict[str, Any]:
+    """Exactly what deleting this dataset would remove, counted now."""
+
+    from app.modules.decisions.models import Decision
+
+    dataset = get_dataset(session, principal, dataset_id)
+
+    def count(model, column) -> int:
+        return int(
+            session.scalar(
+                select(func.count()).select_from(model).where(column == dataset.id)
+            )
+            or 0
+        )
+
+    from app.modules.data.models import (
+        DatasetColumn,
+        DatasetRow,
+        ForecastFit,
+        ImportIssue,
+        ImportRun,
+        KpiDefinition,
+        KpiVersion,
+        Report,
+        SavedQuery,
+        SavedView,
+        Scenario,
+        SyncSchedule,
+    )
+
+    issues = int(
+        session.scalar(
+            select(func.count())
+            .select_from(ImportIssue)
+            .join(ImportRun, ImportRun.id == ImportIssue.import_run_id)
+            .where(ImportRun.dataset_id == dataset.id)
+        )
+        or 0
+    )
+    versions = int(
+        session.scalar(
+            select(func.count())
+            .select_from(KpiVersion)
+            .join(KpiDefinition, KpiDefinition.id == KpiVersion.kpi_id)
+            .where(KpiDefinition.dataset_id == dataset.id)
+        )
+        or 0
+    )
+    return {
+        "dataset_id": str(dataset.id),
+        "name": dataset.name,
+        "rows": count(DatasetRow, DatasetRow.dataset_id),
+        "columns": count(DatasetColumn, DatasetColumn.dataset_id),
+        "import_runs": count(ImportRun, ImportRun.dataset_id),
+        "import_issues": issues,
+        "reports": count(Report, Report.dataset_id),
+        "saved_views": count(SavedView, SavedView.dataset_id),
+        "saved_queries": count(SavedQuery, SavedQuery.dataset_id),
+        "kpis": count(KpiDefinition, KpiDefinition.dataset_id) + versions,
+        "forecasts": count(ForecastFit, ForecastFit.dataset_id),
+        "scenarios": count(Scenario, Scenario.dataset_id),
+        "sync_schedules": count(SyncSchedule, SyncSchedule.dataset_id),
+        "decisions": count(Decision, Decision.dataset_id),
+        "permanent": True,
+    }
+
+
+def delete_dataset(session: Session, principal: Principal, dataset_id: uuid.UUID) -> dict[str, Any]:
+    """Remove the dataset and everything derived from it, and record who did it.
+
+    The impact is counted first and written into the audit entry, so the record
+    says what was lost, not only that something was deleted.
+    """
+
+    from sqlalchemy import delete as sql_delete
+
+    from app.modules.data.models import (
+        DatasetColumn,
+        DatasetRow,
+        ForecastFit,
+        ImportIssue,
+        ImportRun,
+        KpiDefinition,
+        KpiVersion,
+        Report,
+        SavedQuery,
+        SavedView,
+        Scenario,
+        SyncSchedule,
+    )
+
+    dataset = get_dataset(session, principal, dataset_id)
+    impact = dataset_impact(session, principal, dataset_id)
+
+    record_audit(
+        session,
+        action="dataset.deleted",
+        entity_type="dataset",
+        entity_id=dataset.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={key: value for key, value in impact.items() if key != "dataset_id"},
+    )
+
+    run_ids = select(ImportRun.id).where(ImportRun.dataset_id == dataset.id)
+    kpi_ids = select(KpiDefinition.id).where(KpiDefinition.dataset_id == dataset.id)
+    session.execute(sql_delete(ImportIssue).where(ImportIssue.import_run_id.in_(run_ids)))
+    session.execute(sql_delete(KpiVersion).where(KpiVersion.kpi_id.in_(kpi_ids)))
+    for model in (KpiDefinition, ForecastFit, Scenario, SyncSchedule, SavedQuery, SavedView,
+                  Report, ImportRun, DatasetRow, DatasetColumn):
+        session.execute(sql_delete(model).where(model.dataset_id == dataset.id))
+    session.delete(dataset)
+    session.flush()
+    return impact
+
+
 def latest_run(session: Session, dataset: Dataset) -> ImportRun | None:
     statement = (
         select(ImportRun)

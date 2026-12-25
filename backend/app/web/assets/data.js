@@ -251,11 +251,77 @@
       button.type = "button";
       button.addEventListener("click", function () { openDataset(dataset.id); });
       action.appendChild(button);
+      var remove = node("button", "btn btn-ghost", t("data.delete"));
+      remove.type = "button";
+      remove.setAttribute("data-dataset", dataset.id);
+      remove.addEventListener("click", function () { removeDataset(dataset); });
+      action.appendChild(remove);
       row.appendChild(action);
       tbody.appendChild(row);
     });
     table.appendChild(tbody);
     wrap.appendChild(table);
+  }
+
+
+  /* Deleting a dataset takes its rows and everything computed from them with
+     it. The dialog says what will go and how many rows, reports and decisions
+     are affected, and says that it cannot be undone (Phase 3). */
+  function removeDataset(dataset) {
+    fetch("/api/v1/data/datasets/" + dataset.id + "/impact", { headers: authHeaders({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (impact) {
+        if (!impact) {
+          alertBox(t("data.delete.failed"), "bad");
+          return null;
+        }
+        var counts = [
+          t("data.delete.rows") + " " + number(impact.rows),
+          t("data.delete.reports") + " " + number(impact.reports),
+          t("data.delete.decisions") + " " + number(impact.decisions)
+        ].join(" · ");
+        var body = t("data.delete.body")
+          .replace("{name}", dataset.name)
+          .replace("{counts}", counts);
+        var ask = window.DAHEMA_UI && window.DAHEMA_UI.confirm
+          ? window.DAHEMA_UI.confirm({
+              title: t("data.delete.title"),
+              body: body,
+              confirmLabel: t("data.delete.confirm"),
+              cancelLabel: t("data.cancel"),
+              danger: true
+            })
+          : Promise.resolve(window.confirm(body));
+        return ask.then(function (answer) {
+          if (!answer) return null;
+          return fetch("/api/v1/data/datasets/" + dataset.id, {
+            method: "DELETE",
+            headers: authHeaders({}),
+            cache: "no-store"
+          }).then(function (response) {
+            if (!response.ok) throw new Error("delete_failed");
+            if (state.current && state.current.id === dataset.id) state.current = null;
+            clearAfterDelete();
+            loadDatasets();
+            alertBox(t("data.delete.done"), "good");
+          }).catch(function () {
+            alertBox(t("data.delete.failed"), "bad");
+          });
+        });
+      })
+      .catch(function () { alertBox(t("data.delete.failed"), "bad"); });
+  }
+
+  /* Whatever was on screen came from the dataset that just went away. Empty it
+     instead of leaving numbers that no longer have data behind them. */
+  function clearAfterDelete() {
+    ["report-title", "report-kpis", "report-columns", "report-issues", "report-history",
+     "kpi-grid", "kpi-rows", "analytics-trend", "dash-trend", "dash-top"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.innerHTML = "";
+    });
+    var rows = document.getElementById("kpi-detail-rows");
+    if (rows) rows.innerHTML = "";
   }
 
   function openDataset(id) {
