@@ -258,6 +258,14 @@ def login_user(
 
 def resolve_principal(session: Session, token: str) -> Principal:
     """Turn a bearer token into a principal, or fail loudly."""
+    from app.modules.identity.api_keys import ApiKeyError, principal_for_key
+
+    try:
+        keyed = principal_for_key(session, token)
+    except ApiKeyError as error:
+        raise InvalidSessionError(str(error)) from error
+    if keyed is not None:
+        return keyed
     record = session.scalar(
         select(UserSession).where(UserSession.token_hash == hash_token(token))
     )

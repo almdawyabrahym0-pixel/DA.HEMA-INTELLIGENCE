@@ -5,6 +5,7 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- API keys: made once and shown once, stored as a hash, scoped read or write, revocable, usable as a bearer credential, and never able to approve a decision
 - members page: roles change, members are suspended and reactivated, with the last-owner and self-change guards and every change audited
 - a refused change now shows the API's own reason on the page instead of a generic sentence
 - alerts from KPI levels: a sweep measures every KPI, raises only what is at warning or critical, does not repeat an open breach, and notifies the people who can act

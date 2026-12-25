@@ -18,6 +18,7 @@ from sqlalchemy.orm import sessionmaker
 from app.api.routes import (
     alerts,
     analytics,
+    api_keys,
     audit,
     auth,
     data,
@@ -111,6 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(analytics.router, prefix=settings.api_v1_prefix)
     app.include_router(alerts.router, prefix=settings.api_v1_prefix)
     app.include_router(members.router, prefix=settings.api_v1_prefix)
+    app.include_router(api_keys.router, prefix=settings.api_v1_prefix)
 
     # Refuse to start if a file-upload route exists without python-multipart,
     # with a message that names the fix instead of a bare import error.
