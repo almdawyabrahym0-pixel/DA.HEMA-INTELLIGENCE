@@ -46,7 +46,6 @@ The rule through the whole product is that a number nobody measured says so. A f
 - Reports freeze their figures at the moment they are generated, so a report read today still shows what it showed then.
 - Download as CSV, XLSX (summary, KPIs, forecast) or PDF with the definitions and formulas included.
 - Scheduled delivery sends the stored report rather than a fresh query.
-- Reports are produced in Arabic and English.
 
 ### Access and record keeping
 
