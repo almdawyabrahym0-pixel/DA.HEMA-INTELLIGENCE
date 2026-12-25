@@ -214,3 +214,35 @@ of revenue: 3 rows, 3 groups, bars and table drawn) and a real report generated
 device pass. No dependency CVE audit, no PostgreSQL run, no Docker image build,
 no CI history, and no signed-in session against the production database: those
 remain blocked as recorded earlier.
+
+## Closing sweep, phases 3-9 (d796996)
+
+Thirteen signed-in pages, both languages, four widths (1440, 1366, 768, 390):
+104 page loads, measured in Chrome with the cache disabled. Result: 0 horizontal
+overflow (document width equal to the window on every load), 0 console errors,
+0 failed requests, 0 clipped text.
+
+The sweep found one real defect, now fixed: the reports table is 886 px of
+content, and between 700 and 1000 px it widened the whole page instead of
+scrolling inside its panel (window 768, document 933, and the same at 1366 in
+Arabic). The phone containment rule now applies up to 1000 px, so the table
+scrolls inside its card at every width below that. After the change the same
+104 loads all report document width equal to the window.
+
+Two new panels were verified in the browser rather than from the code:
+
+- The organisation overview: six cards reading Datasets 9, Records 50, Data
+  quality 91.5%, Saved reports 6, Decisions waiting 7, Datasets ready to
+  forecast 7, a health line, and five rows of recent activity. The activity cell
+  had been built by handing an element to a text setter and printed
+  "[object HTMLSpanElement]"; it now reads "auth.login". Timestamps arrive from
+  the API as UTC without an offset and were being read as local time; a shared
+  helper now treats a bare timestamp as UTC before formatting it.
+- The multi-filter query builder: one filter kept 5 rows, adding a second kept
+  0, and the server reported both filters in the query it ran. Arabic stacks the
+  two rows and mirrors their labels.
+
+**Still not claimed.** Same list as above, unchanged: no touch, keyboard-only,
+screen-reader or physical-device pass; no dependency CVE audit, no PostgreSQL
+run, no Docker build, no CI history, no third-party penetration test, and no
+signed-in session against the production database.
