@@ -1,0 +1,66 @@
+# Enterprise premium interface upgrade — plan
+
+Status: inspection done, plan agreed, work starting increment by increment. This
+document is the map: what exists, what will change, in which order, and how each
+step is checked before it reaches the live site.
+
+## 1. What exists today (inspected)
+
+- One stylesheet for the whole product: `backend/app/web/assets/styles.css`
+  (468 lines). Tokens live in `:root`: `--navy-900 #070b14`, `--navy-800
+  #0b1220`, `--navy-700 #111b2e`, `--electric #2563eb`, `--cyan #22d3ee`,
+  `--text`, `--muted`, `--faint`, `--line`, `--radius`.
+- 19 HTML pages, each loading `styles.css` plus the scripts it needs. Shared
+  behaviour in `assets/ui.js` (alert and empty helpers), `assets/lang.js`
+  (language and direction), `assets/i18n.js` (642 keys per language),
+  `assets/app.js` (the shell).
+- Components that already exist and only need polish, not replacement: `.panel`,
+  `.kpis`/`.kpi-card`, `table.grid`, `.field`/`.btn` variants, `.alert`,
+  `.filters`, `.sidebar`, `.topline`/`.topbar`.
+- What is inconsistent: colour values are written inline in a few rules
+  (`#cbd5e1`, `#fff`, `#2f6fed`, `#070b14`), the auth-card input rule originally
+  covered only email and password, empty states are a bare sentence in some
+  pages and absent in others, there are no loading skeletons, no toasts, no
+  breadcrumbs, and the mobile shell is a plain stacked column.
+
+## 2. Design system, additive
+
+Introduce the requested palette as new tokens and **map the existing ones onto
+them**, so every rule that already uses `--navy-900` or `--electric` picks up the
+new value without touching hundreds of declarations:
+
+| New token | Value | Replaces |
+| --- | --- | --- |
+| `--ink-900` | `#07111F` | `--navy-900` |
+| `--ink-800` | `#0B1728` | `--navy-800` |
+| `--ink-700` | `#102238` | `--navy-700` |
+| `--ink-600` | `#162B43` | (new: raised surfaces) |
+| `--blue-600` | `#2563EB` | `--electric` |
+| `--blue-500` | `#3B82F6` | (new: hover) |
+| `--cyan-500` | `#06B6D4` | `--cyan` |
+| `--paper` | `#F8FAFC` | `--text` |
+| `--slate-400` | `#94A3B8` | `--muted` |
+
+Old names stay as aliases, so no page or script breaks.
+
+## 3. Order of work, one safe push per step
+
+| Step | What | Files | Check before push |
+| --- | --- | --- | --- |
+| 1 | Token layer + core components: buttons, panels, tables, forms, focus rings, scrollbars, motion | `styles.css` | 4 pages x 2 widths x 2 languages, screenshots inspected |
+| 2 | Shell: sidebar hierarchy, active indicator, page header, breadcrumbs, mobile nav | `styles.css`, `app.js`, page HTML for the breadcrumb slot | same sweep |
+| 3 | Overview: welcome block, KPI cards, onboarding empty state, quick actions, recent imports and alerts | `app.html`, `app.js`, `styles.css`, `i18n.js` | browser at both widths, both languages |
+| 4 | Module polish, one push per pair: executive + analytics; planning + quality; reports + decisions; integrations + settings + members | page HTML where a hook is needed, `styles.css`, page scripts | browser check per pair |
+| 5 | States: loading skeletons, toasts, confirm dialogs, tooltips, inline validation | `ui.js`, `styles.css`, pages that use them | browser check |
+| 6 | Regression: full suite, the 14-page sweep at both widths in both languages, docs updated | tests, `docs/UI_UPGRADE_PLAN.md`, `docs/testing/UX_TEST_REPORT.md` | green suite, clean sweep |
+
+## 4. Rules this work follows
+
+- No page, route, API or schema is removed. Nothing is rebuilt.
+- Every number shown comes from the application's own data. A page with no data
+  shows onboarding guidance, never a zero dressed as a metric.
+- Every control that looks pressable does something; no decorative buttons.
+- Both languages at every step, and Arabic is checked as a mirrored layout in a
+  browser, not as translated strings.
+- Each push is safe on its own: the live site auto-deploys from `main`, so a
+  half-styled page in production is treated as a failure.
