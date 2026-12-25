@@ -176,3 +176,50 @@ def test_the_saved_reports_table_keeps_its_action_column_inside_the_panel(api_cl
     assert "table-wrap" not in html[max(0, start - 200):start], (
         "the reports table must size to the panel, not to max-content"
     )
+
+
+@pytest.fixture()
+def integrations_html(api_client):
+    response = api_client.get("/integrations")
+    assert response.status_code == 200
+    return response.text
+
+
+@pytest.fixture()
+def members_html(api_client):
+    response = api_client.get("/members")
+    assert response.status_code == 200
+    return response.text
+
+
+def test_every_integrations_control_has_a_label_pointing_at_it(integrations_html):
+    blocks = re.findall(r'<div class="ctl">(.*?)</div>', integrations_html, re.S)
+    assert len(blocks) == 3, "key name, scope and webhook URL are labelled controls"
+    for block in blocks:
+        label = re.search(r'<label for="([^"]+)"', block)
+        assert label and 'id="%s"' % label.group(1) in block
+
+
+def test_the_webhook_event_boxes_say_what_they_are(integrations_html):
+    assert 'data-i18n="hooks.events"' in integrations_html
+    body = integrations_html
+    label_at = body.index('data-i18n="hooks.events"')
+    boxes_at = body.index('id="hook-events"')
+    assert label_at < boxes_at, "the label belongs above the event checkboxes"
+
+
+def test_a_members_row_shows_its_state_as_a_state(members_html, api_client):
+    script = api_client.get("/assets/members.js").text
+    assert "state-pill" in script and "state-ok" in script and "state-off" in script
+    css = api_client.get("/assets/styles.css").text
+    assert ".state-pill" in css and ".pill-ok" not in css, (
+        ".pill is the role chip in the top bar; the member state needs its own class"
+    )
+
+
+def test_the_control_bearing_tables_become_cards_on_a_phone(api_client):
+    css = api_client.get("/assets/styles.css").text
+    assert ".cards-mobile thead { display: none; }" in css
+    for page, table_id in (("/members", "members-table"), ("/integrations", "keys-table"), ("/integrations", "hooks-table")):
+        html = api_client.get(page).text
+        assert 'class="grid cards-mobile" id="%s"' % table_id in html, table_id

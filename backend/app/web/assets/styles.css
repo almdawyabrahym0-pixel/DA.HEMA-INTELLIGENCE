@@ -843,3 +843,41 @@ table.grid { display: table; }
 #reports-table td:first-child { white-space: normal; min-width: 150px; }
 #reports-table td:last-child, #reports-table th:last-child { width: 250px; max-width: 250px; white-space: normal; }
 #reports-table td:last-child .btn { margin-block-end: 4px; }
+
+/* --- integrations, members, settings --- */
+.row-label {
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--slate-400); margin-block: 16px 8px;
+}
+[dir="rtl"] .row-label { letter-spacing: 0; }
+/* A member's state reads as a state, not as a word in a column. Named
+   .state-pill because .pill is already the role chip in the top bar. */
+.state-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.state-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.state-ok { color: #6ee7b7; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.32); }
+.state-off { color: var(--slate-400); background: rgba(148, 163, 184, 0.10); border-color: rgba(148, 163, 184, 0.28); }
+
+/* A table with controls in its rows cannot be read through a sideways scroll on
+   a phone: the select or the button is always half outside the card. Below
+   700 px these three tables lay their rows out as cards instead, so every
+   control sits fully inside the panel. */
+@media (max-width: 700px) {
+  .cards-mobile { display: block; white-space: normal; }
+  .cards-mobile thead { display: none; }
+  .cards-mobile tbody { display: block; }
+  .cards-mobile tr {
+    display: block; padding: 14px 14px 12px; margin-block-end: 12px;
+    border: 1px solid var(--line-strong); border-radius: 14px;
+    background: rgba(18, 30, 52, 0.55);
+  }
+  .cards-mobile td { display: block; border: 0; padding: 3px 0; white-space: normal; }
+  .cards-mobile td:first-child { font-size: 15px; font-weight: 600; color: var(--paper); padding-block-end: 6px; }
+  .cards-mobile td select, .cards-mobile td input { width: 100%; max-width: none; }
+  .cards-mobile td:last-child { display: flex; flex-wrap: wrap; gap: 8px; padding-block-start: 10px; }
+  .cards-mobile td:last-child .btn { flex: 1 1 auto; }
+}

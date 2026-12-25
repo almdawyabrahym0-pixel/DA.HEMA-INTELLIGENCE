@@ -18,14 +18,12 @@
   <section class="panel">
     <h2 data-i18n="keys.title">API keys</h2>
     <p class="muted" data-i18n="keys.note">A read key carries only permissions that do not change anything. No key can approve a decision, because a recommendation is accepted by a person.</p>
-    <div class="filters">
-      <label for="key-name" data-i18n="keys.name">Name</label>
-      <input id="key-name" class="mini-input" type="text" placeholder="Nightly export" />
-      <label for="key-scope" data-i18n="keys.scope">Scope</label>
-      <select id="key-scope">
+    <div class="form-row">
+      <div class="ctl"><label for="key-name" data-i18n="keys.name">Name</label><input id="key-name" type="text" placeholder="Nightly export" /></div>
+      <div class="ctl"><label for="key-scope" data-i18n="keys.scope">Scope</label><select id="key-scope">
         <option value="read" data-i18n="keys.read">read</option>
         <option value="write" data-i18n="keys.write">write</option>
-      </select>
+      </select></div>
       <button class="btn btn-primary" type="button" id="key-create" data-i18n="keys.create">Make a key</button>
     </div>
     <div class="secret-box hidden" id="key-secret">
@@ -35,7 +33,7 @@
         <button class="btn btn-ghost" type="button" id="key-copy" data-i18n="keys.copy">Copy</button>
       </div>
     </div>
-    <table class="grid" id="keys-table">
+    <table class="grid cards-mobile" id="keys-table">
       <thead>
         <tr>
           <th data-i18n="keys.col.name">Name</th>
@@ -49,17 +47,17 @@
       </thead>
       <tbody id="keys-body"></tbody>
     </table>
-    <p class="muted hidden" id="keys-empty" data-i18n="keys.empty">No keys yet.</p>
+    <p class="empty hidden" id="keys-empty" data-i18n="keys.empty">No keys yet.</p>
   </section>
 
   <section class="panel">
     <h2 data-i18n="hooks.title">Webhooks</h2>
     <p class="muted" data-i18n="hooks.note">Every delivery is signed with the webhook's own secret, in an X-DAHEMA-Signature header, so the receiver can prove the message came from here.</p>
-    <div class="filters">
-      <label for="hook-url" data-i18n="hooks.url">URL</label>
-      <input id="hook-url" class="mini-input" type="text" placeholder="https://receiver.example/hook" />
+    <div class="form-row">
+      <div class="ctl"><label for="hook-url" data-i18n="hooks.url">URL</label><input id="hook-url" type="text" placeholder="https://receiver.example/hook" /></div>
       <button class="btn btn-primary" type="button" id="hook-create" data-i18n="hooks.create">Register</button>
     </div>
+    <p class="row-label" data-i18n="hooks.events">Events to send</p>
     <div class="filters" id="hook-events"></div>
     <div class="secret-box hidden" id="hook-secret">
       <strong data-i18n="hooks.secretTitle">Signing secret. Copy it now; it is not shown again.</strong>
@@ -68,7 +66,7 @@
         <button class="btn btn-ghost" type="button" id="hook-copy" data-i18n="keys.copy">Copy</button>
       </div>
     </div>
-    <table class="grid" id="hooks-table">
+    <table class="grid cards-mobile" id="hooks-table">
       <thead>
         <tr>
           <th data-i18n="hooks.col.url">URL</th>
@@ -79,7 +77,7 @@
       </thead>
       <tbody id="hooks-body"></tbody>
     </table>
-    <p class="muted hidden" id="hooks-empty" data-i18n="hooks.empty">No webhooks yet.</p>
+    <p class="empty hidden" id="hooks-empty" data-i18n="hooks.empty">No webhooks yet.</p>
     <div id="hook-deliveries"></div>
   </section>
 </main>
