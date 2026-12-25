@@ -130,7 +130,7 @@ Evidence shorthand: `pytest:<file>::<test>` is an existing automated test;
 | DB-02 | The chain reverses | A migrated database | downgrade to base | Every migration reverses | PASS | HIGH | pytest:test_migrations.py |
 | DB-03 | Revision ids are unique with one root | none | Static scan | No duplicate, one root, no unknown parent | PASS | HIGH | pytest:test_postgres_compatibility.py |
 | DB-04 | Constraints hold | A migrated database | Insert a duplicate slug, a bad foreign key | Each is refused | PASS | HIGH | pytest:test_schema_constraints.py |
-| DB-05 | A transaction rolls back cleanly | A migrated database | Force a failure mid-write | No partial row | PLANNED | HIGH | — |
+| DB-05 | A transaction rolls back cleanly | A migrated database | Force a failure mid-write | No partial row | PASS | HIGH | pytest:test_database_integrity.py |
 | DB-06 | A backup restores | A database with rows | Back up, delete rows, restore | Every row returns with the same schema version | PASS | CRITICAL | pytest:test_backup.py |
 | DB-07 | PostgreSQL DDL is generated | none | alembic upgrade head --sql | 831 lines of PostgreSQL DDL, no error | PASS | HIGH | docs/postgres-schema.sql |
 | DB-08 | The app runs against a live PostgreSQL | A server | Migrate and start | BLOCKED — no server binary and no Docker in this environment | BLOCKED | HIGH | docs/POSTGRES.md |
