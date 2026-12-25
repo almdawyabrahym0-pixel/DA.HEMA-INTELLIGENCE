@@ -223,3 +223,32 @@ def test_the_control_bearing_tables_become_cards_on_a_phone(api_client):
     for page, table_id in (("/members", "members-table"), ("/integrations", "keys-table"), ("/integrations", "hooks-table")):
         html = api_client.get(page).text
         assert 'class="grid cards-mobile" id="%s"' % table_id in html, table_id
+
+
+def test_the_shared_ui_layer_offers_toasts_dialogs_and_skeletons(api_client):
+    script = api_client.get("/assets/ui.js").text
+    for name in ("toast:", "confirm:", "skeleton:", "clearSkeleton:"):
+        assert name in script, name
+    css = api_client.get("/assets/styles.css").text
+    for selector in (".toast-stack", ".dialog-backdrop", ".skeleton-bar", "[data-tip]"):
+        assert selector in css, selector
+
+
+def test_destructive_actions_ask_first(api_client):
+    members = api_client.get("/assets/members.js").text
+    suspend_at = members.index("/suspend")
+    assert members.rindex("ask({", 0, suspend_at) != -1, (
+        "suspending a person must go through the confirmation dialog"
+    )
+    integrations = api_client.get("/assets/integrations.js").text
+    for call in ("/api-keys/", "/webhooks/"):
+        at = integrations.index(call)
+        assert integrations.rindex("ask({", 0, at) != -1, call
+    reports = api_client.get("/assets/reports.js").text
+    assert "confirm.deleteReport.title" in reports
+
+
+def test_a_successful_action_also_raises_a_toast(api_client):
+    for page in ("members", "reports", "integrations"):
+        script = api_client.get("/assets/%s.js" % page).text
+        assert "DAHEMA_UI.toast" in script, page

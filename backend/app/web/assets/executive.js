@@ -41,6 +41,7 @@
     return element;
   }
   function alertBox(message, kind) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("exec-alert", message, kind);
   }
 

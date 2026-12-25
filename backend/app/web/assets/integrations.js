@@ -32,7 +32,13 @@
     if (text !== undefined && text !== null) element.textContent = String(text);
     return element;
   }
+  function ask(options) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.confirm) return window.DAHEMA_UI.confirm(options);
+    return Promise.resolve(window.confirm(options.title || "Are you sure?"));
+  }
+
   function alertBox(message, kind) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
     var box = document.getElementById("integrations-alert");
     if (!box) return;
     box.textContent = message;
@@ -75,6 +81,7 @@
   }
 
   function loadKeys() {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.skeleton) window.DAHEMA_UI.skeleton("keys-body", 2);
     return fetch("/api/v1/api-keys", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : []; })
       .then(function (keys) {
@@ -97,9 +104,16 @@
             var revoke = node("button", "btn btn-ghost", t("keys.revoke"));
             revoke.type = "button";
             revoke.addEventListener("click", function () {
-              send("/api/v1/api-keys/" + key.id, "DELETE")
-                .then(function () { alertBox(t("keys.revokedNow"), "ok"); loadKeys(); })
-                .catch(function (error) { alertBox(error.message, "error"); });
+              ask({
+                title: t("confirm.revokeKey.title"),
+                body: t("confirm.revokeKey.body"),
+                confirmLabel: t("keys.revoke")
+              }).then(function (yes) {
+                if (!yes) return;
+                send("/api/v1/api-keys/" + key.id, "DELETE")
+                  .then(function () { alertBox(t("keys.revokedNow"), "ok"); loadKeys(); })
+                  .catch(function (error) { alertBox(error.message, "error"); });
+              });
             });
             actions.appendChild(revoke);
           }
@@ -145,6 +159,7 @@
   }
 
   function loadHooks() {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.skeleton) window.DAHEMA_UI.skeleton("hooks-body", 2);
     return fetch("/api/v1/webhooks", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : []; })
       .then(function (hooks) {
@@ -167,9 +182,16 @@
           var remove = node("button", "btn btn-ghost", t("hooks.remove"));
           remove.type = "button";
           remove.addEventListener("click", function () {
-            send("/api/v1/webhooks/" + hook.id, "DELETE")
-              .then(function () { alertBox(t("hooks.removed"), "ok"); loadHooks(); })
-              .catch(function (error) { alertBox(error.message, "error"); });
+            ask({
+              title: t("confirm.removeHook.title"),
+              body: t("confirm.removeHook.body"),
+              confirmLabel: t("hooks.remove")
+            }).then(function (yes) {
+              if (!yes) return;
+              send("/api/v1/webhooks/" + hook.id, "DELETE")
+                .then(function () { alertBox(t("hooks.removed"), "ok"); loadHooks(); })
+                .catch(function (error) { alertBox(error.message, "error"); });
+            });
           });
           actions.appendChild(remove);
           row.appendChild(actions);

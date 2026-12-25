@@ -34,7 +34,13 @@
     if (text !== undefined && text !== null) element.textContent = String(text);
     return element;
   }
+  function ask(options) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.confirm) return window.DAHEMA_UI.confirm(options);
+    return Promise.resolve(window.confirm(options.title || "Are you sure?"));
+  }
+
   function alertBox(message, kind) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
     var box = document.getElementById("members-alert");
     if (!box) return;
     box.textContent = message;
@@ -63,6 +69,7 @@
   }
 
   function load() {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.skeleton) window.DAHEMA_UI.skeleton("members-body", 3);
     return fetch("/api/v1/members", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
       .then(function (response) {
         if (!response.ok) throw new Error(t("members.refused"));
@@ -108,9 +115,16 @@
             var suspend = node("button", "btn btn-ghost", t("members.suspend"));
             suspend.type = "button";
             suspend.addEventListener("click", function () {
-              send("/api/v1/members/" + member.user_id + "/suspend", "POST")
-                .then(function () { alertBox(member.full_name + ": " + t("members.suspended"), "ok"); load(); })
-                .catch(function (error) { alertBox(error.message, "error"); });
+              ask({
+                title: t("confirm.suspend.title"),
+                body: member.full_name + " " + t("confirm.suspend.body"),
+                confirmLabel: t("members.suspend")
+              }).then(function (yes) {
+                if (!yes) return;
+                send("/api/v1/members/" + member.user_id + "/suspend", "POST")
+                  .then(function () { alertBox(member.full_name + ": " + t("members.suspended"), "ok"); load(); })
+                  .catch(function (error) { alertBox(error.message, "error"); });
+              });
             });
             actions.appendChild(suspend);
           } else {

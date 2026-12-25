@@ -32,7 +32,13 @@
     if (text !== undefined && text !== null) element.textContent = String(text);
     return element;
   }
+  function ask(options) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.confirm) return window.DAHEMA_UI.confirm(options);
+    return Promise.resolve(window.confirm(options.title || "Are you sure?"));
+  }
+
   function alertBox(message, kind) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("reports-alert", message, kind);
   }
   function periodLabel(report) {
@@ -55,6 +61,7 @@
   }
 
   function loadReports() {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.skeleton) window.DAHEMA_UI.skeleton("reports-body", 3);
     return fetch("/api/v1/reports", { headers: headers({}), cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : { reports: [] }; })
       .then(function (payload) {
@@ -173,6 +180,17 @@
   }
 
   function removeReport(id) {
+    ask({
+      title: t("confirm.deleteReport.title"),
+      body: t("confirm.deleteReport.body"),
+      confirmLabel: t("reports.delete")
+    }).then(function (yes) {
+      if (!yes) return;
+      deleteReport(id);
+    });
+  }
+
+  function deleteReport(id) {
     fetch("/api/v1/reports/" + id, { method: "DELETE", headers: headers({}), cache: "no-store" })
       .then(function (response) {
         if (!response.ok && response.status !== 204) throw new Error(t("reports.deleteFailed"));

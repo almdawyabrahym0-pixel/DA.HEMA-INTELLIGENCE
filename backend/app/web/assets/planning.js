@@ -9,6 +9,7 @@
     return match ? decodeURIComponent(match[1]) : "";
   }
   function alertBox(message, kind) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("plan-alert", message, kind);
   }
   function api(path, options) {

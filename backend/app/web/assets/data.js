@@ -53,6 +53,7 @@
   }
 
   function alertBox(message, kind) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
     var box = document.getElementById("data-alert");
     if (!box) return;
     box.textContent = message;
