@@ -4,6 +4,14 @@
 
   var scenarios = [];
 
+  /* The language lives in one place: the cookie the server reads too. */
+  function label(key, fallback) {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var lang = match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+    var dict = window.DAHEMA_I18N || {};
+    var table = dict[lang] || {};
+    return typeof table[key] === "string" ? table[key] : fallback;
+  }
   function csrf() {
     var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
@@ -102,7 +110,7 @@
     })
       .then(function (payload) {
         document.getElementById("r-note").textContent =
-          "z = " + payload.z + " (service level " + payload.z_from_table + "). " + payload.note;
+          "z = " + payload.z + " (" + label("plan.serviceLevel", "service level") + " " + payload.z_from_table + "). " + payload.note;
         var body = document.getElementById("r-body");
         var table = document.getElementById("r-table");
         body.innerHTML = "";

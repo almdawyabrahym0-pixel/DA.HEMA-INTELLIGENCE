@@ -106,3 +106,117 @@ def lang_from(cookies: Any) -> str:
     except Exception:  # noqa: BLE001 - a request without cookies is English
         value = ""
     return "ar" if str(value).lower().startswith("ar") else "en"
+
+
+# --- the error envelope ------------------------------------------------------
+# A validation failure or a refused request shows its message to the reader, so
+# the messages the API raises need an Arabic version too (BUG-QA-004). The
+# envelope itself does not change: code, message, request_id and details stay.
+ARABIC.update({
+    "Request validation failed": "التحقق من الطلب فشل.",
+    "Not Found": "مش موجود.",
+    "missing bearer token": "محتاج تسجيل دخول.",
+    "missing or invalid CSRF token": "التوكن مش موجود أو غلط.",
+    "invalid email or password": "البريد أو كلمة السر غلط.",
+    "This installation already has an account. Sign in instead.":
+        "التنصيب ده فيه حساب بالفعل. سجّل الدخول.",
+    "Too many sign-in attempts. Wait a few minutes and try again.":
+        "محاولات دخول كتير. استنى شوية وجرّب تاني.",
+    "Too many reset requests. Wait a few minutes and try again.":
+        "طلبات تغيير كلمة سر كتير. استنى شوية وجرّب تاني.",
+    "Too many sign-ups from here. Wait a few minutes and try again.":
+        "تسجيلات كتير من هنا. استنى شوية وجرّب تاني.",
+    "That does not look like an email address.": "ده مش شكل بريد إلكتروني.",
+    "Both addresses must look like email addresses.": "العنوانين لازم يكونوا بريد إلكتروني.",
+    "Dates must be in YYYY-MM-DD format.": "التواريخ لازم تكون بصيغة YYYY-MM-DD.",
+    "The file is too large.": "الملف كبير أوي.",
+    "no order for this decision": "مفيش طلب مرتبط بالقرار ده.",
+    "Dataset not found.": "الملف مش موجود.",
+    "Decision not found.": "القرار مش موجود.",
+    "Report not found.": "التقرير مش موجود.",
+    "Invitation not found.": "الدعوة مش موجودة.",
+    "An account already exists for that address.": "فيه حساب بالفعل بالبريد ده.",
+    "That person is already a member of this organisation.":
+        "الشخص ده عضو في المؤسسة بالفعل.",
+    "A name is required for a saved view.": "لازم اسم للعرض المحفوظ.",
+    "A webhook needs at least one event.": "الويب هوك محتاج حدث واحد على الأقل.",
+    "A webhook URL must start with http:// or https://.":
+        "لينك الويب هوك لازم يبدأ بـ http:// أو https://.",
+    "A webhook URL needs a host.": "لينك الويب هوك محتاج اسم سيرفر.",
+    "A schedule needs at least one valid email address.":
+        "الجدول محتاج بريد إلكتروني صحيح واحد على الأقل.",
+    "Choose at least one cleaning rule.": "اختار قاعدة تنظيف واحدة على الأقل.",
+    "The budget must be greater than zero.": "الميزانية لازم تكون أكبر من صفر.",
+    "Scope must be read or write.": "الصلاحية لازم تكون read أو write.",
+    "Nothing changed, so there is nothing to record.": "مفيش حاجة اتغيرت، فمفيش حاجة تتسجل.",
+    "No item codes were found in this dataset.": "مفيش أكواد أصناف في الملف ده.",
+    "A dataset must keep at least one column.": "الملف لازم يفضل فيه عمود واحد على الأقل.",
+    "A new column name is required.": "لازم اسم عمود جديد.",
+    "A value is required to fill with a constant.": "لازم قيمة تتحط في الخلايا الفاضية.",
+    "A KPI needs a target, or it cannot be judged.": "المؤشر محتاج هدف، وإلا مينفعش نحكم عليه.",
+    "A network database needs a host.": "قاعدة بيانات على الشبكة محتاجة اسم سيرفر.",
+    "Give a table name or a query to read.": "قول اسم جدول أو استعلام نقراه.",
+    "Give one statement, not several.": "استعلام واحد بس، مش كذا واحد.",
+    "Filters must be a list.": "الفلاتر لازم تكون قايمة.",
+    "Each filter must be an object.": "كل فلتر لازم يكون كائن.",
+    "Say which column a row must fill to be kept.": "قول الصف لازم يملأ أنهي عمود عشان يفضل.",
+    "Say who the decision is assigned to.": "قول القرار متسند لمين.",
+    "Ownership is transferred, not invited.": "الملكية بتتنقل، مش بتتدعى.",
+    # pydantic's own validation messages
+    "Field required": "الحقل مطلوب.",
+    "Input should be a valid string": "لازم يكون نص.",
+    "Input should be a valid integer": "لازم يكون رقم صحيح.",
+    "Input should be a valid number": "لازم يكون رقم.",
+    "Input should be a valid boolean": "لازم تكون قيمة صح أو خطأ.",
+    "Input should be a valid list": "لازم تكون قايمة.",
+    "Input should be a valid dictionary or object": "لازم يكون كائن.",
+})
+
+ARABIC_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("Input should be a valid integer", "لازم يكون رقم صحيح."),
+    ("Input should be a valid date", "لازم يكون تاريخ صحيح."),
+    ("Input should be a valid datetime", "لازم يكون تاريخ ووقت صحيح."),
+    ("Input should be a valid UUID", "المعرّف مش صحيح."),
+    ("Input should be a valid number", "لازم يكون رقم."),
+    ("Input should be greater than or equal to", "القيمة أصغر من الحد المسموح."),
+    ("Input should be greater than", "القيمة لازم تكون أكبر من الحد الأدنى."),
+    ("Input should be less than or equal to", "القيمة أكبر من الحد المسموح."),
+    ("Input should be less than", "القيمة لازم تكون أقل من الحد الأقصى."),
+    ("Input should have at most", "عدد العناصر أكبر من المسموح."),
+    ("String should have at most", "النص أطول من المسموح."),
+    ("String should have at least", "النص أقصر من المطلوب."),
+    ("The file is larger than the", "الملف أكبر من الحد المسموح."),
+    ("must be a date in YYYY-MM-DD format", "لازم يكون تاريخ بصيغة YYYY-MM-DD."),
+)
+
+
+def localise_error(text: Any, lang: str = "en") -> Any:
+    """An error message in the reader's language, keeping its envelope."""
+
+    if lang != "ar" or not isinstance(text, str):
+        return text
+    translated = localise(text, lang)
+    if translated != text:
+        return translated
+    for prefix, arabic in ARABIC_PREFIXES:
+        if text.startswith(prefix):
+            return arabic
+    return text
+
+# The short "not found" messages the services raise, without a capital or a stop.
+ARABIC.update({
+    "dataset not found": "الملف مش موجود.",
+    "decision not found": "القرار مش موجود.",
+    "alert not found": "التنبيه مش موجود.",
+    "key not found": "المفتاح مش موجود.",
+    "kpi not found": "المؤشر مش موجود.",
+    "member not found": "العضو مش موجود.",
+    "notification not found": "الإشعار مش موجود.",
+    "order not found": "الطلب مش موجود.",
+    "query not found": "الاستعلام مش موجود.",
+    "saved view not found": "العرض المحفوظ مش موجود.",
+    "scenario not found": "السيناريو مش موجود.",
+    "schedule not found": "الجدول مش موجود.",
+    "source not found": "المصدر مش موجود.",
+    "webhook not found": "الويب هوك مش موجود.",
+})

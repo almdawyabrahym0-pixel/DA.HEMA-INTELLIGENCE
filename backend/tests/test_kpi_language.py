@@ -74,3 +74,36 @@ def test_the_analytics_endpoint_answers_in_the_cookie_language(api_client, owner
     assert len(english_names) == len(arabic_names)
     if english_names:
         assert arabic_names != english_names, "the KPI names did not change with the language"
+
+
+def test_a_validation_error_answers_in_the_page_language(api_client, owner_credentials):
+    """BUG-QA-004: an error is read by a person, so it follows the page language.
+
+    The envelope does not change: code, message and request_id stay where the
+    client expects them.
+    """
+
+    api_client.post("/api/v1/auth/login", json=owner_credentials)
+    csrf = api_client.cookies.get("dahema_csrf") or ""
+    english = api_client.post("/api/v1/analytics/query", json={}, headers={"X-CSRF-Token": csrf})
+    assert english.status_code == 422
+    body = english.json()["error"]
+    assert body["code"] == "validation_error"
+    assert body["request_id"]
+    assert body["message"] == "Request validation failed"
+
+    api_client.cookies.set("dahema_lang", "ar")
+    arabic = api_client.post("/api/v1/analytics/query", json={}, headers={"X-CSRF-Token": csrf})
+    assert arabic.status_code == 422
+    translated = arabic.json()["error"]
+    assert translated["code"] == "validation_error"
+    assert translated["request_id"]
+    assert translated["message"] == "التحقق من الطلب فشل."
+    assert translated["details"], "the field list must still be there"
+
+
+def test_an_unknown_error_message_is_left_alone():
+    from app.core.text import localise_error
+
+    assert localise_error("Something nobody translated.", "ar") == "Something nobody translated."
+    assert localise_error("Not Found", "ar") == "مش موجود."

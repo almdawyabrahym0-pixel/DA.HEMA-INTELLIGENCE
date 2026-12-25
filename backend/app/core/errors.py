@@ -10,6 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.text import lang_from, localise_error
+
 logger = logging.getLogger("dahema.errors")
 
 
@@ -27,10 +29,15 @@ def error_body(
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    # The message is shown to the reader, so it follows the language of the
+    # page. The envelope keeps its shape: code, message, request_id (BUG-QA-004).
+    lang = lang_from(request.cookies)
+    detail = exc.detail
+    message = detail if isinstance(detail, str) else str(detail)
     return JSONResponse(
         status_code=exc.status_code,
         content=error_body(
-            f"http_{exc.status_code}", str(exc.detail), request_id_of(request)
+            f"http_{exc.status_code}", localise_error(message, lang), request_id_of(request)
         ),
         headers=getattr(exc, "headers", None),
     )
@@ -39,14 +46,22 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
 async def validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
+    lang = lang_from(request.cookies)
     details = [
-        {"loc": list(err.get("loc", ())), "msg": err.get("msg"), "type": err.get("type")}
+        {
+            "loc": list(err.get("loc", ())),
+            "msg": localise_error(err.get("msg"), lang),
+            "type": err.get("type"),
+        }
         for err in exc.errors()
     ]
     return JSONResponse(
         status_code=422,
         content=error_body(
-            "validation_error", "Request validation failed", request_id_of(request), details
+            "validation_error",
+            localise_error("Request validation failed", lang),
+            request_id_of(request),
+            details,
         ),
     )
 
