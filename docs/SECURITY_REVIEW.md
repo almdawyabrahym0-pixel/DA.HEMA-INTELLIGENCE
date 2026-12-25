@@ -43,11 +43,13 @@ ranges are all refused with the reason, and a public address is still accepted.
 
 ## Open, and why
 
-- **No rate limit on sign-in.** Argon2id already caps one process at about five
-  password checks a second (measured in `docs/LOAD_TEST.md`), which slows a
-  guessing attack but does not stop one. A per-address and per-account limiter
-  is the next thing to build; it needs a decision about lockout policy, which is
-  a product question rather than a code one.
+- **The sign-in rate limit is per process.** `core/ratelimit.py` allows ten
+  attempts per five minutes per address-and-email pair and answers 429 with a
+  retry-after, and Argon2id caps one process at about five password checks a
+  second (measured in `docs/LOAD_TEST.md`). The counters live in the process, so
+  they reset on restart and are not shared between workers: enough for a
+  single-process install, not enough for several. A shared store is the fix when
+  the deployment grows.
 - **`script-src 'unsafe-inline'`.** The pages are server-rendered HTML with
   small inline scripts, so the policy says so instead of pretending. Removing it
   means moving every inline handler into a file and adding a nonce; worth doing,

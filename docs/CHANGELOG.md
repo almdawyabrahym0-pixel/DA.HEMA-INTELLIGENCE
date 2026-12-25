@@ -5,6 +5,8 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- QA Phase 0: the baseline recorded, docs/testing/QA_MASTER_PLAN.md and docs/testing/TEST_CASES.md written with 92 cases, 60 of them already executed with their evidence named
+- correction: docs/SECURITY_REVIEW.md said there was no sign-in rate limit; there is one (ten attempts per five minutes per address and email, 429 with retry-after, in-process only), and the document now says that instead
 - backup and restore for the SQLite install (scripts/backup.py), verified by backing up the real development database, deleting rows, restoring, and getting every row back with the same schema version
 - security: a webhook may no longer point at a loopback, private, link-local or metadata address, checked at registration and again before every send, because the delivery record would otherwise report what the server saw there
 - docs/SECURITY_REVIEW.md: what was checked, the one finding that was fixed, and everything still open with the reason
