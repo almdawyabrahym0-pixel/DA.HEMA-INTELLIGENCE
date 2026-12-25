@@ -53,7 +53,7 @@ absence, and that file now passes 8/8. The other 587 tests passed in the same
 run. Nothing was skipped, deselected or marked expected-to-fail to get there.
 
 
-## The final run, after every fix in this pass
+## The final run, after paging reached every list endpoint
 
 | Metric | Value |
 | --- | --- |
@@ -67,3 +67,17 @@ Run file by file with a JUnit XML each and summed. This is the run that covers
 everything in `BUG_FIX_LOG.md`: the password reset, the cursor paging, the unique
 webhook secret, the reset-link host, and the tests that were updated because they
 had asserted the pre-fix behaviour.
+
+
+## The closing run
+
+| Metric | Value |
+| --- | --- |
+| Test files | 58 |
+| Tests executed | 594 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+
+The four extra tests over the previous run are the reports and import-runs paging
+tests. Reports, data and pagination suites on their own: 86 tests, 0 failures.

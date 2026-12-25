@@ -29,8 +29,14 @@
   once; the last page carries no cursor; a made-up cursor is a 400; the audit
   body carries `next_cursor` and the two pages do not overlap; the audit response
   without a cursor is unchanged.
-- Not done, and named: the dataset rows list and the reports list still page by
-  `limit` only.
+- Second pass: the same pattern was applied to the reports list and the import
+  runs list (`next_cursor` in the body, both already returned an object), with
+  four more tests: a three-page walk over five reports, the report list unchanged
+  without a cursor, import runs paging with no overlap between pages, and a bad
+  cursor on reports returning `400`.
+- Left as it is: the dataset-rows list already had offset paging that works.
+  Switching it to keyset would change a published contract for no user-visible
+  gain, so it stays, and this line records the decision.
 
 ## BUG-009 — two webhooks could share a signing secret (LOW, FIXED and VERIFIED)
 

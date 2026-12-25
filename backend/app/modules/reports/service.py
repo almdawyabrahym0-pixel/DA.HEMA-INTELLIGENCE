@@ -8,10 +8,10 @@ the dataset has changed since, which is the whole point of keeping a report.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
@@ -98,15 +98,26 @@ def generate(
     return report
 
 
-def list_reports(session: Session, principal: Principal, *, limit: int = 50) -> list[Report]:
+def list_reports(
+    session: Session,
+    principal: Principal,
+    *,
+    limit: int = 50,
+    cursor: tuple[datetime, uuid.UUID] | None = None,
+) -> list[Report]:
+    """Newest first, with an optional keyset position for the next page."""
     enforce_permission(session, principal, "analytics.read", entity_type="report")
-    return list(
-        session.scalars(
-            select(Report)
-            .where(Report.organization_id == principal.organization_id)
-            .order_by(Report.created_at.desc())
-            .limit(limit)
+    query = select(Report).where(Report.organization_id == principal.organization_id)
+    if cursor is not None:
+        seen_at, seen_id = cursor
+        query = query.where(
+            or_(
+                Report.created_at < seen_at,
+                and_(Report.created_at == seen_at, Report.id < seen_id),
+            )
         )
+    return list(
+        session.scalars(query.order_by(Report.created_at.desc(), Report.id.desc()).limit(limit))
     )
 
 

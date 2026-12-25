@@ -12,7 +12,7 @@ import hashlib
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
@@ -579,17 +579,28 @@ def column_operation(
 
 
 def runs_for(
-    session: Session, principal: Principal, dataset_id: uuid.UUID, *, limit: int = 50
+    session: Session,
+    principal: Principal,
+    dataset_id: uuid.UUID,
+    *,
+    limit: int = 50,
+    cursor: tuple[datetime, uuid.UUID] | None = None,
 ) -> list[ImportRun]:
-    """Every import run for a dataset, newest first."""
+    """Every import run for a dataset, newest first, with an optional cursor."""
 
     dataset = get_dataset(session, principal, dataset_id)
-    statement = (
-        select(ImportRun)
-        .where(ImportRun.dataset_id == dataset.id)
-        .order_by(ImportRun.created_at.desc())
-        .limit(limit)
-    )
+    statement = select(ImportRun).where(ImportRun.dataset_id == dataset.id)
+    if cursor is not None:
+        seen_at, seen_id = cursor
+        statement = statement.where(
+            or_(
+                ImportRun.created_at < seen_at,
+                and_(ImportRun.created_at == seen_at, ImportRun.id < seen_id),
+            )
+        )
+    statement = statement.order_by(
+        ImportRun.created_at.desc(), ImportRun.id.desc()
+    ).limit(limit)
     return list(session.scalars(statement))
 
 

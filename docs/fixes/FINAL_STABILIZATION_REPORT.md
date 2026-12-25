@@ -9,14 +9,14 @@ a command produced them.
 | --- | --- |
 | BUG-007 password reset, API | FIXED, VERIFIED by 9 tests |
 | BUG-007 password reset, page | FIXED and VERIFIED in Chrome at 390 px in Arabic (`/reset`, `/reset?token=`), screenshots `ux-reset-request-mobile-ar.png`, `ux-reset-done-mobile-ar.png` |
-| BUG-008 list paging | FIXED and VERIFIED for the decisions and audit lists (keyset cursor, additive; 6 tests). Dataset rows and reports lists still page by `limit` only |
+| BUG-008 list paging | FIXED and VERIFIED on all four list endpoints: decisions, audit, reports and import runs (keyset cursor, additive, 10 tests). The dataset-rows list keeps its existing offset paging |
 | BUG-009 webhook secret uniqueness | FIXED and VERIFIED: unique index `ux_webhooks_secret`, migration refuses to run over existing duplicates; 3 tests |
 | BUG-011 mobile overflow | FIXED, VERIFIED by browser measurement |
 | BUG-012 three pages ignoring the language | FIXED, VERIFIED in Chrome |
 | BUG-001, BUG-002, BUG-003 | FIXED earlier, tests in place |
 | Full-suite re-run after BUG-007 | DONE: 56 files, 579 tests, 0 failures, 0 errors, 0 skipped |
 | Full-suite run after BUG-008 and BUG-009 | DONE: 58 files, 588 tests; one test asserted the pre-fix behaviour and was updated, that file green |
-| Final full run, after every fix in this pass | DONE: 58 files, **590 tests, 0 failures, 0 errors, 0 skipped** |
+| Final full run, after every fix in this pass | DONE: 58 files, **594 tests, 0 failures, 0 errors, 0 skipped** |
 
 ## Phase 7 — stabilisation, measured
 

@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.api.pagination import InvalidCursorError, decode_cursor, next_cursor
 from app.api.deps import get_db, require_permission
 from app.modules.data.service import DatasetNotFoundError
 from app.modules.identity.access import Principal
@@ -41,6 +42,7 @@ class ReportBody(BaseModel):
 class ReportListResponse(BaseModel):
     count: int
     reports: list[ReportBody]
+    next_cursor: str | None = None
 
 
 def _body(report) -> ReportBody:
@@ -96,11 +98,20 @@ def generate_report(
 @router.get("", summary="Reports in the caller's organisation", response_model=ReportListResponse)
 def list_reports(
     limit: int = Query(default=50, ge=1, le=200),
+    cursor: str | None = Query(default=None, description="next_cursor from the previous page"),
     principal: Principal = Depends(require_permission("analytics.read")),
     session: Session = Depends(get_db),
 ) -> ReportListResponse:
-    reports = service.list_reports(session, principal, limit=limit)
-    return ReportListResponse(count=len(reports), reports=[_body(report) for report in reports])
+    try:
+        position = decode_cursor(cursor) if cursor else None
+    except InvalidCursorError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    reports = service.list_reports(session, principal, limit=limit, cursor=position)
+    return ReportListResponse(
+        count=len(reports),
+        reports=[_body(report) for report in reports],
+        next_cursor=next_cursor(reports, limit),
+    )
 
 
 @router.get("/{report_id}", summary="One report, with its frozen figures", response_model=ReportBody)

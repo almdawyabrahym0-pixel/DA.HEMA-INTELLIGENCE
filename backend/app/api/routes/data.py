@@ -22,6 +22,7 @@ from fastapi import (
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.api.pagination import InvalidCursorError, decode_cursor, next_cursor
 from app.api.deps import get_db, require_permission
 from app.modules.data import service, sources
 from app.modules.data.models import Dataset
@@ -741,6 +742,7 @@ class RunBody(BaseModel):
 class RunListResponse(BaseModel):
     count: int
     runs: list[RunBody]
+    next_cursor: str | None = None
 
 
 class SheetListResponse(BaseModel):
@@ -1053,15 +1055,21 @@ def dataset_analytics(
 def dataset_runs(
     dataset_id: uuid.UUID,
     limit: int = Query(default=50, ge=1, le=200),
+    cursor: str | None = Query(default=None, description="next_cursor from the previous page"),
     principal: Principal = Depends(require_permission("data.import")),
     session: Session = Depends(get_db),
 ) -> RunListResponse:
     try:
-        runs = service.runs_for(session, principal, dataset_id, limit=limit)
+        position = decode_cursor(cursor) if cursor else None
+    except InvalidCursorError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    try:
+        runs = service.runs_for(session, principal, dataset_id, limit=limit, cursor=position)
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     return RunListResponse(
         count=len(runs),
+        next_cursor=next_cursor(runs, limit),
         runs=[
             RunBody(
                 id=str(run.id),
