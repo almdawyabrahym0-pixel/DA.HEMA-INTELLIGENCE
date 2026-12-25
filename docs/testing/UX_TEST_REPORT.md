@@ -97,3 +97,63 @@ The guard for BUG-010 is `backend/tests/test_shell_layout.py`, which asserts the
 narrow-width rule still exists. It is a stylesheet check, not a browser test: it
 would catch a tidy-up that deletes the rule, not a new layout defect. The real
 check is the browser sweep, and that is the honest division.
+
+## The owed sweep, executed (14 pages x 2 widths x 2 languages)
+
+Driven by headless Chrome over the DevTools protocol against a local server and
+a throwaway SQLite database (`/tmp/ui2.db`), signed in as `owner@ui.test`. Each
+page load measured `window.innerWidth`, `document.documentElement.scrollWidth`,
+the document `dir`, console errors and broken images. The viewport width was
+asserted on every load, because a measurement taken at the wrong width is how
+BUG-011 was first missed.
+
+| Run | Pages | Result |
+| --- | --- | --- |
+| English, 1280 px | 14 | all clean, scrollWidth <= innerWidth, 0 console errors |
+| English, 390 px, before the fix | 14 | 11 overflowed, worst `/decisions` 687 px against 390 |
+| English, 390 px, after the fix | 14 | all clean, 375-390 against 390, 0 console errors |
+| Arabic, 1280 px | 14 | 13 pages `dir=rtl`, `/alerts` came back `dir=ltr` (BUG-012), 0 console errors |
+| Arabic, 390 px, after the fix | 14 | 13 pages `dir=rtl`, `/alerts` fixed and `dir=rtl`, all scrollWidth <= innerWidth |
+
+`/docs` is the generated API reference and reports no `dir` of its own; it is
+served as-is and is excluded from the language check. It produced the only
+console error in the sweep, one failed asset request inside the generated page.
+
+## What the fix was, and what it was not
+
+BUG-011 was not one page's bug. Eleven pages overflowed because a table wider
+than the viewport had nothing to scroll inside. The fix makes the table's own
+container the scroll box (`.panel`, `#audit-wrap`, and a `:has(> table)` wrapper
+rule for the two pages whose table sits outside a panel) and lets the signed-in
+shell's `.topline` and `.who` wrap. Nothing is hidden: the table scrolls, the
+page does not.
+
+The first attempt set `display: block; overflow-x: auto` on the table element
+itself. It did not contain the table in Chrome, and `/app` still measured 475 px
+against 390. Measuring the overflowing elements' ancestors showed the real
+culprit was the shell top bar (`.who`, 309 px wide ending at 475), not the audit
+table. That is the value of re-measuring after a fix instead of trusting it.
+
+## Controls pressed
+
+On `/alerts` at 390 px in Arabic the language switch was clicked and the page
+re-rendered in English with no console error. The KPI sweep button and the
+filter select were exercised in the earlier Phase 6 pass. The remaining pages'
+controls were exercised in Phase 6 and were not re-pressed in this sweep; this
+sweep measured layout, language and console state.
+
+## Screenshots inspected
+
+`/downloads/shots/ux-alerts-mobile-ar-viewport.png` (Arabic alerts at 390 px,
+right-to-left, heading translated), `ux-alerts-mobile-ar.png`,
+`ux-decisions-mobile-ar.png`, `ux-app-mobile-ar.png`, `ux-mobile-fixed.png`
+(BUG-010). Each was opened and looked at, not just captured. The full-height
+captures of a right-to-left page come out cropped on the left in Chrome
+(`captureBeyondViewport` in RTL); the viewport capture is the one that shows the
+real layout, and it is the one the conclusion rests on.
+
+## Still not claimed
+
+No touch, gesture, keyboard-only, screen-reader or iOS/Android device pass has
+been run. The sweep covers layout, language and console state at two widths in a
+desktop Chrome viewport, nothing more.
