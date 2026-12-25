@@ -164,3 +164,15 @@ def test_the_decision_table_lets_its_action_column_wrap(api_client):
     """The action buttons used to spill into the neighbouring cells."""
     css = api_client.get("/assets/styles.css").text
     assert re.search(r"#dec-table td:last-child[^{]*\{[^}]*white-space:\s*normal", css)
+
+
+def test_the_saved_reports_table_keeps_its_action_column_inside_the_panel(api_client):
+    """It was as wide as its five download buttons on one line, so the panel cut
+    the last column and the header read "DOWNLOA"."""
+    css = api_client.get("/assets/styles.css").text
+    assert re.search(r"#reports-table td:last-child[^{]*\{[^}]*max-width:\s*250px", css)
+    html = api_client.get("/reports").text
+    start = html.index('id="reports-table"')
+    assert "table-wrap" not in html[max(0, start - 200):start], (
+        "the reports table must size to the panel, not to max-content"
+    )

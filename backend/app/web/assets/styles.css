@@ -836,5 +836,10 @@ table.grid { display: table; }
 #dec-table td:nth-child(6) { white-space: normal; }
 /* The download buttons wrap onto a second line rather than pushing the last
    one past the panel edge. */
-#reports-table td:last-child { white-space: normal; }
+/* The saved-reports table was as wide as its five download buttons on one
+   line, so the panel cut the last column. It keeps the panel's width and the
+   buttons wrap onto a second line. */
+#reports-table { min-width: 0; }
+#reports-table td:first-child { white-space: normal; min-width: 150px; }
+#reports-table td:last-child, #reports-table th:last-child { width: 250px; max-width: 250px; white-space: normal; }
 #reports-table td:last-child .btn { margin-block-end: 4px; }
