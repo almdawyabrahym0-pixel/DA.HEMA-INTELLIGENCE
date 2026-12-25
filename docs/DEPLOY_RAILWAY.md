@@ -1,5 +1,55 @@
 # Deploying on Railway
 
+## Read this first: the database must not live in the container
+
+A container filesystem is deleted with the container. A SQLite file at
+`/data/app.db` survives only if `/data` is a mounted volume; without one, **every
+deploy replaces the database, and every account, dataset, report and decision
+with it**. That is exactly what happened on the hosted deployment on 2026-12-26:
+the file was at `/data/app.db`, no volume was attached, and a deploy wiped it.
+
+The deployment now says so instead of staying quiet:
+
+```
+GET /health/ready
+{"components": {"storage": {"status": "at risk", "persistent": false,
+  "note": "the database is a file on the container filesystem: a deploy replaces it"}}}
+```
+
+`persistent` is `true` for a server database, `false` for a SQLite file that is
+not on a mount, and the overview page shows a red banner while it is `false`.
+
+### Option A (recommended, free): a free Postgres, one variable
+
+The application already speaks Postgres: `DAHEMA_DATABASE_URL` accepts
+`postgres://` and `postgresql://`, `psycopg2-binary` is pinned in
+`requirements.txt`, and the container runs `alembic upgrade head` before it
+serves, so an empty database gets its schema on first boot.
+
+1. Create a free project at neon.tech (free tier, no card) or use any Postgres
+   you already run.
+2. Copy its connection string (it looks like
+   `postgresql://user:password@host/dbname?sslmode=require`).
+3. Railway, the service, Variables, add `DAHEMA_DATABASE_URL` with that value.
+4. Redeploy. `/health/ready` must report `"persistent": true`.
+
+Nothing else changes: same code, same migrations, same pages. The database is
+now outside the container, so a deploy cannot touch it.
+
+### Option B: a volume at /data (check the plan first)
+
+Railway, the service, Settings, Volumes, add a volume mounted at `/data`, then
+redeploy. The app keeps using `/data/app.db` and `/data/.secret_key`, and
+`/health/ready` reports `"persistent": true`. Volumes are billed against the
+plan's monthly credit, so confirm the current plan allows one before relying on
+this; Option A costs nothing.
+
+### The proof that it worked
+
+Create anything (a dataset, a report), deploy again, and read it back. If it is
+still there, storage is durable. `storage.persistent` says the same thing before
+anyone puts real data in.
+
 This is the deployment the project is prepared for: one web service, SQLite on a
 mounted volume, no card, no paid add-on. Everything here is configuration the
 repository already carries.

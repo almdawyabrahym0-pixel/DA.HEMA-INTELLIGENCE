@@ -46,3 +46,29 @@ def test_readiness_reports_missing_engine(app):
         response = client.get("/health/ready")
     assert response.status_code == 503
     assert response.json()["components"]["database"]["error"] == "engine not configured"
+
+
+def test_a_server_database_is_reported_as_durable():
+    """A Postgres URL is not part of the container, so a deploy cannot wipe it.
+
+    This is the difference between the hosted deployment that lost its database
+    on every deploy and one that keeps it.
+    """
+
+    from types import SimpleNamespace
+
+    from app.api.routes.health import storage_is_persistent
+
+    fake = SimpleNamespace(url=SimpleNamespace(get_backend_name=lambda: "postgresql", database=None))
+    assert storage_is_persistent(fake) is True
+
+
+def test_a_sqlite_file_off_a_mount_is_reported_as_at_risk(tmp_path):
+    from types import SimpleNamespace
+
+    from app.api.routes.health import storage_is_persistent
+
+    fake = SimpleNamespace(
+        url=SimpleNamespace(get_backend_name=lambda: "sqlite", database=str(tmp_path / "app.db"))
+    )
+    assert storage_is_persistent(fake) is False

@@ -21,8 +21,12 @@ def storage_is_persistent(engine) -> bool | None:
 
     import os
 
-    if engine is None or engine.url.get_backend_name() != "sqlite":
-        return None  # a server database keeps its own storage
+    if engine is None:
+        return None
+    if engine.url.get_backend_name() != "sqlite":
+        # A server database is not part of the container, so a deploy cannot
+        # take it with it.
+        return True
     name = engine.url.database or ""
     if not name or name == ":memory:":
         return False
