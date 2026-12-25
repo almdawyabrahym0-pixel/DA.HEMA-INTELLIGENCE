@@ -5,6 +5,7 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- webhooks: a receiver registered per organisation, fired on decision proposed, approved and rejected, signed with HMAC-SHA256, and every delivery recorded with what came back
 - API keys: made once and shown once, stored as a hash, scoped read or write, revocable, usable as a bearer credential, and never able to approve a decision
 - members page: roles change, members are suspended and reactivated, with the last-owner and self-change guards and every change audited
 - a refused change now shows the API's own reason on the page instead of a generic sentence

@@ -58,6 +58,14 @@ def propose(
     from app.modules.notifications.service import notify_decision_waiting
 
     notify_decision_waiting(session, principal, decision)
+    from app.modules.webhooks.service import dispatch
+
+    dispatch(
+        session,
+        principal.organization_id,
+        "decision.proposed",
+        {"id": str(decision.id), "title": decision.title, "kind": decision.kind},
+    )
     return decision
 
 
@@ -120,6 +128,14 @@ def decide(
 
         apply_approved(session, principal, decision)
     session.commit()
+    from app.modules.webhooks.service import dispatch
+
+    dispatch(
+        session,
+        principal.organization_id,
+        "decision.approved" if approve else "decision.rejected",
+        {"id": str(decision.id), "title": decision.title, "status": decision.status},
+    )
     return decision
 
 

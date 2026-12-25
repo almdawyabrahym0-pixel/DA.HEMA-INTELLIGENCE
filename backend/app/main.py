@@ -33,6 +33,7 @@ from app.api.routes import (
     preferences,
     reports,
     setup,
+    webhooks,
 )
 from app.core.config import Settings, get_settings
 from app.web.shell import render as render_page
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(alerts.router, prefix=settings.api_v1_prefix)
     app.include_router(members.router, prefix=settings.api_v1_prefix)
     app.include_router(api_keys.router, prefix=settings.api_v1_prefix)
+    app.include_router(webhooks.router, prefix=settings.api_v1_prefix)
 
     # Refuse to start if a file-upload route exists without python-multipart,
     # with a message that names the fix instead of a bare import error.
