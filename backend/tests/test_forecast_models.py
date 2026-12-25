@@ -107,3 +107,41 @@ def test_a_forecast_records_every_fit_in_the_registry(api_client, owner_headers)
     assert chosen[0]["model"] == body["chosen"]
     for item in registry["fits"]:
         assert item["fitted_at"]
+
+
+def test_thirteen_months_of_history_can_be_forecast():
+    """The smallest series with a full cycle used to crash.
+
+    The registry reports ``season_length`` for the seasonal-naive model and the
+    parameters are passed back into the model as keywords, but the function did
+    not accept that keyword. Every dataset with thirteen periods or more raised
+    a TypeError, and the page answered "Unexpected server error".
+    """
+
+    from app.modules.analytics.forecast import build_forecast
+
+    points = [{"period": "2025-%02d" % month, "value": 100.0 + month} for month in range(1, 14)]
+    result = build_forecast(points, periods=3, holdout=3)
+    names = [model["name"] for model in result["models"]]
+    assert "seasonal_naive" in names, "a full cycle of history must score the seasonal model"
+    assert result["chosen"], "a winner must be chosen once the models can be scored"
+    assert len(result["forecast"]) == 3
+
+
+def test_a_daily_dataset_is_forecast_by_month():
+    """A daily dataset used to be handed to the models as one point per day."""
+
+    import datetime
+
+    from app.modules.analytics.forecast import build_forecast
+
+    start = datetime.date(2024, 1, 1)
+    points = [
+        {"period": (start + datetime.timedelta(days=offset)).isoformat(), "value": 500.0 + offset % 7}
+        for offset in range(730)
+    ]
+    result = build_forecast(points, periods=3, holdout=3)
+    assert len(result["history"]) == 24, "two years of days is twenty-four months"
+    assert all(len(point["period"]) == 7 for point in result["history"])
+    assert result["chosen"]
+    assert [point["period"] for point in result["forecast"]] == ["2026-01", "2026-02", "2026-03"]

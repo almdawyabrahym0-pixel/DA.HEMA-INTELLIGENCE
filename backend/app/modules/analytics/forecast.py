@@ -51,7 +51,22 @@ def _naive(values: Sequence[float], horizon: int, season: int) -> list[float]:
     return [values[-1]] * horizon
 
 
-def _seasonal_naive(values: Sequence[float], horizon: int, season: int) -> list[float]:
+def _seasonal_naive(
+    values: Sequence[float],
+    horizon: int,
+    season: int,
+    season_length: int | None = None,
+) -> list[float]:
+    """The value from the same month one cycle earlier.
+
+    The model registry reports its season length as a parameter, and the
+    parameters are passed back into the model as keywords. This signature did
+    not accept the keyword it is given, so every forecast with enough history
+    for a full cycle - any dataset with thirteen periods or more - raised a
+    TypeError and the page showed "Unexpected server error".
+    """
+
+    season = season_length or season
     output: list[float] = []
     for step in range(horizon):
         index = len(values) - season + step
@@ -93,9 +108,17 @@ def _holt(values: Sequence[float], horizon: int, season: int, alpha: float = 0.5
     return [level + (step + 1) * trend for step in range(horizon)]
 
 
+# The parameter search is a grid of one-step errors, so its cost grows with the
+# square of the window. A daily series used to hand it 700 points, which took
+# tens of seconds and the request died before the forecast came back. The most
+# recent window is what the weights should follow anyway.
+HOLT_SEARCH_WINDOW = 36
+
+
 def _holt_params(train: Sequence[float]) -> dict[str, float]:
     """Pick alpha and beta by one-step error on the training window."""
 
+    train = list(train)[-HOLT_SEARCH_WINDOW:]
     best = (0.5, 0.3)
     best_error = None
     for alpha in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9):
@@ -218,6 +241,26 @@ def _error(actual: Sequence[float], predicted: Sequence[float]) -> tuple[float, 
     return round(mae, 2), round(sum(percent) / len(percent), 1) if percent else None
 
 
+def to_months(labels: Sequence[str], values: Sequence[float]) -> tuple[list[str], list[float]]:
+    """Roll a series finer than a month up to months, summing each month.
+
+    The forecast is a monthly one: the models use a twelve-month season and the
+    labels it emits are months. A dataset whose rows fall on single days used to
+    be handed to those models as one point per day, which is both the wrong
+    season and hundreds of points of work.
+    """
+
+    totals: dict[str, float] = {}
+    order: list[str] = []
+    for label, value in zip(labels, values):
+        key = str(label)[:7]
+        if key not in totals:
+            totals[key] = 0.0
+            order.append(key)
+        totals[key] += value
+    return order, [totals[key] for key in order]
+
+
 def build_forecast(
     points: Sequence[dict[str, Any]],
     *,
@@ -227,6 +270,11 @@ def build_forecast(
     """Score the models on a holdout window and forecast the next months."""
 
     series = [(str(point["period"]), float(point["value"])) for point in points if point.get("value") is not None]
+    if any(len(label) > 7 for label, _ in series):
+        rolled_labels, rolled_values = to_months(
+            [label for label, _ in series], [value for _, value in series]
+        )
+        series = list(zip(rolled_labels, rolled_values))
     labels = [label for label, _ in series]
     values = [value for _, value in series]
 
