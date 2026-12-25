@@ -448,3 +448,21 @@ table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
   background: rgba(47, 111, 237, 0.12);
 }
 .check { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+/* Narrow widths: a wide table scrolls inside its own card instead of pushing
+   the whole page sideways. Eleven pages overflowed at 390 px because a table
+   was wider than the viewport and nothing contained it (BUG-011). */
+@media (max-width: 700px) {
+  .panel { max-width: 100%; overflow-x: auto; }
+  table.grid { min-width: 0; }
+  /* Two pages keep their table outside a panel, so the table itself scrolls
+     rather than the page. */
+  table.grid, table { white-space: nowrap; }
+  /* Whichever element directly holds a table becomes the scroll box, so a
+     table outside a .panel still cannot widen the page. */
+  *:has(> table) { max-width: 100%; overflow-x: auto; }
+  #audit-wrap { max-width: 100%; overflow-x: auto; }
+  /* The signed-in shell's own top bar (distinct from .topbar-inner) wraps the
+     same way, so the identity and its buttons never push the page sideways. */
+  .topline { flex-wrap: wrap; row-gap: 8px; }
+  .who { flex-wrap: wrap; row-gap: 6px; max-width: 100%; min-width: 0; }
+}
