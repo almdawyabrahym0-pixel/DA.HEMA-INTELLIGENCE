@@ -18,6 +18,18 @@ would be rolled back.
 - **Data impact**: none on existing rows. The table starts empty.
 - **Production note**: additive only. No column is dropped, renamed or retyped.
 
+## Migration `e9f2a7c4b1d8` — one webhook secret per row
+
+- **Adds** unique index `ux_webhooks_secret` on `webhooks.secret` (BUG-009).
+- **Pre-flight**: the migration counts secrets shared by more than one row and
+  raises with that count if any exist. It does not rotate, dedupe or delete:
+  changing a signing secret silently would break a live integration.
+- **Applied**: `alembic upgrade head` against the development database; head is
+  now `e9f2a7c4b1d8`.
+- **Rollback**: `alembic downgrade -1` drops the index. No column changes.
+- **Production note**: additive. If the pre-flight fails on production, rotate
+  the named secrets first, then run it again.
+
 ## Revision id collision avoided
 
 The first draft of this migration reused `d4e5f6a7b8c9`, which already belongs to

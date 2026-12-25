@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
@@ -70,13 +70,30 @@ def propose(
 
 
 def list_decisions(
-    session: Session, principal: Principal, *, status: str | None = None, limit: int = 50
+    session: Session,
+    principal: Principal,
+    *,
+    status: str | None = None,
+    limit: int = 50,
+    cursor: tuple[datetime, uuid.UUID] | None = None,
 ) -> list[Decision]:
     enforce_permission(session, principal, "decision.read", entity_type="decision")
     query = select(Decision).where(Decision.organization_id == principal.organization_id)
     if status:
         query = query.where(Decision.status == status)
-    return list(session.scalars(query.order_by(Decision.created_at.desc()).limit(limit)))
+    if cursor is not None:
+        seen_at, seen_id = cursor
+        query = query.where(
+            or_(
+                Decision.created_at < seen_at,
+                and_(Decision.created_at == seen_at, Decision.id < seen_id),
+            )
+        )
+    return list(
+        session.scalars(
+            query.order_by(Decision.created_at.desc(), Decision.id.desc()).limit(limit)
+        )
+    )
 
 
 def get_decision(session: Session, principal: Principal, decision_id: uuid.UUID) -> Decision:

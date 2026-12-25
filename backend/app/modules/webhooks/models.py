@@ -21,7 +21,9 @@ class Webhook(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
     )
     url: Mapped[str] = mapped_column(String(500), nullable=False)
-    secret: Mapped[str] = mapped_column(String(80), nullable=False)
+    # Unique: two endpoints sharing a signing secret would let either one forge
+    # the other's signatures (BUG-009).
+    secret: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
     events: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(

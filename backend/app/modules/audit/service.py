@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import event, select
+from sqlalchemy import and_, event, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.models import AuditLog
@@ -61,13 +62,25 @@ def record_audit(
 
 
 def audit_trail(
-    session: Session, *, organization_id: uuid.UUID, limit: int = 100
+    session: Session,
+    *,
+    organization_id: uuid.UUID,
+    limit: int = 100,
+    cursor: tuple[datetime, uuid.UUID] | None = None,
 ) -> list[AuditLog]:
-    """Newest-first audit records for one tenant."""
-    statement = (
-        select(AuditLog)
-        .where(AuditLog.organization_id == organization_id)
-        .order_by(AuditLog.created_at.desc())
-        .limit(limit)
-    )
+    """Newest-first audit records for one tenant.
+
+    ``cursor`` is the keyset position of the last row of the previous page; it
+    keeps paging stable while new records are written.
+    """
+    statement = select(AuditLog).where(AuditLog.organization_id == organization_id)
+    if cursor is not None:
+        seen_at, seen_id = cursor
+        statement = statement.where(
+            or_(
+                AuditLog.created_at < seen_at,
+                and_(AuditLog.created_at == seen_at, AuditLog.id < seen_id),
+            )
+        )
+    statement = statement.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(limit)
     return list(session.scalars(statement))

@@ -1,5 +1,53 @@
 # Bug fix log
 
+## BUG-008 — list endpoints had no paging (LOW, FIXED and VERIFIED for two lists)
+
+- Module: API.
+- Reproduced: `GET /api/v1/decisions` and `GET /api/v1/audit` returned at most
+  `limit` rows with no way to ask for the next page, so anything beyond the first
+  page was unreachable.
+- Root cause: the endpoints were written for a dashboard that reads the top of a
+  list. There was no position to resume from, and no response field that could
+  carry one.
+- Decision (the parent asked for the backward-compatible shape): **keyset
+  cursor, additive only**. A request with no cursor returns exactly what it
+  returned before, in the same shape. The cursor for the next page travels where
+  it breaks nothing: in the `X-Next-Cursor` response header for `/decisions`,
+  which returns a bare list, and in a new `next_cursor` field for `/audit`, which
+  already returned an object. A client written against the old API cannot
+  notice, and a client that wants paging reads one extra field.
+- Why keyset and not offset: an offset re-reads the whole prefix on every page
+  and shifts when rows are inserted, so a page can repeat or skip rows. A keyset
+  cursor names the last row of the page (`created_at`, `id`), so paging stays
+  stable while data changes.
+- Fix: `app/api/pagination.py` (encode, decode, next-cursor), keyset filters in
+  `audit_trail()` and `list_decisions()`, both routes accept `cursor`, and both
+  order by `(created_at, id)` descending so the tiebreaker is deterministic. A
+  malformed cursor is a `400`, never a `500`.
+- Tests: `backend/tests/test_api_pagination.py`, 6 tests, all passing: a request
+  without a cursor is unchanged; a three-page walk visits all five rows exactly
+  once; the last page carries no cursor; a made-up cursor is a 400; the audit
+  body carries `next_cursor` and the two pages do not overlap; the audit response
+  without a cursor is unchanged.
+- Not done, and named: the dataset rows list and the reports list still page by
+  `limit` only.
+
+## BUG-009 — two webhooks could share a signing secret (LOW, FIXED and VERIFIED)
+
+- Module: database / webhooks.
+- Reproduced: inserting two `webhooks` rows with the same `secret` succeeded.
+- Root cause: the column had no unique constraint. With 32 random bytes a
+  collision is vanishingly unlikely, but "unlikely" is not a constraint, and two
+  endpoints sharing a secret means either can forge the other's signatures.
+- Fix: unique index `ux_webhooks_secret` (migration `e9f2a7c4b1d8`) and
+  `unique=True` on the model column. The migration first counts duplicate
+  secrets and **refuses to run** if any exist, naming how many, rather than
+  rotating someone's secret or dropping rows. No data was changed.
+- Tests: `backend/tests/test_webhook_secret.py`, 3 tests: the column is declared
+  unique; the database refuses a shared secret with `IntegrityError`; two
+  distinct secrets are accepted. Applied to the development database, which is
+  now at head `e9f2a7c4b1d8`.
+
 One entry per defect, newest first. A fix is listed as VERIFIED only when a test
 that failed before it passes after it, and the command that ran is named.
 
