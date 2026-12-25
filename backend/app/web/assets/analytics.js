@@ -111,6 +111,64 @@
     container.innerHTML = '<div class="stacked-bar">' + bar + '</div><div class="legend">' + legend + "</div>";
   }
 
+  function renderArea(container, results) {
+    var points = results.filter(function (item) { return item.value !== null; });
+    if (points.length < 2) {
+      container.textContent = "An area chart needs at least two groups with values.";
+      return;
+    }
+    var max = Math.max.apply(null, points.map(function (item) { return item.value; }));
+    var min = Math.min.apply(null, points.map(function (item) { return item.value; }));
+    var span = max - min || 1;
+    var width = 520;
+    var height = 160;
+    var step = width / (points.length - 1);
+    var coords = points.map(function (item, index) {
+      var x = index * step;
+      var y = height - ((item.value - min) / span) * (height - 20) - 10;
+      return { x: x, y: y, item: item };
+    });
+    var line = coords.map(function (point) { return point.x.toFixed(1) + "," + point.y.toFixed(1); }).join(" ");
+    var area = "0," + height + " " + line + " " + width + "," + height;
+    var dots = coords.map(function (point) {
+      return '<circle cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="3" fill="#22d3ee"></circle>';
+    }).join("");
+    container.innerHTML =
+      '<svg viewBox="0 0 ' + width + " " + height + '" width="100%" height="180" preserveAspectRatio="none" role="img">' +
+      '<polygon points="' + area + '" fill="rgba(37,99,235,0.25)"></polygon>' +
+      '<polyline points="' + line + '" fill="none" stroke="#2563eb" stroke-width="2"></polyline>' +
+      dots + "</svg>" +
+      '<div class="legend">' + points.map(function (point) {
+        return '<span class="legend-item">' + point.group + " · " + point.value + "</span>";
+      }).join("") + "</div>";
+  }
+
+  function renderScatter(container, payload) {
+    if (!payload.points || !payload.points.length) {
+      container.textContent = "No row has both numbers, so there is nothing to plot.";
+      return;
+    }
+    var xs = payload.points.map(function (point) { return point.x; });
+    var ys = payload.points.map(function (point) { return point.y; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var spanX = maxX - minX || 1, spanY = maxY - minY || 1;
+    var width = 520, height = 220;
+    var dots = payload.points.map(function (point) {
+      var x = ((point.x - minX) / spanX) * (width - 20) + 10;
+      var y = height - (((point.y - minY) / spanY) * (height - 20) + 10);
+      return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="#22d3ee" opacity="0.85"></circle>';
+    }).join("");
+    container.innerHTML =
+      '<svg viewBox="0 0 ' + width + " " + height + '" width="100%" height="240" role="img">' +
+      '<line x1="10" y1="' + (height - 10) + '" x2="' + (width - 10) + '" y2="' + (height - 10) + '" stroke="#2b3a55"></line>' +
+      '<line x1="10" y1="10" x2="10" y2="' + (height - 10) + '" stroke="#2b3a55"></line>' +
+      dots + "</svg>" +
+      '<p class="muted">' + payload.points_drawn + " of " + payload.points_total + " points drawn; " +
+      payload.skipped_rows + " rows had no number in one of the two columns and were not plotted." +
+      " X: " + payload.x_column + ", Y: " + payload.y_column + ".</p>";
+  }
+
   function renderHeatmap(container, payload) {
     var heatmap = payload.heatmap;
     if (!heatmap || !heatmap.rows.length) {
@@ -163,6 +221,7 @@
     if (chartType === "pie") renderPie(chart, payload.results);
     if (chartType === "stacked") renderStacked(chart, payload.results);
     if (chartType === "heatmap") renderHeatmap(chart, payload);
+    if (chartType === "area") renderArea(chart, payload.results);
     table.classList.remove("hidden");
     if (window.DAHEMA_UI) window.DAHEMA_UI.empty("q-empty", "", false);
 
@@ -200,9 +259,28 @@
     });
   }
 
+  function runScatter(datasetId) {
+    var x = document.getElementById("q-x").value;
+    var y = document.getElementById("q-y").value;
+    if (!x || !y) { alertBox("Choose a column for X and a column for Y.", "error"); return; }
+    api("/api/v1/analytics/scatter", {
+      method: "POST",
+      body: JSON.stringify({ dataset_id: datasetId, x_column: x, y_column: y })
+    })
+      .then(function (payload) {
+        document.getElementById("q-evidence").textContent =
+          payload.rows_read + " rows read, " + payload.points_total + " with both numbers, " +
+          payload.skipped_rows + " skipped.";
+        document.getElementById("q-table").classList.add("hidden");
+        renderScatter(document.getElementById("q-chart-area"), payload);
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
   function run() {
     var datasetId = document.getElementById("q-dataset").value;
     if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
+    if (document.getElementById("q-chart").value === "scatter") { runScatter(datasetId); return; }
     api("/api/v1/analytics/query", {
       method: "POST",
       body: JSON.stringify({ dataset_id: datasetId, spec: spec() })
@@ -386,6 +464,8 @@
         columns = (dataset.column_profiles || []).map(function (column) { return column.name; });
         fill(document.getElementById("q-group"), columns, "No grouping (one total)");
         fill(document.getElementById("q-group2"), columns, "No second group");
+        fill(document.getElementById("q-x"), columns, null);
+        fill(document.getElementById("q-y"), columns, null);
         fill(document.getElementById("q-metric"), columns, "No value (count rows)");
         fill(document.getElementById("q-filter-column"), columns, "No filter");
       })
