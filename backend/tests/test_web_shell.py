@@ -19,6 +19,7 @@ PAGES = (
     ("/decisions", "decisions"),
     ("/quality", "quality"),
     ("/sources", "sources"),
+    ("/sync", "sync"),
     ("/settings", "settings"),
 )
 

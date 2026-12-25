@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Schedules - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<!--SHELL_NAV-->
+
+<main class="wrap" style="padding-block:34px 70px">
+  <h1 class="page" data-i18n="sync.title">Scheduled sync</h1>
+  <p class="page-sub" data-i18n="sync.sub">A read that repeats on a clock into one dataset. The first read happens when you create it, so a broken source fails in front of you rather than overnight.</p>
+
+  <div class="alert hidden" id="sync-alert"></div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="sync.add.title">Add a schedule</h2>
+      <p data-i18n="sync.add.sub">The dataset is created by the first read. Later runs replace its rows, so its quality history measures the same dataset over time.</p>
+    </div>
+    <div class="filters" style="flex-wrap:wrap;gap:10px">
+      <label for="sync-source" data-i18n="sources.pull.source">Source</label>
+      <select id="sync-source" class="mini-input"></select>
+      <label for="sync-target" data-i18n="sync.table">Table or query</label>
+      <input type="text" id="sync-target" class="mini-input" dir="ltr" placeholder="orders" style="min-width:220px" />
+      <label for="sync-interval" data-i18n="sync.interval">Every (minutes)</label>
+      <input type="number" id="sync-interval" class="mini-input" dir="ltr" value="1440" min="5" max="43200" />
+      <button class="btn btn-primary" type="button" id="sync-create" data-i18n="sync.create">Create</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="sync.list.title">Schedules</h2>
+      <p data-i18n="sync.list.sub">Next run is stored, so a run that never happened shows as a time that has passed.</p>
+    </div>
+    <table class="grid hidden" id="sync-table">
+      <thead>
+        <tr>
+          <th data-i18n="sync.dataset">Dataset</th>
+          <th data-i18n="sync.reads">Reads</th>
+          <th data-i18n="sync.interval">Every (minutes)</th>
+          <th data-i18n="sync.lastRun">Last run</th>
+          <th data-i18n="sync.nextRun">Next run</th>
+          <th data-i18n="sources.actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="sync-body"></tbody>
+    </table>
+    <div class="empty hidden" id="sync-empty" data-i18n="sync.empty">No schedule yet.</div>
+  </section>
+</main>
+
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+<script>window.DAHEMA_PAGE = "sync";</script>
+<script src="/assets/app.js"></script>
+<script src="/assets/sync.js"></script>
+</body>
+</html>

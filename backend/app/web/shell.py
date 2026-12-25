@@ -28,6 +28,7 @@ MODULES: tuple[tuple[str, str, str, str], ...] = (
     ("reports", "/reports", "reports.title", "Reports"),
     ("quality", "/quality", "quality.title", "Data quality"),
     ("sources", "/sources", "sources.title", "Data sources"),
+    ("sync", "/sync", "sync.title", "Scheduled sync"),
     ("decisions", "/decisions", "decisions.title", "Decisions"),
     ("settings", "/settings", "settings.title", "Settings"),
     ("documentation", "/docs", "nav.docs", "Documentation"),
