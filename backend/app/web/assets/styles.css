@@ -370,8 +370,18 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .settings-form .field-note { margin: -6px 0 22px; font-size: 13.5px; line-height: 1.6; }
 
 /* Shared shell: one navigation component, two placements */
-.topbar-user { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.topbar-user { display: flex; align-items: center; gap: 12px; flex-shrink: 0; min-width: 0; }
 .topbar-inner { flex-wrap: nowrap; }
+
+/* Below the width where the identity and the language switch fit on one line,
+   let the bar wrap instead of pushing them off the edge. The page never
+   scrolls sideways, so a clipped control is invisible to an overflow check and
+   has to be caught by the layout rule itself. */
+@media (max-width: 560px) {
+  .topbar-inner { flex-wrap: wrap; row-gap: 10px; }
+  .topbar-user { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
+  .topbar-user .who { min-width: 0; overflow-wrap: anywhere; }
+}
 .nav { flex-wrap: wrap; row-gap: 6px; min-width: 0; justify-content: center; }
 .sidebar .nav-modules { margin-block-start: 26px; }
 .sidebar .nav-sections { margin-block-start: 18px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }

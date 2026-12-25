@@ -78,3 +78,22 @@ It does not claim the interface is free of defects. It claims fourteen pages
 answer in both languages, one page was exercised in a real browser in three
 configurations with no console error, and one real defect was found and named.
 The rest of the sweep is owed and is listed above as owed.
+
+## BUG-010 fixed, and what fixing it exposed
+
+The top bar now wraps below 560 px. Verified in Chrome at 390 px: the bar is
+107 px tall instead of one line, the identity block and the language switch both
+end at 292 px inside a 390 px viewport, and the screenshot
+`ux-mobile-fixed.png` shows both fully visible instead of clipped.
+
+Fixing it exposed a second defect that the first measurement had hidden:
+`document.scrollWidth` is 687 against a 390 px viewport on the decisions page, so
+the page **does** scroll sideways. The earlier "no overflow" reading was taken
+while the emulated viewport reported 687 px wide, which is why it read as clean.
+Recorded as **BUG-011, MEDIUM**: a wide table pushes the page sideways at mobile
+width. Not fixed yet.
+
+The guard for BUG-010 is `backend/tests/test_shell_layout.py`, which asserts the
+narrow-width rule still exists. It is a stylesheet check, not a browser test: it
+would catch a tidy-up that deletes the rule, not a new layout defect. The real
+check is the browser sweep, and that is the honest division.
