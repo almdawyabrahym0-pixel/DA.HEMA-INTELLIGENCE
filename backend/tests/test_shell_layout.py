@@ -256,3 +256,20 @@ def test_the_purchase_plan_form_opens_with_valid_values(api_client, session):
         assert (value - minimum) % step_seen == 0, (
             f"{field}={value} is not a valid value when min={minimum} and step={step_seen}"
         )
+
+
+def test_the_planning_dataset_select_keeps_the_choice():
+    """Rebuilding the select on every load threw away what was chosen.
+
+    A late response cleared the list and refilled it, so the control fell back
+    to the first dataset while the table on screen still showed the forecast of
+    another one. The guard is in the source because the defect only appears in a
+    browser: the select must be rebuilt only when the list changed, and the
+    chosen value carried over.
+    """
+
+    script = (WEB / "assets" / "planning.js").read_text(encoding="utf-8")
+    start = script.index("function fillDatasets")
+    body = script[start : start + 900]
+    assert "if (same) return;" in body, "the select is rebuilt even when the list did not change"
+    assert "select.value = chosen" in body, "the chosen dataset is not carried over"

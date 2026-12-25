@@ -51,15 +51,32 @@
     });
   }
 
+  /* Fill a dataset select without losing the person's choice.
+     The list used to be cleared and rebuilt on every load, so a response that
+     arrived after somebody had picked a dataset threw the choice away and the
+     control fell back to the first dataset - and a result on screen then
+     belonged to a different dataset from the one the select named. The list is
+     only rebuilt when it actually changed, and the choice is carried over. */
   function fillDatasets(select) {
     return api("/api/v1/data/datasets").then(function (payload) {
+      var datasets = payload.datasets || [];
+      var ids = datasets.map(function (dataset) { return dataset.id; });
+      var same = select.options.length === ids.length;
+      if (same) {
+        for (var index = 0; index < ids.length; index += 1) {
+          if (select.options[index].value !== ids[index]) { same = false; break; }
+        }
+      }
+      if (same) return;
+      var chosen = select.value;
       select.innerHTML = "";
-      (payload.datasets || []).forEach(function (dataset) {
+      datasets.forEach(function (dataset) {
         var option = document.createElement("option");
         option.value = dataset.id;
         option.textContent = dataset.name;
         select.appendChild(option);
       });
+      if (chosen && ids.indexOf(chosen) !== -1) select.value = chosen;
     });
   }
 
