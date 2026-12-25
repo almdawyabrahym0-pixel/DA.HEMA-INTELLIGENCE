@@ -383,3 +383,26 @@ class ForecastFit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     holdout: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     periods: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     chosen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class Scenario(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A saved set of assumptions, so two of them can be compared.
+
+    A scenario stores the inputs of a plan - budget, storage limit, periods -
+    and nothing about its result: the outcome is recomputed when it is compared,
+    so a saved scenario cannot show a stale number.
+    """
+
+    __tablename__ = "scenarios"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    assumptions: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)

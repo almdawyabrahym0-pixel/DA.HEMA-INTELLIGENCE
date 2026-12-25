@@ -21,6 +21,7 @@ PAGES = (
     ("/sources", "sources"),
     ("/sync", "sync"),
     ("/analytics", "analytics"),
+    ("/planning", "planning"),
     ("/settings", "settings"),
 )
 

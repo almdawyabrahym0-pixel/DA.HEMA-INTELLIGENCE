@@ -43,6 +43,10 @@ Every endpoint is under `/api/v1` except `/health`. Authentication is a bearer t
 | POST | `/api/v1/analytics/scatter` | Two numeric columns as points, one per row | analytics |
 | GET | `/api/v1/analytics/forecasts` | The forecast model registry: every fit recorded | analytics |
 | POST | `/api/v1/optimize/reorder` | Reorder point and safety stock per item, with the formulas | optimisation |
+| GET | `/api/v1/optimize/scenarios` | Saved scenarios in the caller's organisation | optimisation |
+| POST | `/api/v1/optimize/scenarios` | Save a set of assumptions | optimisation |
+| GET | `/api/v1/optimize/scenarios/compare` | Two scenarios recomputed and compared | optimisation |
+| DELETE | `/api/v1/optimize/scenarios/{scenario_id}` | Delete a scenario | optimisation |
 | GET | `/api/v1/analytics/queries` | Saved queries in the caller's organisation | analytics |
 | POST | `/api/v1/analytics/queries` | Save a query, with its columns checked now | analytics |
 | POST | `/api/v1/analytics/queries/{query_id}/run` | Run a saved query | analytics |

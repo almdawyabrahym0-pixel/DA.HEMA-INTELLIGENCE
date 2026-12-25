@@ -81,3 +81,88 @@ def reorder(
         raise HTTPException(
             status_code=getattr(error, "status_code", 422), detail=getattr(error, "message", str(error))
         ) from error
+
+
+class ScenarioCreate(BaseModel):
+    dataset_id: uuid.UUID
+    name: str
+    assumptions: dict
+
+
+@router.get("/scenarios", summary="Saved scenarios in this organisation")
+def list_scenarios(
+    principal: Principal = Depends(require_permission("optimization.run")),
+    session: Session = Depends(get_db),
+) -> dict:
+    from app.modules.optimization import scenarios
+
+    items = scenarios.list_scenarios(session, principal)
+    return {
+        "count": len(items),
+        "scenarios": [
+            {
+                "id": str(item.id),
+                "name": item.name,
+                "dataset_id": str(item.dataset_id),
+                "assumptions": item.assumptions,
+            }
+            for item in items
+        ],
+    }
+
+
+@router.post("/scenarios", summary="Save a set of assumptions", status_code=status.HTTP_201_CREATED)
+def create_scenario(
+    payload: ScenarioCreate,
+    principal: Principal = Depends(require_permission("optimization.run")),
+    session: Session = Depends(get_db),
+) -> dict:
+    from app.modules.optimization import scenarios
+
+    try:
+        scenario = scenarios.create_scenario(
+            session, principal, dataset_id=payload.dataset_id, name=payload.name, assumptions=payload.assumptions
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except OptimisationError as error:
+        raise HTTPException(status_code=422, detail=error.message) from error
+    session.commit()
+    return {
+        "id": str(scenario.id),
+        "name": scenario.name,
+        "dataset_id": str(scenario.dataset_id),
+        "assumptions": scenario.assumptions,
+    }
+
+
+@router.get("/scenarios/compare", summary="Two scenarios recomputed and compared")
+def compare_scenarios(
+    left: uuid.UUID,
+    right: uuid.UUID,
+    principal: Principal = Depends(require_permission("optimization.run")),
+    session: Session = Depends(get_db),
+) -> dict:
+    from app.modules.optimization import scenarios
+
+    try:
+        return scenarios.compare(session, principal, left, right)
+    except scenarios.ScenarioNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except OptimisationError as error:
+        raise HTTPException(status_code=422, detail=error.message) from error
+
+
+@router.delete("/scenarios/{scenario_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_scenario(
+    scenario_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("optimization.run")),
+    session: Session = Depends(get_db),
+) -> None:
+    from app.modules.optimization import scenarios
+
+    try:
+        scenarios.delete_scenario(session, principal, scenario_id)
+    except scenarios.ScenarioNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    session.commit()

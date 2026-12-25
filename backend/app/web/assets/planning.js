@@ -1,0 +1,221 @@
+/* Planning: forecast, reorder points, scenario comparison. */
+(function () {
+  "use strict";
+
+  var scenarios = [];
+
+  function csrf() {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+  function alertBox(message, kind) {
+    if (window.DAHEMA_UI) window.DAHEMA_UI.alert("plan-alert", message, kind);
+  }
+  function api(path, options) {
+    var settings = options || {};
+    settings.headers = settings.headers || {};
+    if (settings.method && settings.method !== "GET") settings.headers["X-CSRF-Token"] = csrf();
+    if (settings.body) settings.headers["Content-Type"] = "application/json";
+    settings.credentials = "same-origin";
+    return fetch(path, settings).then(function (response) {
+      if (response.status === 204) return null;
+      return response.json().then(function (payload) {
+        if (!response.ok) {
+          var detail = payload && payload.error ? payload.error.message : (payload.detail || "The request failed.");
+          throw new Error(typeof detail === "object" ? JSON.stringify(detail) : detail);
+        }
+        return payload;
+      });
+    });
+  }
+
+  function fillDatasets(select) {
+    return api("/api/v1/data/datasets").then(function (payload) {
+      select.innerHTML = "";
+      (payload.datasets || []).forEach(function (dataset) {
+        var option = document.createElement("option");
+        option.value = dataset.id;
+        option.textContent = dataset.name;
+        select.appendChild(option);
+      });
+    });
+  }
+
+  function runForecast() {
+    var datasetId = document.getElementById("f-dataset").value;
+    if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
+    var periods = document.getElementById("f-periods").value || 3;
+    var holdout = document.getElementById("f-holdout").value || 3;
+    api("/api/v1/data/datasets/" + datasetId + "/forecast?periods=" + periods + "&holdout=" + holdout)
+      .then(function (payload) {
+        document.getElementById("f-note").textContent = payload.note || "";
+        var body = document.getElementById("f-body");
+        var table = document.getElementById("f-models");
+        body.innerHTML = "";
+        if (!(payload.models || []).length) {
+          table.classList.add("hidden");
+        } else {
+          table.classList.remove("hidden");
+          payload.models.forEach(function (model) {
+            var row = document.createElement("tr");
+            row.innerHTML =
+              "<td>" + model.name + "</td>" +
+              '<td dir="ltr">' + model.mae + "</td>" +
+              '<td dir="ltr">' + (model.mape === null ? "—" : model.mape) + "</td>" +
+              '<td dir="ltr">' + JSON.stringify(model.parameters || {}) + "</td>" +
+              "<td>" + (model.name === payload.chosen ? "✓" : "") + "</td>";
+            body.appendChild(row);
+          });
+        }
+        var values = document.getElementById("f-values-body");
+        var valuesTable = document.getElementById("f-values");
+        values.innerHTML = "";
+        if (!(payload.forecast || []).length) {
+          valuesTable.classList.add("hidden");
+        } else {
+          valuesTable.classList.remove("hidden");
+          payload.forecast.forEach(function (point) {
+            var row = document.createElement("tr");
+            row.innerHTML =
+              '<td dir="ltr">' + point.period + "</td>" +
+              '<td dir="ltr">' + point.value + "</td>" +
+              '<td dir="ltr">' + point.low + "</td>" +
+              '<td dir="ltr">' + point.high + "</td>";
+            values.appendChild(row);
+          });
+        }
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function runReorder() {
+    var datasetId = document.getElementById("r-dataset").value;
+    if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
+    api("/api/v1/optimize/reorder", {
+      method: "POST",
+      body: JSON.stringify({
+        dataset_id: datasetId,
+        lead_time_periods: parseFloat(document.getElementById("r-lead").value) || 1,
+        service_level: parseFloat(document.getElementById("r-service").value)
+      })
+    })
+      .then(function (payload) {
+        document.getElementById("r-note").textContent =
+          "z = " + payload.z + " (service level " + payload.z_from_table + "). " + payload.note;
+        var body = document.getElementById("r-body");
+        var table = document.getElementById("r-table");
+        body.innerHTML = "";
+        table.classList.remove("hidden");
+        payload.items.forEach(function (item) {
+          var row = document.createElement("tr");
+          row.innerHTML =
+            "<td>" + item.item + "</td>" +
+            '<td dir="ltr">' + item.mean_demand + "</td>" +
+            '<td dir="ltr">' + item.demand_spread + "</td>" +
+            '<td dir="ltr">' + item.safety_stock + "</td>" +
+            '<td dir="ltr">' + item.reorder_point + "</td>";
+          body.appendChild(row);
+        });
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function loadScenarios() {
+    return api("/api/v1/optimize/scenarios").then(function (payload) {
+      scenarios = payload.scenarios || [];
+      var body = document.getElementById("s-body");
+      var table = document.getElementById("s-table");
+      body.innerHTML = "";
+      if (!scenarios.length) {
+        table.classList.add("hidden");
+        if (window.DAHEMA_UI) window.DAHEMA_UI.empty("s-empty", "", true);
+        return;
+      }
+      table.classList.remove("hidden");
+      if (window.DAHEMA_UI) window.DAHEMA_UI.empty("s-empty", "", false);
+      scenarios.forEach(function (scenario) {
+        var row = document.createElement("tr");
+        row.innerHTML =
+          "<td>" + scenario.name + "</td>" +
+          '<td dir="ltr">' + scenario.assumptions.budget + "</td>" +
+          '<td dir="ltr">' + scenario.assumptions.capacity + "</td>" +
+          '<td class="row-actions"></td>';
+        var actions = row.querySelector(".row-actions");
+        var compare = document.createElement("button");
+        compare.className = "btn btn-ghost btn-small";
+        compare.type = "button";
+        compare.textContent = "Compare with the other";
+        compare.addEventListener("click", function () {
+          var other = scenarios.filter(function (item) { return item.id !== scenario.id; })[0];
+          if (!other) { alertBox("Save a second scenario to compare against.", "error"); return; }
+          api("/api/v1/optimize/scenarios/compare?left=" + scenario.id + "&right=" + other.id)
+            .then(function (result) {
+              document.getElementById("s-compare").innerHTML =
+                '<p class="muted">' + result.left.name + ": margin " + result.left.expected_margin +
+                ", spend " + result.left.spend + " vs " + result.right.name + ": margin " +
+                result.right.expected_margin + ", spend " + result.right.spend + ". Difference in margin: " +
+                result.difference.expected_margin + ". Better margin: " + result.better_margin + ". " +
+                result.note + "</p>";
+            })
+            .catch(function (error) { alertBox(error.message, "error"); });
+        });
+        actions.appendChild(compare);
+
+        var remove = document.createElement("button");
+        remove.className = "btn btn-ghost btn-small";
+        remove.type = "button";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", function () {
+          api("/api/v1/optimize/scenarios/" + scenario.id, { method: "DELETE" })
+            .then(function () { loadScenarios(); })
+            .catch(function (error) { alertBox(error.message, "error"); });
+        });
+        actions.appendChild(remove);
+        body.appendChild(row);
+      });
+    });
+  }
+
+  function saveScenario() {
+    var datasetId = document.getElementById("s-dataset").value;
+    var name = document.getElementById("s-name").value.trim();
+    var budget = document.getElementById("s-budget").value;
+    var capacity = document.getElementById("s-capacity").value;
+    if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
+    if (!name) { alertBox("Give the scenario a name.", "error"); return; }
+    if (!budget || !capacity) { alertBox("A scenario needs a budget and a storage limit.", "error"); return; }
+    api("/api/v1/optimize/scenarios", {
+      method: "POST",
+      body: JSON.stringify({
+        dataset_id: datasetId,
+        name: name,
+        assumptions: { budget: parseFloat(budget), capacity: parseFloat(capacity) }
+      })
+    })
+      .then(function (scenario) {
+        alertBox("Saved " + scenario.name + ".", "ok");
+        loadScenarios();
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function init() {
+    if (!csrf()) { window.location.replace("/login"); return; }
+    fetch("/api/v1/auth/me", { credentials: "same-origin", cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (principal) {
+        var who = document.getElementById("who");
+        if (who && principal) who.textContent = principal.email + " · " + principal.role;
+      });
+    fillDatasets(document.getElementById("f-dataset"));
+    fillDatasets(document.getElementById("r-dataset"));
+    fillDatasets(document.getElementById("s-dataset"));
+    document.getElementById("f-run").addEventListener("click", runForecast);
+    document.getElementById("r-run").addEventListener("click", runReorder);
+    document.getElementById("s-save").addEventListener("click", saveScenario);
+    loadScenarios();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
