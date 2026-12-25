@@ -15,13 +15,10 @@
 
   <section class="panel">
     <h2 data-i18n="opt.title">Run the purchase plan</h2>
-    <div class="filters">
-      <label for="dataset" data-i18n="exec.dataset">Dataset</label>
-      <select id="dataset"></select>
-      <label for="budget" data-i18n="opt.budget">Budget</label>
-      <input type="number" id="budget" class="mini-input" value="5000" min="1" step="100" />
-      <label for="capacity" data-i18n="opt.capacity">Storage limit (units)</label>
-      <input type="number" id="capacity" class="mini-input" value="500" min="1" step="10" />
+    <div class="form-row">
+      <div class="ctl"><label for="dataset" data-i18n="exec.dataset">Dataset</label><select id="dataset"></select></div>
+      <div class="ctl"><label for="budget" data-i18n="opt.budget">Budget</label><input type="number" id="budget" value="5000" min="1" step="100" /></div>
+      <div class="ctl"><label for="capacity" data-i18n="opt.capacity">Storage limit (units)</label><input type="number" id="capacity" value="500" min="1" step="10" /></div>
       <button class="btn btn-primary" type="button" id="run" data-i18n="opt.run">Run</button>
     </div>
     <p class="muted" data-i18n="opt.note">Maximises gross margin on the units bought, subject to the budget and the storage limit, with each item capped by its shortfall against expected demand.</p>
@@ -30,11 +27,9 @@
   <section class="panel">
     <h2 data-i18n="decisions.order.title">Order at the supplier</h2>
     <p class="muted" data-i18n="decisions.order.note">Preparing an order copies the approved lines into this system and transmits nothing. Confirming is a separate act: the order is sent only if this installation has a mail transport configured and the order carries a supplier address, otherwise its message is available as a file to send yourself.</p>
-    <div class="filters">
-      <label for="order-supplier" data-i18n="decisions.order.supplier">Supplier</label>
-      <input id="order-supplier" type="text" placeholder="Acme Supply" />
-      <label for="order-email" data-i18n="decisions.order.email">Supplier email</label>
-      <input id="order-email" type="text" placeholder="orders@supplier.example" />
+    <div class="form-row">
+      <div class="ctl"><label for="order-supplier" data-i18n="decisions.order.supplier">Supplier</label><input id="order-supplier" type="text" placeholder="Acme Supply" /></div>
+      <div class="ctl"><label for="order-email" data-i18n="decisions.order.email">Supplier email</label><input id="order-email" type="text" placeholder="orders@supplier.example" /></div>
       <button class="btn btn-ghost" type="button" id="order-prepare" data-i18n="decisions.order.prepare">Prepare order</button>
     </div>
     <p class="muted" id="order-target" data-i18n="decisions.order.none">Choose an approved decision below, then prepare its order.</p>
@@ -49,9 +44,8 @@
 
   <section class="panel">
     <h2 data-i18n="decisions.detect.title">Find issues</h2>
-    <div class="filters">
-      <label for="detect-dataset" data-i18n="exec.dataset">Dataset</label>
-      <select id="detect-dataset"></select>
+    <div class="form-row">
+      <div class="ctl"><label for="detect-dataset" data-i18n="exec.dataset">Dataset</label><select id="detect-dataset"></select></div>
       <button class="btn btn-primary" type="button" id="detect" data-i18n="decisions.detect.go">Detect and propose</button>
     </div>
     <p class="muted" data-i18n="decisions.detect.note">Detection proposes; it never approves. An item under its reorder point and a dataset with duplicate rows become proposals here, and running it twice does not duplicate the list.</p>

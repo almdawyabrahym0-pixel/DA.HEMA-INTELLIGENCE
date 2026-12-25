@@ -127,3 +127,40 @@ def test_the_dataset_name_and_replace_button_are_separate_elements(api_client):
     assert re.search(r"#quality-table \.ds-replace\s*\{\s*display:\s*block", css), (
         "the replace button must drop to its own line on a narrow screen"
     )
+
+
+@pytest.fixture()
+def reports_html(api_client):
+    response = api_client.get("/reports")
+    assert response.status_code == 200
+    return response.text
+
+
+@pytest.fixture()
+def decisions_html(api_client):
+    response = api_client.get("/decisions")
+    assert response.status_code == 200
+    return response.text
+
+
+def test_every_reports_control_has_a_label_pointing_at_it(reports_html):
+    blocks = re.findall(r'<div class="ctl">(.*?)</div>', reports_html, re.S)
+    assert len(blocks) == 8, "three rows of labelled controls on the reports page"
+    for block in blocks:
+        label = re.search(r'<label for="([^"]+)"', block)
+        assert label, "a control block without a label: %r" % block[:120]
+        assert 'id="%s"' % label.group(1) in block
+
+
+def test_every_decisions_control_has_a_label_pointing_at_it(decisions_html):
+    blocks = re.findall(r'<div class="ctl">(.*?)</div>', decisions_html, re.S)
+    assert len(blocks) == 6, "two rows of labelled controls plus the detect row"
+    for block in blocks:
+        label = re.search(r'<label for="([^"]+)"', block)
+        assert label and 'id="%s"' % label.group(1) in block
+
+
+def test_the_decision_table_lets_its_action_column_wrap(api_client):
+    """The action buttons used to spill into the neighbouring cells."""
+    css = api_client.get("/assets/styles.css").text
+    assert re.search(r"#dec-table td:last-child[^{]*\{[^}]*white-space:\s*normal", css)

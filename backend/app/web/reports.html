@@ -15,15 +15,11 @@
 
   <section class="panel">
     <h2 data-i18n="reports.new">Generate a report</h2>
-    <div class="filters">
-      <label for="dataset" data-i18n="exec.dataset">Dataset</label>
-      <select id="dataset"></select>
-      <label for="name" data-i18n="reports.name">Report name</label>
-      <input type="text" id="name" class="mini-input" placeholder="December board pack" />
-      <label for="start" data-i18n="analytics.start">From</label>
-      <input type="date" id="start" />
-      <label for="end" data-i18n="analytics.end">To</label>
-      <input type="date" id="end" />
+    <div class="form-row">
+      <div class="ctl"><label for="dataset" data-i18n="exec.dataset">Dataset</label><select id="dataset"></select></div>
+      <div class="ctl"><label for="name" data-i18n="reports.name">Report name</label><input type="text" id="name" placeholder="December board pack" /></div>
+      <div class="ctl"><label for="start" data-i18n="analytics.start">From</label><input type="date" id="start" /></div>
+      <div class="ctl"><label for="end" data-i18n="analytics.end">To</label><input type="date" id="end" /></div>
       <button class="btn btn-primary" type="button" id="generate" data-i18n="reports.generate">Generate</button>
     </div>
     <p class="muted" data-i18n="reports.note">The report freezes the KPIs, the period comparison, the quality summary and the forecast at the moment you generate it.</p>
@@ -32,13 +28,10 @@
   <section class="panel">
     <h2 data-i18n="delivery.title">Scheduled delivery</h2>
     <p class="muted" data-i18n="delivery.note">A schedule sends the stored report, not a fresh query, so the figures cannot drift between the person who read it and the person who receives it. With no mail transport configured the run is still recorded and says so, and the report can be downloaded and sent by hand.</p>
-    <div class="filters">
-      <label for="schedule-report" data-i18n="delivery.report">Report</label>
-      <select id="schedule-report"></select>
-      <label for="schedule-to" data-i18n="delivery.to">To</label>
-      <input type="email" id="schedule-to" class="mini-input" placeholder="name@example.com" />
-      <label for="schedule-hours" data-i18n="delivery.every">Every (hours)</label>
-      <input type="number" id="schedule-hours" class="mini-input" value="24" min="1" max="720" />
+    <div class="form-row">
+      <div class="ctl"><label for="schedule-report" data-i18n="delivery.report">Report</label><select id="schedule-report"></select></div>
+      <div class="ctl"><label for="schedule-to" data-i18n="delivery.to">To</label><input type="email" id="schedule-to" placeholder="name@example.com" /></div>
+      <div class="ctl"><label for="schedule-hours" data-i18n="delivery.every">Every (hours)</label><input type="number" id="schedule-hours" value="24" min="1" max="720" /></div>
       <button class="btn btn-primary" type="button" id="schedule-create" data-i18n="delivery.create">Schedule</button>
     </div>
     <table class="grid" id="schedules-table">
@@ -61,9 +54,8 @@
 
   <section class="panel">
     <h2 data-i18n="reports.saved">Saved reports</h2>
-    <div class="filters" style="margin-block-end:10px">
-      <label for="email-to" data-i18n="reports.emailTo">Send to</label>
-      <input type="email" id="email-to" class="mini-input" placeholder="name@example.com" />
+    <div class="form-row">
+      <div class="ctl"><label for="email-to" data-i18n="reports.emailTo">Send to</label><input type="email" id="email-to" placeholder="name@example.com" /></div>
     </div>
     <div class="table-wrap">
     <table class="grid" id="reports-table">

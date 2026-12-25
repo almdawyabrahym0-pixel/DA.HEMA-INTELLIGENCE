@@ -825,3 +825,16 @@ table.grid { display: table; }
   #quality-table .ds-replace { display: block; margin-block-start: 6px; }
   #quality-table th:first-child, #quality-table td:first-child { min-width: 0; }
 }
+
+/* --- reports and decisions: tables that were squeezed into the panel --- */
+/* The decision title is the meaning; the rest are short facts. Keep the table
+   at its own width inside a scroll box instead of compressing every column
+   until the action buttons spill into their neighbours. */
+#dec-table { min-width: 0; table-layout: auto; }
+#dec-table td:first-child, #dec-table th:first-child { white-space: normal; min-width: 170px; }
+#dec-table td:last-child, #dec-table th:last-child { white-space: normal; }
+#dec-table td:nth-child(6) { white-space: normal; }
+/* The download buttons wrap onto a second line rather than pushing the last
+   one past the panel edge. */
+#reports-table td:last-child { white-space: normal; }
+#reports-table td:last-child .btn { margin-block-end: 4px; }
