@@ -99,12 +99,22 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _supported_database(cls, value: str) -> str:
-        allowed = ("sqlite://", "postgresql://", "postgresql+psycopg://")
-        if not value.startswith(allowed):
-            raise ValueError(
-                "database_url must be a sqlite:// or postgresql:// URL, got: " + value
-            )
-        return value
+        """Accept the spellings a hosting platform actually hands out.
+
+        ``postgres://`` is what several platforms export and SQLAlchemy does not
+        know it; ``postgresql+psycopg2://`` and ``postgresql+psycopg://`` are
+        both valid driver-qualified URLs. Anything else is refused rather than
+        left to fail later at connection time.
+        """
+        if value.startswith("sqlite://"):
+            return value
+        if value.startswith("postgres://"):
+            return "postgresql://" + value[len("postgres://") :]
+        if value.startswith("postgresql://") or value.startswith("postgresql+"):
+            return value
+        raise ValueError(
+            "database_url must be a sqlite:// or postgresql:// URL, got: " + value
+        )
 
 
 def smtp_configured(settings: "Settings") -> bool:
