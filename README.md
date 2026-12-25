@@ -1,173 +1,151 @@
 # DA.HEMA Intelligence
 
-**Decision Intelligence Operating System** - turn business data into smarter decisions.
+**Decision intelligence that runs on your own machine.** Import operational data, see every figure next to the formula it came from, forecast with a measured error, plan purchases under real constraints, and record decisions that a named person approves.
 
-Zero budget. Open source. Local-first. One command to run.
+Live demo: <https://dahema-intelligence-production.up.railway.app/>
 
-> **Status: Phase 0 delivered, Phase 1 groundwork in place.** The API skeleton,
-> health probes, configuration, logging and error handling exist and are tested.
-> The identity, tenancy and audit schema exists and is created by a real
-> migration, and login, logout, session revocation and permission enforcement
-> work end to end, with 110 tests passing. The business modules and the website
-> do **not** exist yet.
-> [docs/PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) is the exact record of what
-> was run for Phase 0.
+![The Executive dashboard, signed in as the organisation owner](docs/screenshots/executive-dashboard.png)
 
-## What it will be
+*The Executive dashboard on the live demo, signed in as the owner of an organisation with four imported datasets. Each card shows its definition, its formula and the columns it was computed from.*
 
-A platform that turns operational data into decisions: forecasts with measured
-accuracy, optimisation results with a real solver status, recommendations with
-their data, assumptions and expected financial impact, and approvals recorded
-against a named person, then compared with what actually happened.
+## Who it is for
 
-## Quick start
+Small operations and retail teams that make daily decisions out of spreadsheets: what to reorder, how much, which numbers to trust, and who signed off on it. It is built to be run by one or two people, with no data team, no paid API and no external model endpoint.
+
+The rule through the whole product is that a number nobody measured says so. A figure that cannot be computed reads "Not available" rather than zero, a forecast carries the error it was scored on, and an optimiser reports the constraint that bound it.
+
+## What ships today
+
+### Data
+
+- Import CSV, XLSX and JSON files (up to 25 MB and 200,000 rows) and see a quality report before anything is analysed: rows, columns, missing cells, duplicate rows, the type detected for each column, and a plain-language list of problems.
+- Clean inside the app: fill missing values with a constant, the mean or the most common value; rename or drop a column; correct a wrongly detected type; remove duplicate or incomplete rows. Every action is kept in the import history.
+- Map columns to what they mean (date, revenue, units, stock on hand, reorder level, cost, item, region). Analytics, forecasts and the purchase plan read that mapping.
+- Attach a PostgreSQL or MySQL database as a data source and sync it on a schedule.
+
+### Numbers
+
+- Analytics: a query builder that groups a dataset by a column, aggregates another, filters, and draws bars, pie, stacked share, heatmap, area or scatter. Queries can be saved. Every result says how many rows it read and how many it matched.
+- Executive dashboard: KPI cards, each with its definition, formula and the columns behind it, with period comparison and saved views.
+- User-defined KPIs with versions, so a changed definition does not silently rewrite history.
+
+### Planning
+
+- Forecasting: up to five models are fitted and scored on months they never saw during fitting. The model with the lowest measured error wins, its error is printed beside the forecast, and the result comes with a low and high value. With too little history there is no forecast and the page says so.
+- Reorder point and safety stock with the arithmetic shown on screen.
+- Two sets of assumptions can be saved and compared; both are recomputed at comparison time, so neither side is a stale number.
+
+### Decisions
+
+- Purchase plan optimiser: maximises gross margin on the units bought, subject to a budget and a storage limit, with each item capped by its shortfall against expected demand. It reports the solver status, the objective value, the planned spend and which constraint stopped the plan.
+- Decision records move through detect, propose, assign, approve, execute and revise. Once decided, a decision cannot be changed. Only roles with approval rights can approve, and no API key can.
+- Order preparation copies the approved lines into the system and transmits nothing until a separate confirmation.
+
+### Reporting
+
+- Reports freeze their figures at the moment they are generated, so a report read today still shows what it showed then.
+- Download as CSV, XLSX (summary, KPIs, forecast) or PDF with the definitions and formulas included.
+- Scheduled delivery sends the stored report rather than a fresh query.
+- Reports are produced in Arabic and English.
+
+### Access and record keeping
+
+- Sign-up, sign-in, 12-hour server-side sessions, password reset, invitations and seven roles, all enforced on the server.
+- Every tenant-owned row carries its organisation, and cross-tenant reads are covered by tests that attempt them.
+- An append-only audit trail records sign-ins, changes and refused actions, and refuses updates and deletes.
+- API keys are shown once, scoped and revocable; webhooks are signed with a per-webhook secret in an `X-DAHEMA-Signature` header.
+- The interface is English and Arabic with a real right-to-left layout. Language, timezone, date format and currency label are per user.
+
+## What is not built yet
+
+- Branches and departments screens. The tables exist and are migrated; there is no screen for them.
+- A third-party security audit.
+- A multi-worker deployment. One process serves the API and the pages.
+- Billing. The plans on the site are described as planned, and nothing on it can be bought.
+- External models or AI endpoints. Every forecast and plan is fitted in-process on your own data.
+- Email sending without configuration. Set the SMTP values in `.env` to send; without them the app prepares a ready-to-send `.eml` file instead.
+- An invitation form in the interface. Invitations work through `POST /api/v1/invitations`, which returns the link to send.
+
+## Stack
+
+- Python 3.10+, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic migrations.
+- SQLite by default for a local install; PostgreSQL for a server (psycopg2). PostgreSQL and MySQL can also be read as external data sources (psycopg2, PyMySQL).
+- Argon2id password hashing and server-side sessions.
+- The interface is plain HTML, CSS and JavaScript served by the same FastAPI process. No Node.js and no build step.
+- `openpyxl` reads and writes Excel. Reports and PDFs are written by this project's own code, so no report or PDF library is needed.
+- pytest for the test suite; GitHub Actions runs it on Python 3.10, 3.11 and 3.12.
+- `website/` holds an earlier Next.js version of the marketing page. It is not used by the running app and has never been built.
+
+## Run it locally
 
 ```bash
 git clone https://github.com/almdawyabrahym0-pixel/DA.HEMA-INTELLIGENCE.git
 cd DA.HEMA-INTELLIGENCE
+
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python scripts/create_owner.py     # create your own organisation and owner account
-python -m alembic upgrade head     # create the identity and audit schema
-python scripts/seed_reference_data.py
-python -m pytest -v                # 110 tests
+
+python -m alembic upgrade head            # create the schema
+python scripts/seed_reference_data.py     # roles and permissions
+python scripts/create_owner.py            # your organisation and owner account
+
 python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
 
-Then open <http://127.0.0.1:8000/>. Windows instructions, PostgreSQL and
-troubleshooting: [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
+Open <http://127.0.0.1:8000> and sign in. The API documentation is at <http://127.0.0.1:8000/docs>.
 
-## Endpoints in this phase
+The order matters: `create_owner.py` needs the roles that `seed_reference_data.py` creates, so the seed script runs first. `create_owner.py` asks for an email, your name, an organisation and a password typed twice without echo; the password is hashed with Argon2id and never written to a file. Forgotten password: `python scripts/create_owner.py --reset-password`, or `reset-password.bat` on Windows.
 
-| Route | Purpose |
-| --- | --- |
-| `GET /` | The public site (HTML) |
-| `GET /api/v1/identity` | Service identity (JSON) |
-| `GET /health` | Liveness (does not touch the database) |
-| `GET /health/ready` | Readiness (real database round trip, 503 when it fails) |
-| `GET /api/v1/meta` | Implemented and planned capabilities |
-| `POST /api/v1/auth/login` | Exchange email and password for a session token |
-| `POST /api/v1/auth/logout` | Revoke the current session |
-| `GET /api/v1/auth/me` | Who the token belongs to |
-| `GET /api/v1/audit` | Audit trail for the caller's organisation (needs `audit.read`) |
-| `GET /docs` | Interactive API documentation |
+On Windows, `start.bat` does the first four steps for you and starts the server; `create-owner.bat` creates the owner account.
 
-## Your own account
+## Configure the database
 
-Double-click `create-owner.bat` (Windows) or run `python scripts/create_owner.py`.
-It asks for an email, a name, an organisation and a password typed twice without
-echo. The password is hashed with Argon2id and never written to a file. Running
-it again with the same email changes nothing. Forgot the password? Double-click
-`reset-password.bat`: it asks for the email and a new password, changes it and
-signs out every open session.
+Every setting uses the `DAHEMA_` prefix. Copy `.env.example` to `.env` and change what you need; every setting has a working default for a local install.
 
-## Website
+**SQLite (default).** Nothing to configure: the database is `dahema_dev.db` in the project folder.
 
-The site is served by the API itself, so there is nothing to install:
+**PostgreSQL.** Point the app at a server and run the migrations:
 
-| Address | What it is |
-| --- | --- |
-| `http://127.0.0.1:8000/` | Public site: hero, problem, platform engines, industry packs, how we build |
-| `http://127.0.0.1:8000/login` | Sign-in screen, posting to the real `/api/v1/auth/login` |
-| `http://127.0.0.1:8000/app` | Application shell: sidebar, header, KPI placeholders, live audit trail |
-| `http://127.0.0.1:8000/docs` | API documentation |
+```bash
+# .env
+DAHEMA_DATABASE_URL=postgresql://user:password@host:5432/dahema
 
-Plain HTML, CSS and JavaScript under `backend/app/web/`, no build step and no
-Node.js needed. English is the default; the button in the header switches to
-Arabic and flips the whole layout to RTL. The token is kept in sessionStorage
-and mirrored to a cookie so a refresh does not sign you out.
-
-`website/` still holds the Next.js version written earlier. It is **not** used
-by the running app and has never been built; the FastAPI-served site above is
-the one that runs.
-
-## Structure
-
+python -m alembic upgrade head
 ```
-backend/app/        FastAPI application
-  core/             configuration, logging, request ids, error handling
-  db/               engine factory, session factory, base classes, health probe
-  api/routes/       HTTP routes
-  modules/identity/ organizations, users, roles, tenancy, passwords, seeding
-  modules/audit/    append-only audit trail
-backend/tests/      pytest suite (110 tests)
-migrations/         Alembic environment and revisions
-docs/               charter, architecture, database, modules, API, security,
-                    roadmap, testing, installation, user guide, contributing
-infrastructure/     Docker files (written, not executed)
-scripts/            run_dev.sh, run_dev.ps1, smoke_test.py
-backend/app/web/    the site the API serves: HTML, CSS, JS, no build step
-website/            earlier Next.js version, unused and unbuilt
-sample_data/        demo datasets (added in Phase 2)
+
+`docs/POSTGRES.md` lists what has been verified against PostgreSQL and what still needs a live server. `scripts/postgres-schema.sh` prints the full DDL in offline mode.
+
+**Backups.** `python scripts/backup.py save --database ./dahema_dev.db --to ./backup.db` copies a SQLite database consistently while the app is running, and verifies the copy. For PostgreSQL use `pg_dump`. Both are described in `docs/BACKUP.md`.
+
+**In a container.** The app keeps its database and uploads under `/data`, so mount a volume there. The start script stops rather than serve a database that has no schema, and warns when the database would be lost on the next deploy.
+
+## Tests
+
+```bash
+python -m pytest -v
 ```
+
+The suite is in `backend/tests`. `.github/workflows/ci.yml` runs it on every push and pull request across three Python versions, and adds a clean-install job that installs from `requirements.txt` alone, migrates an empty database and starts the server.
+
+## Deploy
+
+The repository ships a `Dockerfile` and `scripts/container_start.sh`; migrations run before the process answers. `railway.json` is the Railway configuration, and `docs/DEPLOY_RAILWAY.md` walks through that deployment. Set `DAHEMA_DATABASE_URL` to a PostgreSQL URL on any host that redeploys, or the database file goes with the old container.
 
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
-| [PROJECT_CHARTER.md](docs/PROJECT_CHARTER.md) | Purpose, scope, constraints, definition of done |
-| [SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) | Layers, boundaries, technology decisions |
-| [DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | Tenancy model, planned entities, conventions |
-| [MODULE_SPECIFICATIONS.md](docs/MODULE_SPECIFICATIONS.md) | Ten modules with acceptance criteria and status |
-| [API_SPECIFICATION.md](docs/API_SPECIFICATION.md) | Conventions and current routes |
-| [SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md) | Threat model and what is not yet protected |
-| [DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) | Phases 0-8 with exit criteria |
-| [TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | What is tested now, what each phase must add |
-| [INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md) | Windows PowerShell and Linux setup |
-| [USER_GUIDE.md](docs/USER_GUIDE.md) | What the product does and does not do yet |
-| [CONTRIBUTING.md](docs/CONTRIBUTING.md) | Workflow, standards, commit style |
-| [CHANGELOG.md](docs/CHANGELOG.md) | Version history |
-| [PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) | Verified evidence for this phase |
-
-## What works today
-
-- Sign in with your own account and organisation, with roles, permissions and an append-only audit
-  trail.
-- Upload a CSV or Excel file (drag and drop, one worksheet or every worksheet), read a real quality
-  report, clean it (drop duplicates, drop incomplete rows, fill missing values), rename, drop or
-  retype columns, and map columns onto business roles.
-- See KPIs where every figure carries its definition, formula, columns and source, filter by period,
-  compare with the previous period, drill down to the rows behind a number, and save views.
-- Read a monthly forecast with every model scored on a holdout window, and a plain statement that a
-  forecast is a projection with an error.
-- An executive dashboard at `/executive` and full English and Arabic, the Arabic being a real
-  right-to-left layout.
-
-Not built yet: optimisation, decision management, reporting and exports, invitations, rate limiting.
-`docs/REPOSITORY_AUDIT.md` lists every capability with its state.
-
-## Database decision (settled)
-
-The project runs on SQLite. It needs no server, no install and no account, which is what the
-zero-budget constraint requires. PostgreSQL is supported by configuration for a future migration
-only: no PostgreSQL deployment exists, none is planned for the current phase, and the migration path
-is described in `docs/SYSTEM_ARCHITECTURE.md`. Do not move to PostgreSQL before there is a real
-concurrency or size reason and a migration plan with tests.
-
-The current state of the code, including what is built and what is not, is recorded in
-`docs/REPOSITORY_AUDIT.md`.
-
-## Constraints this project runs under
-
-- **No money.** Every dependency is free and open source; every model runs locally.
-- **No invented results.** A forecast states its holdout accuracy; an optimiser states its solver status; a recommendation carries its evidence.
-- **No unverified claims.** Documentation marks each part Planned, In development, Implemented, Tested or Production ready.
+| [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md) | Windows and Linux setup, PostgreSQL, troubleshooting |
+| [docs/CUSTOMER_GUIDE_EN.md](docs/CUSTOMER_GUIDE_EN.md) | Using the product, step by step (Arabic: `docs/CUSTOMER_GUIDE_AR.md`) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, boundaries and technology decisions |
+| [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md) | Conventions and routes |
+| [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | Tenancy model and table conventions |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Decision records, approvals and order preparation |
+| [docs/FORECASTING.md](docs/FORECASTING.md) | Models, scoring and prediction intervals |
+| [docs/SECURITY.md](docs/SECURITY.md) | What is protected and what is not yet |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | Workflow, standards and commit style |
 
 ## Licence
 
-Not yet chosen. Until one is added, all rights are reserved by the author.
-
-Session handling and CSRF protection: [docs/SECURITY.md](docs/SECURITY.md).
-
-Invitations: [docs/INVITATIONS.md](docs/INVITATIONS.md).
-
-Optimisation: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md).
-
-Decision records: [docs/DECISIONS.md](docs/DECISIONS.md).
-
-User guides (owner): [English](docs/USER_GUIDE_EN.md) · [بالعربي المصري](docs/USER_GUIDE_AR.md).
-
-Customer guides: [English](docs/CUSTOMER_GUIDE_EN.md) · [بالعربي المصري](docs/CUSTOMER_GUIDE_AR.md).
-
-Deployment on Railway: [English](docs/DEPLOY_RAILWAY.md) · [بالعربي](docs/DEPLOY_RAILWAY_AR.md).
+No licence file is included in this repository yet.
