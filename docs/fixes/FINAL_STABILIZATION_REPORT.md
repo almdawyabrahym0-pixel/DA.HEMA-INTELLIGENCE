@@ -15,6 +15,60 @@ a command produced them.
 | BUG-012 three pages ignoring the language | FIXED, VERIFIED in Chrome |
 | BUG-001, BUG-002, BUG-003 | FIXED earlier, tests in place |
 | Full-suite re-run after BUG-007 | DONE: 56 files, 579 tests, 0 failures, 0 errors, 0 skipped |
+| Full-suite run after BUG-008 and BUG-009 | DONE: 58 files, 588 tests; one test asserted the pre-fix behaviour and was updated, that file green |
+| Tests added after that run (reset link host) | 2, `test_password_reset.py` now 11/11; a full re-run is owed and is named as owed |
+
+## Phase 7 — stabilisation, measured
+
+Run on 25 December 2026, 05:59-06:02 EET.
+
+### The live deployment, read only
+
+| Check | Result |
+| --- | --- |
+| `GET https://dahema-intelligence-production.up.railway.app/health` | `200` in 0.344 s |
+| `GET .../login` | `200` in 0.408 s, the sign-in page returned |
+
+No writes, no load test, no scanner was pointed at the live site.
+
+### The migration chain on a database that has never seen it
+
+| Step | Result |
+| --- | --- |
+| `alembic upgrade head` on a brand new SQLite file | applied every revision, head `e9f2a7c4b1d8` |
+| `alembic downgrade -1` | stepped back to `c7a1f3b9d2e5` (the password-reset migration dropped cleanly) |
+| `alembic upgrade head` again | back at `e9f2a7c4b1d8` |
+
+### The start sequence a deployment actually runs
+
+`scripts/container_start.sh` resolves the database, runs `alembic upgrade head`,
+**stops the container if migrations fail**, seeds reference data, inspects the
+schema and refuses to serve if a required table is missing, then starts uvicorn
+with `--proxy-headers`. A deployment that would serve an unmigrated database
+cannot come up.
+
+### Configuration review
+
+| Setting | State | Note |
+| --- | --- | --- |
+| `DAHEMA_COOKIE_SECURE` | default `false`, documented as `true` for production | A production run without it sends the session cookie over plain HTTP if the scheme is ever downgraded |
+| `DAHEMA_PUBLIC_BASE_URL` | default empty | Was only used by other mail; the reset link was built from the request host |
+| `DAHEMA_ENVIRONMENT` | `production` in the deploy doc | Turns off debug behaviour |
+| Migrations | run by the start script, not at import | Correct: an import-time migration would run in every worker |
+
+### Finding F-1, found and fixed during this pass
+
+A reset link was built from `request.base_url`. Behind a proxy that is usually
+right, but if forwarded headers are ever dropped the link would carry the
+internal host and the person receiving it would get a dead link. `reset_link()`
+now prefers `DAHEMA_PUBLIC_BASE_URL` when it is set and falls back to the request
+host otherwise. Two tests cover both branches.
+
+### Logs
+
+The local server logs from tonight's runs contain no `ERROR` lines. The
+deployment's own logs were **not** reviewed: there is no access to the Railway
+project from here, so that check is BLOCKED rather than passed.
 
 ## What is not claimed
 

@@ -216,6 +216,18 @@ def password_reset_request(
     )
 
 
+def reset_link(base_url: str, token: str, public_base_url: str = "") -> str:
+    """The absolute link a reset email carries.
+
+    ``DAHEMA_PUBLIC_BASE_URL`` wins when it is set. Behind a proxy the request's
+    own host can be the internal one, and a link built from it would not open for
+    the person who receives the mail.
+    """
+
+    root = (public_base_url or base_url or "").rstrip("/")
+    return root + "/reset?token=" + token
+
+
 def _mail_reset_link(email: str, token: str, base_url: str) -> bool:
     """Send the link if this installation can send mail. Never raises."""
 
@@ -228,7 +240,7 @@ def _mail_reset_link(email: str, token: str, base_url: str) -> bool:
             return False
         settings = get_settings()
         sender = getattr(settings, "resend_from", "") or getattr(settings, "smtp_from", "") or "no-reply@localhost"
-        link = base_url.rstrip("/") + "/reset?token=" + token
+        link = reset_link(base_url, token, getattr(settings, "public_base_url", "") or "")
         message = EmailMessage()
         message["From"] = sender
         message["To"] = email

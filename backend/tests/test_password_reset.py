@@ -162,3 +162,17 @@ def test_a_short_password_is_refused_before_anything_changes(api_client, session
         "/api/v1/auth/login", json={"email": "owner@acme.test", "password": PASSWORD}
     )
     assert login.status_code == 200
+
+
+def test_the_reset_link_prefers_the_configured_public_address():
+    from app.api.routes.auth import reset_link
+
+    link = reset_link("http://internal-host:8000/", "abc123", "https://app.example.com")
+    assert link == "https://app.example.com/reset?token=abc123"
+
+
+def test_the_reset_link_falls_back_to_the_request_host():
+    from app.api.routes.auth import reset_link
+
+    link = reset_link("https://app.example.com/", "abc123", "")
+    assert link == "https://app.example.com/reset?token=abc123"
