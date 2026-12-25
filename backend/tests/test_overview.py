@@ -68,3 +68,19 @@ def test_the_overview_needs_a_session(api_client):
     api_client.cookies.clear()
     response = api_client.get("/api/v1/overview")
     assert response.status_code == 401
+
+
+def test_the_status_line_can_state_the_engine_and_its_durability(api_client, headers):
+    """The overview health block carries what the status line prints.
+
+    It used to print the deployment's environment name, which on the hosted
+    service still said "local" - a production site describing itself as a test
+    box. The engine that answered and whether its storage survives a deploy are
+    facts about this instance, so they travel with the response.
+    """
+
+    body = api_client.get("/api/v1/overview", headers=headers).json()
+    health = body["health"]
+    assert health["database"] is True
+    assert health["engine"]
+    assert health["persistent"] in (True, False)

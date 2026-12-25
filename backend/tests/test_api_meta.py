@@ -57,3 +57,38 @@ def test_meta_names_the_database_in_use(client):
     body = client.get("/api/v1/meta").json()
     assert body["database"]["driver"] == "sqlite"
     assert body["database"]["path"].endswith(".db")
+
+
+def test_persistence_is_answered_for_a_server_database():
+    """A durable database must be able to say it is durable.
+
+    Persistence was only computed for SQLite, so the hosted PostgreSQL
+    deployment - the one that survives a deploy - reported ``persistent: null``
+    and the site could not claim the thing that is true about it.
+    """
+
+    from app.api.routes.health import storage_is_persistent
+
+    class _Url:
+        def get_backend_name(self) -> str:
+            return "postgresql"
+
+    class _Engine:
+        url = _Url()
+
+    assert storage_is_persistent(_Engine()) is True
+
+
+def test_meta_answers_persistence_instead_of_leaving_it_null(client):
+    body = client.get("/api/v1/meta").json()
+    assert body["database"]["persistent"] in (True, False), (
+        "the meta endpoint must answer whether storage survives a deploy"
+    )
+
+
+def test_the_live_postgresql_run_is_no_longer_listed_as_planned(client):
+    """It runs on PostgreSQL now, so it is not a future item any more."""
+
+    planned = " ".join(client.get("/api/v1/meta").json()["planned"]).lower()
+    assert "live postgresql run" not in planned
+    assert "multi-worker deployment" in planned, "what is still missing must stay named"

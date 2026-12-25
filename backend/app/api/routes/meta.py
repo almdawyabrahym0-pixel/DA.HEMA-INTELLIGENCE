@@ -38,12 +38,16 @@ def meta(request: Request) -> MetaResponse:
     settings = request.app.state.settings
     engine = getattr(request.app.state, "engine", None)
     database = DatabaseInfo(driver=settings.database_url.split("://", 1)[0])
-    if engine is not None and engine.url.get_backend_name() == "sqlite":
-        name = engine.url.database or ""
-        database.path = str(Path(name).resolve()) if name and name != ":memory:" else name
+    if engine is not None:
         from app.api.routes.health import storage_is_persistent
 
+        # Persistent is answered for every engine, not only SQLite. It used to
+        # be left as null on PostgreSQL, so the one deployment that is durable
+        # was the one that could not say so.
         database.persistent = storage_is_persistent(engine)
+        if engine.url.get_backend_name() == "sqlite":
+            name = engine.url.database or ""
+            database.path = str(Path(name).resolve()) if name and name != ":memory:" else name
 
     # This list is what the product actually does. It used to describe the
     # foundation only and call analytics, forecasting, optimisation and
@@ -74,6 +78,6 @@ def meta(request: Request) -> MetaResponse:
         planned=[
             "branches and departments screens",
             "a third-party security audit",
-            "multi-worker deployment and a live PostgreSQL run from this build",
+            "multi-worker deployment",
         ],
     )

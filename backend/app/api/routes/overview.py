@@ -7,6 +7,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
+from app.api.routes.health import storage_is_persistent
 from app.core.config import get_settings
 from app.modules.audit.models import AuditLog
 from app.modules.data.models import Dataset, DatasetColumn, ForecastFit, ImportRun, Report
@@ -127,5 +128,12 @@ def overview(
             "database": database_ok,
             "version": settings.version,
             "environment": settings.environment,
+            # What the status line is allowed to claim: the engine that actually
+            # answered, and whether its storage outlives a deploy. The
+            # environment name is a deployment setting, and on the hosted
+            # service it was still "local", which read as a test box on a
+            # production site.
+            "engine": session.get_bind().url.get_backend_name(),
+            "persistent": storage_is_persistent(session.get_bind()),
         },
     }

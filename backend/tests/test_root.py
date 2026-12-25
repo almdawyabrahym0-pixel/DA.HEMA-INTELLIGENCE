@@ -74,3 +74,33 @@ def test_executive_dashboard_page_is_served(api_client, session):
     assert response.status_code == 200
     assert "Executive dashboard" in response.text
     assert "/assets/executive.js" in response.text
+
+
+def test_no_public_page_tells_a_visitor_the_modules_are_missing(client):
+    """The site used to say, in a picture and in a fallback sentence, that the
+    product was a shell whose data would arrive later. A researcher reading the
+    landing page reported exactly that. The copy is gone; this keeps it gone."""
+
+    banned = (
+        "data modules exist",
+        "not built yet",
+        "module behind it",
+        "area is a shell",
+        "does not exist yet",
+    )
+    for page in ("/", "/guide", "/login", "/signup"):
+        body = client.get(page).text.lower()
+        for phrase in banned:
+            assert phrase not in body, f"{page} still carries the stale claim {phrase!r}"
+
+
+def test_every_image_on_the_landing_page_is_a_file_that_exists(client):
+    """A preview that points at a missing file is a broken first impression."""
+
+    import re
+    from pathlib import Path
+
+    markup = client.get("/").text
+    assets = Path(__file__).resolve().parents[1] / "app" / "web"
+    for src in re.findall(r'src="(/assets/[^"]+)"', markup):
+        assert (assets / src.lstrip("/")).exists(), f"the landing page points at a missing file: {src}"

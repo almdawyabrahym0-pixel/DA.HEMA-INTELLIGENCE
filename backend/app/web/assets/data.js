@@ -380,12 +380,18 @@
         });
         var health = document.getElementById("ov-health");
         if (health) {
-          health.textContent = data.health && data.health.database
+          var info = data.health || {};
+          var engines = { postgresql: "PostgreSQL", sqlite: "SQLite", mysql: "MySQL" };
+          var storage = info.persistent === true
+            ? t("ov.storage.persistent")
+            : (info.persistent === false ? t("ov.storage.atrisk") : t("ov.storage.unknown"));
+          health.textContent = info.database
             ? t("ov.healthy")
-                .replace("{version}", data.health.version || "-")
-                .replace("{environment}", t("env." + (data.health.environment || "unknown")))
+                .replace("{engine}", engines[info.engine] || info.engine || t("ov.storage.unknown"))
+                .replace("{storage}", storage)
+                .replace("{version}", info.version || "-")
             : t("ov.unhealthy");
-          health.className = data.health && data.health.database ? "muted" : "alert error";
+          health.className = info.database ? "muted" : "alert error";
         }
         var activity = document.getElementById("ov-activity");
         if (activity) {
