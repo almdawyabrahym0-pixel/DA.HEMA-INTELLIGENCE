@@ -5,6 +5,8 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- security: a webhook may no longer point at a loopback, private, link-local or metadata address, checked at registration and again before every send, because the delivery record would otherwise report what the server saw there
+- docs/SECURITY_REVIEW.md: what was checked, the one finding that was fixed, and everything still open with the reason
 - a dependency-free load test (scripts/load_test.py) with its measured results in docs/LOAD_TEST.md: read endpoints hold about 100-160 requests/s on one process while latency grows past 8 concurrent clients, and login is capped near 5/s by Argon2id on purpose
 - PostgreSQL readiness proven offline: the whole migration chain renders as PostgreSQL DDL (docs/postgres-schema.sql, 831 lines), every table compiles under the PostgreSQL dialect, and no migration carries a SQLite-only construct
 - fix: DAHEMA_DATABASE_URL now accepts the spellings platforms actually export, postgres:// and postgresql+psycopg2://, which were refused before

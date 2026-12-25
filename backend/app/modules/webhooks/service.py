@@ -11,9 +11,12 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import secrets
+import socket
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timezone
@@ -45,6 +48,54 @@ class WebhookError(ValueError):
     """The webhook cannot be registered as asked."""
 
 
+BLOCKED_NAMES = ("localhost", "metadata.google.internal", "metadata", "instance-data")
+
+
+def _refuse_internal(url: str, *, strict: bool = True) -> None:
+    """Refuse an address inside the network this app runs in.
+
+    A webhook URL is supplied by a person, and without this check that person
+    could point a delivery at the loopback interface, at a private range, or at
+    a cloud metadata address such as 169.254.169.254, and read the answer back
+    out of the delivery record. Both the registration and the send are checked,
+    because a name can resolve differently the second time.
+    """
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise WebhookError("A webhook URL needs a host.")
+    if host in BLOCKED_NAMES or host.endswith(".localhost") or host.endswith(".internal"):
+        raise WebhookError(
+            "A webhook may not point inside the network this app runs in: " + host
+        )
+    candidates: list[str] = []
+    try:
+        candidates.append(str(ipaddress.ip_address(host)))
+    except ValueError:
+        try:
+            for info in socket.getaddrinfo(host, None):
+                candidates.append(str(ipaddress.ip_address(info[4][0])))
+        except (socket.gaierror, ValueError) as error:
+            if strict:
+                raise WebhookError("That host could not be resolved: " + host) from error
+            # At registration an unresolvable name is not a reason to refuse it:
+            # a name that does not resolve here may resolve where the app runs.
+            return
+    for candidate in candidates:
+        address = ipaddress.ip_address(candidate)
+        if (
+            address.is_private
+            or address.is_loopback
+            or address.is_link_local
+            or address.is_reserved
+            or address.is_multicast
+            or address.is_unspecified
+        ):
+            raise WebhookError(
+                "A webhook may not point inside the network this app runs in: " + host
+            )
+
+
 def _post(url: str, body: bytes, headers: dict[str, str]) -> tuple[int | None, str | None]:
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
@@ -66,6 +117,7 @@ def register(
     enforce_permission(session, principal, "user.manage", entity_type="webhook")
     if not url.startswith(("http://", "https://")):
         raise WebhookError("A webhook URL must start with http:// or https://.")
+    _refuse_internal(url, strict=False)
     unknown = [event for event in events if event not in EVENTS]
     if unknown:
         raise WebhookError("Unknown event: " + ", ".join(unknown))
@@ -171,6 +223,8 @@ def dispatch(
             "X-DAHEMA-Signature": sign(hook.secret, body),
         }
         try:
+            if sender is None:
+                _refuse_internal(hook.url)
             status_code, error = send(hook.url, body, headers)
         except Exception as failure:  # a receiver must never break the caller
             status_code, error = None, str(failure)

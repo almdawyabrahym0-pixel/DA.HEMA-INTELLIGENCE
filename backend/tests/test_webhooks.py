@@ -161,3 +161,30 @@ def test_a_deleted_webhook_stops_receiving(api_client, owner_headers, session):
     ).first()
     assert webhooks.dispatch(session, organization_id, "decision.approved", {}, sender=sender) == []
     assert calls == []
+
+
+def test_a_webhook_inside_the_network_is_refused(api_client, owner_headers):
+    """A delivery record must not become a way to read internal addresses."""
+    for url in (
+        "http://127.0.0.1:8000/admin",
+        "http://localhost:5432/",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://10.0.0.5/hook",
+        "http://192.168.1.10/hook",
+    ):
+        response = api_client.post(
+            "/api/v1/webhooks",
+            headers=owner_headers,
+            json={"url": url, "events": ["decision.approved"]},
+        )
+        assert response.status_code == 400, url + " was accepted"
+        assert "inside the network" in response.text
+
+
+def test_a_public_address_is_still_accepted(api_client, owner_headers):
+    response = api_client.post(
+        "/api/v1/webhooks",
+        headers=owner_headers,
+        json={"url": "https://93.184.216.34/hook", "events": ["decision.approved"]},
+    )
+    assert response.status_code == 201, response.text
