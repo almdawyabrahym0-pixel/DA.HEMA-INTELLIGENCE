@@ -419,7 +419,10 @@
     })
       .then(function (response) {
         return response.json().then(function (payload) {
-          if (!response.ok) throw new Error(payload.detail || t("dec.refused"));
+          if (!response.ok) {
+            var message = (payload.error && payload.error.message) || (typeof payload.detail === "string" ? payload.detail : "");
+            throw new Error(message || t("dec.refused"));
+          }
           return payload;
         });
       })

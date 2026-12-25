@@ -1,0 +1,137 @@
+/* Members: the people in the organisation, their roles, and their access. */
+(function () {
+  "use strict";
+
+  var ROLES = ["owner", "administrator", "executive", "manager", "analyst", "operational_user", "viewer"];
+
+  function dict() { return window.DAHEMA_I18N || { en: {}, ar: {} }; }
+  function lang() {
+    var saved = localStorage.getItem("dahema_lang");
+    if (!saved) {
+      var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+      saved = match ? decodeURIComponent(match[1]) : "";
+    }
+    return saved === "ar" ? "ar" : "en";
+  }
+  function t(key) {
+    var table = dict()[lang()] || {};
+    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
+    var fallback = dict().en || {};
+    return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
+  }
+  function token() {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+  function headers(extra) {
+    var result = extra || {};
+    if (token()) result["X-CSRF-Token"] = token();
+    return result;
+  }
+  function node(tag, cls, text) {
+    var element = document.createElement(tag);
+    if (cls) element.className = cls;
+    if (text !== undefined && text !== null) element.textContent = String(text);
+    return element;
+  }
+  function alertBox(message, kind) {
+    var box = document.getElementById("members-alert");
+    if (!box) return;
+    box.textContent = message;
+    box.className = "alert " + (kind === "ok" ? "ok" : "info");
+  }
+
+  function messageOf(payload) {
+    if (!payload) return "";
+    if (payload.error && payload.error.message) return payload.error.message;
+    if (typeof payload.detail === "string") return payload.detail;
+    return "";
+  }
+
+  function send(url, method, body) {
+    return fetch(url, {
+      method: method,
+      headers: headers({ "Content-Type": "application/json" }),
+      credentials: "same-origin",
+      body: JSON.stringify(body || {})
+    }).then(function (response) {
+      return response.json().then(function (payload) {
+        if (!response.ok) throw new Error(messageOf(payload) || t("members.refused"));
+        return payload;
+      });
+    });
+  }
+
+  function load() {
+    return fetch("/api/v1/members", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error(t("members.refused"));
+        return response.json();
+      })
+      .then(function (members) {
+        var body = document.getElementById("members-body");
+        var empty = document.getElementById("members-empty");
+        body.textContent = "";
+        if (!members.length) { if (empty) empty.classList.remove("hidden"); return; }
+        if (empty) empty.classList.add("hidden");
+        members.forEach(function (member) {
+          var row = node("tr");
+          row.appendChild(node("td", null, member.full_name));
+          row.appendChild(node("td", null, member.email));
+          var roleCell = node("td");
+          var select = node("select", "mini-input");
+          ROLES.forEach(function (slug) {
+            var option = node("option", null, slug.replace("_", " "));
+            option.value = slug;
+            if (slug === member.role_slug) option.selected = true;
+            select.appendChild(option);
+          });
+          roleCell.appendChild(select);
+          row.appendChild(roleCell);
+          row.appendChild(node("td", null, member.status));
+          row.appendChild(node("td", "mono", member.last_login_at ? member.last_login_at.replace("T", " ").slice(0, 16) : "—"));
+          var actions = node("td", "row-actions");
+          var save = node("button", "btn btn-ghost", t("members.saveRole"));
+          save.type = "button";
+          save.addEventListener("click", function () {
+            send("/api/v1/members/" + member.user_id + "/role", "PATCH", { role_slug: select.value })
+              .then(function (result) {
+                alertBox(member.full_name + ": " + t("members.roleChanged") + " " + result.role_slug, "ok");
+                load();
+              })
+              .catch(function (error) { alertBox(error.message, "error"); load(); });
+          });
+          actions.appendChild(save);
+          if (member.status === "active") {
+            var suspend = node("button", "btn btn-ghost", t("members.suspend"));
+            suspend.type = "button";
+            suspend.addEventListener("click", function () {
+              send("/api/v1/members/" + member.user_id + "/suspend", "POST")
+                .then(function () { alertBox(member.full_name + ": " + t("members.suspended"), "ok"); load(); })
+                .catch(function (error) { alertBox(error.message, "error"); });
+            });
+            actions.appendChild(suspend);
+          } else {
+            var reactivate = node("button", "btn btn-ghost", t("members.reactivate"));
+            reactivate.type = "button";
+            reactivate.addEventListener("click", function () {
+              send("/api/v1/members/" + member.user_id + "/reactivate", "POST")
+                .then(function () { alertBox(member.full_name + ": " + t("members.reactivated"), "ok"); load(); })
+                .catch(function (error) { alertBox(error.message, "error"); });
+            });
+            actions.appendChild(reactivate);
+          }
+          row.appendChild(actions);
+          body.appendChild(row);
+        });
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function init() { load(); }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

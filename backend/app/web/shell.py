@@ -33,6 +33,7 @@ MODULES: tuple[tuple[str, str, str, str], ...] = (
     ("sync", "/sync", "sync.title", "Scheduled sync"),
     ("decisions", "/decisions", "decisions.title", "Decisions"),
     ("alerts", "/alerts", "alerts.title", "Alerts"),
+    ("members", "/members", "members.title", "Members"),
     ("settings", "/settings", "settings.title", "Settings"),
     ("documentation", "/docs", "nav.docs", "Documentation"),
 )
