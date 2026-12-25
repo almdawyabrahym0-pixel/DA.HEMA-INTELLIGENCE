@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.api.pagination import InvalidCursorError, decode_cursor, next_cursor
 from app.api.deps import get_db, require_permission
 from app.modules.alerts.models import AlertEvent
 from app.modules.alerts.service import (
@@ -53,13 +54,28 @@ def run_sweep(
     return SweepResult(**sweep(session, principal))
 
 
-@router.get("/events", summary="Alerts raised in this organisation", response_model=list[AlertBody])
+@router.get(
+    "/events",
+    summary="Alerts raised in this organisation, newest first, one page at a time",
+    response_model=list[AlertBody],
+)
 def list_all(
+    response: Response,
     state: str | None = Query(default=None, description="open or acknowledged"),
+    limit: int = Query(default=50, ge=1, le=200),
+    cursor: str | None = Query(default=None, description="X-Next-Cursor from the previous page"),
     principal: Principal = Depends(require_permission("analytics.read")),
     session: Session = Depends(get_db),
 ) -> list[AlertBody]:
-    return [_body(event) for event in list_events(session, principal, state=state)]
+    try:
+        position = decode_cursor(cursor) if cursor else None
+    except InvalidCursorError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    rows = list_events(session, principal, state=state, limit=limit, cursor=position)
+    following = next_cursor(rows, limit)
+    if following:
+        response.headers["X-Next-Cursor"] = following
+    return [_body(event) for event in rows]
 
 
 @router.post("/events/{alert_id}/acknowledge", summary="Acknowledge an alert", response_model=AlertBody)

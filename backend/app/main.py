@@ -9,8 +9,9 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import FastAPI, Request, Response, status
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import sessionmaker
@@ -37,6 +38,8 @@ from app.api.routes import (
     webhooks,
 )
 from app.core.config import Settings, get_settings
+from app.api.deps import SESSION_COOKIE
+from app.modules.identity.auth import InvalidSessionError, resolve_principal
 from app.web.shell import render as render_page
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -59,8 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title=settings.app_name,
         version=settings.version,
         description=DESCRIPTION,
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url=None,  # served below, from assets on this machine
+        redoc_url=None,
         openapi_url="/openapi.json",
     )
     from app.core.runtime import prepare
@@ -130,6 +133,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
+    # The API documentation is served from files that ship with the app, not
+    # from a CDN: a page that needs the internet to explain the API is no use
+    # on a machine that has none (QA-010).
+    @app.get("/docs", include_in_schema=False)
+    def api_docs() -> HTMLResponse:
+        return get_swagger_ui_html(
+            openapi_url=app.openapi_url or "/openapi.json",
+            title=app.title + " - API documentation",
+            swagger_js_url="/assets/vendor/swagger-ui-bundle.js",
+            swagger_css_url="/assets/vendor/swagger-ui.css",
+        )
+
+    @app.get("/redoc", include_in_schema=False)
+    def api_redoc() -> HTMLResponse:
+        return get_redoc_html(
+            openapi_url=app.openapi_url or "/openapi.json",
+            title=app.title + " - API reference",
+        )
+
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def site() -> FileResponse:
         return FileResponse(WEB_DIR / "index.html")
@@ -146,65 +168,83 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def login_page() -> FileResponse:
         return FileResponse(WEB_DIR / "login.html")
 
+    # An internal page needs a session before the browser is given any of it.
+    # Until this existed the shell was served to anybody and a script sent the
+    # visitor back to /login, so a request with no session still got a 200 and
+    # an empty page (QA-011).
+    def _page(request: Request, page: str, active: str) -> Response:
+        token = (request.cookies.get(SESSION_COOKIE) or "").strip()
+        if token:
+            session = request.app.state.session_factory()
+            try:
+                resolve_principal(session, token)
+            except InvalidSessionError:
+                token = ""
+            finally:
+                session.close()
+        if not token:
+            return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+        return render_page(page, active)
+
     @app.get("/app", response_class=HTMLResponse, include_in_schema=False)
-    def app_page() -> HTMLResponse:
-        return render_page("app.html", "overview")
+    def app_page(request: Request) -> Response:
+        return _page(request, "app.html", "overview")
 
     @app.get("/executive", response_class=HTMLResponse, include_in_schema=False)
-    def executive_page() -> HTMLResponse:
-        return render_page("executive.html", "executive")
+    def executive_page(request: Request) -> Response:
+        return _page(request, "executive.html", "executive")
 
     @app.get("/invite/{token}", include_in_schema=False)
     def invite_page(token: str) -> FileResponse:
         return FileResponse(WEB_DIR / "invite.html")
 
     @app.get("/settings", include_in_schema=False)
-    def settings_page() -> HTMLResponse:
-        return render_page("settings.html", "settings")
+    def settings_page(request: Request) -> Response:
+        return _page(request, "settings.html", "settings")
 
     @app.get("/setup", include_in_schema=False)
     def setup_page() -> FileResponse:
         return FileResponse(WEB_DIR / "setup.html")
 
     @app.get("/decisions", include_in_schema=False)
-    def decisions_page() -> HTMLResponse:
-        return render_page("decisions.html", "decisions")
+    def decisions_page(request: Request) -> Response:
+        return _page(request, "decisions.html", "decisions")
 
     @app.get("/integrations", include_in_schema=False)
-    def integrations_page() -> HTMLResponse:
-        return render_page("integrations.html", "integrations")
+    def integrations_page(request: Request) -> Response:
+        return _page(request, "integrations.html", "integrations")
 
     @app.get("/members", include_in_schema=False)
-    def members_page() -> HTMLResponse:
-        return render_page("members.html", "members")
+    def members_page(request: Request) -> Response:
+        return _page(request, "members.html", "members")
 
     @app.get("/alerts", include_in_schema=False)
-    def alerts_page() -> HTMLResponse:
-        return render_page("alerts.html", "alerts")
+    def alerts_page(request: Request) -> Response:
+        return _page(request, "alerts.html", "alerts")
 
     @app.get("/sync", include_in_schema=False)
-    def sync_page() -> HTMLResponse:
-        return render_page("sync.html", "sync")
+    def sync_page(request: Request) -> Response:
+        return _page(request, "sync.html", "sync")
 
     @app.get("/sources", include_in_schema=False)
-    def sources_page() -> HTMLResponse:
-        return render_page("sources.html", "sources")
+    def sources_page(request: Request) -> Response:
+        return _page(request, "sources.html", "sources")
 
     @app.get("/planning", include_in_schema=False)
-    def planning_page() -> HTMLResponse:
-        return render_page("planning.html", "planning")
+    def planning_page(request: Request) -> Response:
+        return _page(request, "planning.html", "planning")
 
     @app.get("/analytics", include_in_schema=False)
-    def analytics_page() -> HTMLResponse:
-        return render_page("analytics.html", "analytics")
+    def analytics_page(request: Request) -> Response:
+        return _page(request, "analytics.html", "analytics")
 
     @app.get("/quality", include_in_schema=False)
-    def quality_page() -> HTMLResponse:
-        return render_page("quality.html", "quality")
+    def quality_page(request: Request) -> Response:
+        return _page(request, "quality.html", "quality")
 
     @app.get("/reports", include_in_schema=False)
-    def reports_page() -> HTMLResponse:
-        return render_page("reports.html", "reports")
+    def reports_page(request: Request) -> Response:
+        return _page(request, "reports.html", "reports")
 
     @app.get(f"{settings.api_v1_prefix}/identity", tags=["meta"], summary="Service identity")
     def identity() -> dict[str, object]:

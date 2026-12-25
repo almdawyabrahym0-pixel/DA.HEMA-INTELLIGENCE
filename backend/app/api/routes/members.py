@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status as http_status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status as http_status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.api.pagination import (
+    InvalidCursorError,
+    decode_name_cursor,
+    encode_name_cursor,
+)
 from app.api.deps import get_db, require_permission
 from app.modules.identity.access import Principal
 from app.modules.identity.members import (
@@ -48,12 +53,28 @@ class StatusResult(BaseModel):
     status: str
 
 
-@router.get("", summary="Members of the caller's organisation", response_model=list[MemberBody])
+@router.get(
+    "",
+    summary="Members of the caller's organisation, by name, one page at a time",
+    response_model=list[MemberBody],
+)
 def list_all(
+    response: Response,
+    limit: int = Query(default=50, ge=1, le=200),
+    cursor: str | None = Query(default=None, description="X-Next-Cursor from the previous page"),
     principal: Principal = Depends(require_permission("user.read")),
     session: Session = Depends(get_db),
 ) -> list[MemberBody]:
-    return [MemberBody(**member) for member in list_members(session, principal)]
+    try:
+        position = decode_name_cursor(cursor) if cursor else None
+    except InvalidCursorError as error:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    members = list_members(session, principal, limit=limit, cursor=position)
+    if len(members) >= limit and members:
+        response.headers["X-Next-Cursor"] = encode_name_cursor(
+            members[-1]["full_name"], uuid.UUID(str(members[-1]["membership_id"]))
+        )
+    return [MemberBody(**member) for member in members]
 
 
 @router.patch("/{user_id}/role", summary="Change a member's role", response_model=RoleResult)

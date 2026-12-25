@@ -66,15 +66,34 @@ def _active_owners(session: Session, principal: Principal) -> int:
     return len(list(session.scalars(statement)))
 
 
-def list_members(session: Session, principal: Principal) -> list[dict[str, Any]]:
+def list_members(
+    session: Session,
+    principal: Principal,
+    *,
+    limit: int = 50,
+    cursor: "tuple[str, uuid.UUID] | None" = None,
+) -> list[dict[str, Any]]:
+    """Members of the organisation, by name, one page at a time (QA-007)."""
+
     enforce_permission(session, principal, "user.read", entity_type="membership")
     statement = (
         select(Membership, User, Role)
         .join(User, User.id == Membership.user_id)
         .join(Role, Role.id == Membership.role_id)
         .where(Membership.organization_id == principal.organization_id)
-        .order_by(User.full_name)
+        .order_by(User.full_name, Membership.id)
+        .limit(limit)
     )
+    if cursor is not None:
+        from sqlalchemy import and_, or_
+
+        name, row_id = cursor
+        statement = statement.where(
+            or_(
+                User.full_name > name,
+                and_(User.full_name == name, Membership.id > row_id),
+            )
+        )
     members: list[dict[str, Any]] = []
     for membership, user, role in session.execute(statement):
         members.append(
@@ -88,6 +107,7 @@ def list_members(session: Session, principal: Principal) -> list[dict[str, Any]]
                 "is_active": user.is_active,
                 "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
                 "joined_at": membership.created_at.isoformat(),
+                "membership_id": str(membership.id),
             }
         )
     return members

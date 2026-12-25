@@ -159,16 +159,37 @@ def _sweep(session: Session, principal: Principal) -> dict[str, Any]:
 
 
 def list_events(
-    session: Session, principal: Principal, *, state: str | None = None
+    session: Session,
+    principal: Principal,
+    *,
+    state: str | None = None,
+    limit: int = 50,
+    cursor: "tuple | None" = None,
 ) -> list[AlertEvent]:
+    """The newest alerts first, one page at a time.
+
+    The cursor names the last row of the previous page, so an alert raised
+    while somebody is paging does not shift the window (QA-007).
+    """
+
+    from sqlalchemy import and_, or_
+
     statement = (
         select(AlertEvent)
         .where(AlertEvent.organization_id == principal.organization_id)
-        .order_by(AlertEvent.created_at.desc())
-        .limit(200)
+        .order_by(AlertEvent.created_at.desc(), AlertEvent.id.desc())
+        .limit(limit)
     )
     if state:
         statement = statement.where(AlertEvent.state == state)
+    if cursor is not None:
+        moment, row_id = cursor
+        statement = statement.where(
+            or_(
+                AlertEvent.created_at < moment,
+                and_(AlertEvent.created_at == moment, AlertEvent.id < row_id),
+            )
+        )
     return list(session.scalars(statement))
 
 

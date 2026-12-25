@@ -33,6 +33,34 @@ def encode_cursor(created_at: datetime, row_id: uuid.UUID) -> str:
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
+def encode_name_cursor(name: str, row_id: uuid.UUID) -> str:
+    """A keyset position in a list ordered by a name, then by id."""
+
+    payload = {"n": name, "i": str(row_id)}
+    raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def decode_name_cursor(raw: str) -> tuple[str, uuid.UUID]:
+    """The (name, id) a name-ordered page stopped at."""
+
+    try:
+        padded = raw + "=" * (-len(raw) % 4)
+        data = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        return str(data["n"]), uuid.UUID(data["i"])
+    except Exception as error:  # noqa: BLE001 - any malformed cursor is the same answer
+        raise InvalidCursorError("cursor is not valid") from error
+
+
+def next_name_cursor(rows: list, limit: int, name_of) -> str | None:
+    """The cursor for the page after this one, or None on the last page."""
+
+    if len(rows) < limit:
+        return None
+    last = rows[-1]
+    return encode_name_cursor(name_of(last), last.id)
+
+
 def decode_cursor(raw: str) -> tuple[datetime, uuid.UUID]:
     try:
         padded = raw + "=" * (-len(raw) % 4)
