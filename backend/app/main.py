@@ -32,6 +32,7 @@ from app.api.routes import (
     notifications,
     optimization,
     orders,
+    overview,
     preferences,
     reports,
     setup,
@@ -102,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(health.router)
+    app.include_router(overview.router, prefix=settings.api_v1_prefix)
     app.include_router(meta.router, prefix=settings.api_v1_prefix)
     app.include_router(auth.router, prefix=settings.api_v1_prefix)
     app.include_router(audit.router, prefix=settings.api_v1_prefix)

@@ -45,6 +45,14 @@
     return numeric.toLocaleString(undefined, { maximumFractionDigits: 2 });
   }
 
+  function when(iso) {
+    if (!iso) return "-";
+    var text = String(iso);
+    if (!/(Z|[+-]\d{2}:?\d{2})$/.test(text)) text += "Z";
+    var at = new Date(text);
+    return isNaN(at.getTime()) ? String(iso) : at.toLocaleString();
+  }
+
   function node(tag, className, text) {
     var element = document.createElement(tag);
     if (className) element.className = className;
@@ -245,7 +253,7 @@
       row.appendChild(node("td", "mono", number(dataset.rows)));
       row.appendChild(node("td", "mono", number(dataset.columns)));
       row.appendChild(node("td", "mono", number(dataset.quality_score)));
-      row.appendChild(node("td", "mono", dataset.created_at ? new Date(dataset.created_at).toLocaleString() : "-"));
+      row.appendChild(node("td", "mono", when(dataset.created_at)));
       var action = node("td");
       var button = node("button", "btn btn-ghost", t("data.open"));
       button.type = "button";
@@ -322,6 +330,72 @@
     });
     var rows = document.getElementById("kpi-detail-rows");
     if (rows) rows.innerHTML = "";
+  }
+
+
+  /* The organisation at a glance: counts the server computed, each one from
+     this organisation's own rows. A number nobody measured says so. */
+  function loadOverview() {
+    var cards = document.getElementById("ov-cards");
+    if (!cards) return;
+    fetch("/api/v1/overview", { headers: authHeaders({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        var items = [
+          [t("ov.datasets"), data.datasets],
+          [t("ov.rows"), data.rows],
+          [t("ov.quality"), data.quality_score === null || data.quality_score === undefined ? null : data.quality_score + "%"],
+          [t("ov.reports"), data.reports],
+          [t("ov.decisions"), data.decisions_pending],
+          [t("ov.forecast"), data.datasets_with_dates]
+        ];
+        cards.innerHTML = "";
+        items.forEach(function (pair) {
+          var card = node("div", "kpi");
+          card.appendChild(node("div", "label", pair[0]));
+          card.appendChild(node("div", "value", pair[1] === null || pair[1] === undefined
+            ? t("ov.notavailable")
+            : (typeof pair[1] === "number" ? number(pair[1]) : pair[1])));
+          cards.appendChild(card);
+        });
+        var health = document.getElementById("ov-health");
+        if (health) {
+          health.textContent = data.health && data.health.database
+            ? t("ov.healthy").replace("{version}", data.health.version || "-").replace("{environment}", data.health.environment || "-")
+            : t("ov.unhealthy");
+          health.className = data.health && data.health.database ? "muted" : "alert error";
+        }
+        var activity = document.getElementById("ov-activity");
+        if (activity) {
+          activity.innerHTML = "";
+          if (!data.activity || !data.activity.length) {
+            activity.appendChild(node("div", "empty", t("ov.nothing")));
+            return;
+          }
+          var table = node("table", "audit");
+          var head = node("tr");
+          [t("app.audit.action"), t("app.audit.entity"), t("app.audit.when")].forEach(function (label) {
+            head.appendChild(node("th", null, label));
+          });
+          var thead = node("thead");
+          thead.appendChild(head);
+          table.appendChild(thead);
+          var body = node("tbody");
+          data.activity.forEach(function (entry) {
+            var row = node("tr");
+            var action = node("td");
+            action.appendChild(node("span", "mono", entry.action));
+            row.appendChild(action);
+            row.appendChild(node("td", null, entry.entity_type || "-"));
+            row.appendChild(node("td", "mono", when(entry.created_at)));
+            body.appendChild(row);
+          });
+          table.appendChild(body);
+          activity.appendChild(table);
+        }
+      })
+      .catch(function () {});
   }
 
   function openDataset(id) {
@@ -441,7 +515,7 @@
         var tbody = node("tbody");
         payload.runs.forEach(function (run) {
           var row = node("tr");
-          row.appendChild(node("td", "mono", run.created_at ? new Date(run.created_at).toLocaleString() : "-"));
+          row.appendChild(node("td", "mono", when(run.created_at)));
           row.appendChild(node("td", "mono", run.rows_accepted + " / " + run.rows_total));
           row.appendChild(node("td", "mono", number(run.quality_score)));
           tbody.appendChild(row);
@@ -921,6 +995,7 @@
     var mapButton = document.getElementById("map-save");
     if (mapButton) mapButton.addEventListener("click", saveMapping);
     loadDatasets();
+    loadOverview();
     var langButton = document.getElementById("lang");
     if (langButton) langButton.addEventListener("click", function () { setTimeout(refreshLanguage, 0); });
   }
