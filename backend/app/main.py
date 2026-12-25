@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import sessionmaker
 
 from app.api.routes import (
+    analytics,
     audit,
     auth,
     data,
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(decisions.router, prefix=settings.api_v1_prefix)
     app.include_router(setup.router, prefix=settings.api_v1_prefix)
     app.include_router(preferences.router, prefix=settings.api_v1_prefix)
+    app.include_router(analytics.router, prefix=settings.api_v1_prefix)
 
     # Refuse to start if a file-upload route exists without python-multipart,
     # with a message that names the fix instead of a bare import error.
@@ -153,6 +155,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/sources", include_in_schema=False)
     def sources_page() -> HTMLResponse:
         return render_page("sources.html", "sources")
+
+    @app.get("/analytics", include_in_schema=False)
+    def analytics_page() -> HTMLResponse:
+        return render_page("analytics.html", "analytics")
 
     @app.get("/quality", include_in_schema=False)
     def quality_page() -> HTMLResponse:

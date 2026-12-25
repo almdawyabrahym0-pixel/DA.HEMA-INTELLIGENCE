@@ -284,3 +284,26 @@ class SyncSchedule(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     last_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     last_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class SavedQuery(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A query a person built and kept: what to group by, what to aggregate.
+
+    The spec is stored as written, with the columns checked against the dataset
+    when it is saved, so a saved query cannot silently change meaning when the
+    dataset is re-imported with different columns.
+    """
+
+    __tablename__ = "saved_queries"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    spec: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)

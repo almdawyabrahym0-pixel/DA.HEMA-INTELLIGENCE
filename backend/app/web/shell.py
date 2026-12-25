@@ -25,6 +25,7 @@ SIDEBAR_PLACEHOLDER = "<!--SHELL_SIDEBAR-->"
 MODULES: tuple[tuple[str, str, str, str], ...] = (
     ("overview", "/app", "app.nav.overview", "Overview"),
     ("executive", "/executive", "exec.title", "Executive dashboard"),
+    ("analytics", "/analytics", "builder.title", "Analytics"),
     ("reports", "/reports", "reports.title", "Reports"),
     ("quality", "/quality", "quality.title", "Data quality"),
     ("sources", "/sources", "sources.title", "Data sources"),

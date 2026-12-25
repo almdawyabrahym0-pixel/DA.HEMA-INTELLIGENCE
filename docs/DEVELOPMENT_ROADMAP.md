@@ -31,7 +31,7 @@ Nine documents: this one, `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX
 
 ## Phase 4 — Analytics
 
-1. A visual query builder over mapped columns, with saved queries.
+1. Done: the query builder (`backend/app/modules/analytics/query.py`, `backend/app/api/routes/analytics.py`, `/analytics`). Choose a dataset, group by a column, aggregate another (sum, count, average, min, max), add one filter, run it, and save the query. Every result carries the rows read, the rows matched and the groups found, so the number on screen can be checked. Only columns that exist can be chosen, and a group with no numbers reports nothing rather than zero. 11 tests in `test_api_query_builder.py`; verified in Chrome. One filter per query for now; multiple filters are the next step.
 2. User-defined KPIs with target, owner, department, thresholds and version history.
 3. The wider chart set: stacked, pie, area, scatter, heatmap.
 

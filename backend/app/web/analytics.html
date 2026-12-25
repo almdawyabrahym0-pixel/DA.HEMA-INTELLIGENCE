@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Analytics - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<!--SHELL_NAV-->
+
+<main class="wrap" style="padding-block:34px 70px">
+  <h1 class="page" data-i18n="builder.title">Analytics</h1>
+  <p class="page-sub" data-i18n="builder.sub">Group a dataset by a column, aggregate another, and keep the query. Every result says how many rows it read and how many it matched.</p>
+
+  <div class="alert hidden" id="builder-alert"></div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="builder.run.title">Build a query</h2>
+      <p data-i18n="builder.run.sub">Only columns that exist in the dataset can be chosen. A group with no numbers reports nothing, never zero.</p>
+    </div>
+    <div class="filters" style="flex-wrap:wrap;gap:10px">
+      <label for="q-dataset" data-i18n="builder.dataset">Dataset</label>
+      <select id="q-dataset" class="mini-input"></select>
+      <label for="q-group" data-i18n="builder.group">Group by</label>
+      <select id="q-group" class="mini-input"></select>
+      <label for="q-metric" data-i18n="builder.metric">Value</label>
+      <select id="q-metric" class="mini-input"></select>
+      <label for="q-agg" data-i18n="builder.aggregation">Aggregation</label>
+      <select id="q-agg" class="mini-input">
+        <option value="sum">Sum</option>
+        <option value="count">Count of rows</option>
+        <option value="average">Average</option>
+        <option value="min">Minimum</option>
+        <option value="max">Maximum</option>
+      </select>
+    </div>
+    <div class="filters" style="flex-wrap:wrap;gap:10px;margin-block-start:10px">
+      <label for="q-filter-column" data-i18n="builder.filter">Filter (optional)</label>
+      <select id="q-filter-column" class="mini-input"></select>
+      <select id="q-filter-op" class="mini-input">
+        <option value="equals">equals</option>
+        <option value="not_equals">does not equal</option>
+        <option value="greater_than">greater than</option>
+        <option value="less_than">less than</option>
+        <option value="contains">contains</option>
+        <option value="is_empty">is empty</option>
+      </select>
+      <input type="text" id="q-filter-value" class="mini-input" dir="ltr" placeholder="North" />
+      <button class="btn btn-primary" type="button" id="q-run" data-i18n="builder.go">Run</button>
+      <input type="text" id="q-name" class="mini-input" placeholder="Revenue by region" style="min-width:200px" />
+      <button class="btn btn-ghost" type="button" id="q-save" data-i18n="builder.save">Save query</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="builder.result.title">Result</h2>
+      <p id="q-evidence" data-i18n="builder.result.sub">Run a query to see its rows.</p>
+    </div>
+    <div id="q-chart" class="bars"></div>
+    <table class="grid hidden" id="q-table">
+      <thead>
+        <tr>
+          <th data-i18n="builder.group">Group by</th>
+          <th data-i18n="builder.value">Value</th>
+          <th data-i18n="builder.rows">Rows</th>
+        </tr>
+      </thead>
+      <tbody id="q-body"></tbody>
+    </table>
+    <div class="empty hidden" id="q-empty" data-i18n="builder.empty">No rows matched this query.</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="builder.saved.title">Saved queries</h2>
+      <p data-i18n="builder.saved.sub">A saved query keeps the meaning it was saved with: its columns were checked against the dataset when it was saved.</p>
+    </div>
+    <table class="grid hidden" id="saved-table">
+      <thead>
+        <tr>
+          <th data-i18n="builder.saved.name">Name</th>
+          <th data-i18n="builder.group">Group by</th>
+          <th data-i18n="builder.metric">Value</th>
+          <th data-i18n="sources.actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="saved-body"></tbody>
+    </table>
+    <div class="empty hidden" id="saved-empty" data-i18n="builder.saved.empty">No query saved yet.</div>
+  </section>
+</main>
+
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+<script>window.DAHEMA_PAGE = "analytics";</script>
+<script src="/assets/app.js"></script>
+<script src="/assets/analytics.js"></script>
+</body>
+</html>
