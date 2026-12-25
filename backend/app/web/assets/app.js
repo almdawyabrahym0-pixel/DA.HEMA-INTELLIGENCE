@@ -298,7 +298,7 @@
         }
         var rows = payload.entries
           .map(function (entry) {
-            var when = entry.created_at ? new Date(entry.created_at).toLocaleString() : "";
+            var when = entry.created_at ? window.DAHEMA_DATE.format(entry.created_at) : "";
             var entity = entry.entity_type + (entry.entity_id ? " · " + String(entry.entity_id).slice(0, 8) : "");
             return (
               "<tr><td><span class='mono'>" + entry.action + "</span></td><td>" + entity + "</td><td dir='ltr'>" + when + "</td></tr>"

@@ -82,7 +82,7 @@
             [null, report.name],
             [null, report.dataset_name],
             ["mono nowrap", periodLabel(report)],
-            ["mono", report.created_at.replace("T", " ").slice(0, 16)],
+            ["mono", window.DAHEMA_DATE.format(report.created_at)],
             ["mono", report.kpi_count]
           ].forEach(function (pair, index) {
             var cell = node("td", pair[0], pair[1]);

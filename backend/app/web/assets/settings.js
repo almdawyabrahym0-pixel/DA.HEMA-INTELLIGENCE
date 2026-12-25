@@ -16,6 +16,14 @@
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("settings-alert", message, kind);
   }
 
+  function t(key) {
+    var dict = window.DAHEMA_I18N || { en: {}, ar: {} };
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var current = match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+    var table = dict[current] || {};
+    return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
+  }
+
   function load() {
     fetch("/api/v1/me/preferences", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : null; })
@@ -54,7 +62,7 @@
       })
       .then(function () {
         button.disabled = false;
-        alertBox("Saved.", "ok");
+        alertBox(t("settings.saved"), "ok");
         if (window.DAHEMA_SET_LANG) window.DAHEMA_SET_LANG(document.getElementById("language").value);
       })
       .catch(function (error) {

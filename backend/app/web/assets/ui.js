@@ -159,3 +159,51 @@
     clearSkeleton: clearSkeleton
   };
 })();
+
+/* One date and time format for the whole app, and the Settings choice is what
+   decides it (review item 14). Three tables showed three shapes for the same
+   timestamp: "2026-12-25 21:40", "12/25/2026, 9:46:26 PM" and "12/25/2026,
+   11:46:26 PM". Every table now calls this. */
+(function () {
+  var patterns = ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY", "DD-MM-YYYY"];
+  var current = "YYYY-MM-DD";
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function format(iso) {
+    if (!iso) return "—";
+    var text = String(iso);
+    var dateOnly = text.length <= 10;
+    if (!/(Z|[+-]\d{2}:?\d{2})$/.test(text)) text += "Z";
+    var at = new Date(text);
+    if (isNaN(at.getTime())) return String(iso);
+    var y = at.getFullYear(), m = at.getMonth() + 1, d = at.getDate();
+    var date;
+    if (current === "DD/MM/YYYY") date = pad(d) + "/" + pad(m) + "/" + y;
+    else if (current === "MM/DD/YYYY") date = pad(m) + "/" + pad(d) + "/" + y;
+    else if (current === "DD-MM-YYYY") date = pad(d) + "-" + pad(m) + "-" + y;
+    else date = y + "-" + pad(m) + "-" + pad(d);
+    if (dateOnly) return date;
+    return date + " " + pad(at.getHours()) + ":" + pad(at.getMinutes());
+  }
+
+  window.DAHEMA_DATE = {
+    format: format,
+    pattern: function () { return current; },
+    setPattern: function (value) { if (patterns.indexOf(value) >= 0) current = value; },
+    load: function () {
+      return fetch("/api/v1/me/preferences", { credentials: "same-origin", cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (prefs) {
+          if (prefs && prefs.date_format) current = prefs.date_format;
+          return current;
+        })
+        .catch(function () { return current; });
+    }
+  };
+})();
+
+/* Read the saved date format once, so the first table drawn already uses it. */
+if (window.DAHEMA_DATE && window.DAHEMA_DATE.load) {
+  window.DAHEMA_DATE.load();
+}

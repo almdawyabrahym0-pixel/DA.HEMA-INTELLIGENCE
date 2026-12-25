@@ -98,7 +98,7 @@
           var statusCell = node("td", null, "");
           statusCell.appendChild(node("span", "state-pill " + (member.status === "active" ? "state-ok" : "state-off"), member.status));
           row.appendChild(statusCell);
-          row.appendChild(node("td", "mono", member.last_login_at ? member.last_login_at.replace("T", " ").slice(0, 16) : "—"));
+          row.appendChild(node("td", "mono", member.last_login_at ? window.DAHEMA_DATE.format(member.last_login_at) : "—"));
           var actions = node("td", "row-actions");
           var save = node("button", "btn btn-ghost", t("members.saveRole"));
           save.type = "button";

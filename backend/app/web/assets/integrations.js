@@ -96,8 +96,8 @@
           row.appendChild(node("td", null, key.name));
           row.appendChild(node("td", "mono", key.prefix + "…"));
           row.appendChild(node("td", null, key.scope));
-          row.appendChild(node("td", "mono nowrap", key.created_at.replace("T", " ").slice(0, 16)));
-          row.appendChild(node("td", "mono nowrap", key.last_used_at ? key.last_used_at.replace("T", " ").slice(0, 16) : "—"));
+          row.appendChild(node("td", "mono nowrap", window.DAHEMA_DATE.format(key.created_at)));
+          row.appendChild(node("td", "mono nowrap", key.last_used_at ? window.DAHEMA_DATE.format(key.last_used_at) : "—"));
           row.appendChild(node("td", null, key.revoked_at ? t("keys.revoked") : t("keys.active")));
           var actions = node("td", "row-actions");
           if (!key.revoked_at) {
@@ -173,7 +173,7 @@
           var row = node("tr");
           row.appendChild(node("td", "mono", hook.url));
           row.appendChild(node("td", null, hook.events.join(", ")));
-          row.appendChild(node("td", "mono nowrap", hook.created_at.replace("T", " ").slice(0, 16)));
+          row.appendChild(node("td", "mono nowrap", window.DAHEMA_DATE.format(hook.created_at)));
           var actions = node("td", "row-actions");
           var show = node("button", "btn btn-ghost", t("hooks.deliveries"));
           show.type = "button";
@@ -223,7 +223,7 @@
           var row = node("tr");
           row.appendChild(node("td", null, record.event));
           row.appendChild(node("td", "mono", record.status_code === null ? (record.error || "—") : record.status_code));
-          row.appendChild(node("td", "mono nowrap", record.created_at.replace("T", " ").slice(0, 16)));
+          row.appendChild(node("td", "mono nowrap", window.DAHEMA_DATE.format(record.created_at)));
           table.appendChild(row);
         });
         holder.appendChild(table);

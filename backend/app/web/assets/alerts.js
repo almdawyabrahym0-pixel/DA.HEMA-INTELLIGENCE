@@ -70,7 +70,7 @@
           row.appendChild(node("td", "mono", number(event.observed_value)));
           row.appendChild(node("td", "mono", number(event.target)));
           row.appendChild(node("td", null, event.state));
-          row.appendChild(node("td", "mono", event.created_at.replace("T", " ").slice(0, 16)));
+          row.appendChild(node("td", "mono", window.DAHEMA_DATE.format(event.created_at)));
           var actions = node("td", "row-actions");
           if (event.state === "open") {
             var acknowledge = node("button", "btn btn-ghost", t("alerts.acknowledge"));

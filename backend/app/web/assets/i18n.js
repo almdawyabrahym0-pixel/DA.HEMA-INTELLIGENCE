@@ -1538,6 +1538,7 @@ Object.assign(window.DAHEMA_I18N["en"], {
   "settings.language": "Language",
   "settings.timezone": "Timezone",
   "settings.dateFormat": "Date format",
+  "settings.saved": "Saved.",
   "settings.currency": "Currency label",
   "settings.currencyNote": "A label only: the figures come from your files, this changes how the unit is shown.",
   "settings.save": "Save"
@@ -1548,6 +1549,7 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "settings.language": "اللغة",
   "settings.timezone": "المنطقة الزمنية",
   "settings.dateFormat": "صيغة التاريخ",
+  "settings.saved": "اتحفظ.",
   "settings.currency": "رمز العملة",
   "settings.currencyNote": "رمز بس: الأرقام جاية من ملفاتك، ده بيغير شكل الوحدة في العرض.",
   "settings.save": "حفظ"

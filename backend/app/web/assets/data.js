@@ -50,7 +50,8 @@
     var text = String(iso);
     if (!/(Z|[+-]\d{2}:?\d{2})$/.test(text)) text += "Z";
     var at = new Date(text);
-    return isNaN(at.getTime()) ? String(iso) : at.toLocaleString();
+    if (isNaN(at.getTime())) return String(iso);
+    return window.DAHEMA_DATE ? window.DAHEMA_DATE.format(iso) : at.toLocaleString();
   }
 
   function node(tag, className, text) {

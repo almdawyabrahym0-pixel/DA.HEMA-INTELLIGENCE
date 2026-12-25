@@ -238,7 +238,7 @@
             : (decision.outcome_note ? t("dec.outcome.noted") : "—");
           var outcomeCell = node("td", "mono", outcome);
           row.appendChild(outcomeCell);
-          row.appendChild(node("td", "mono", decision.created_at.replace("T", " ").slice(0, 16)));
+          row.appendChild(node("td", "mono", window.DAHEMA_DATE.format(decision.created_at)));
           var actions = node("td", "row-actions");
           if (decision.status === "proposed") {
             var approve = node("button", "btn btn-primary", t("dec.approve"));
@@ -506,7 +506,7 @@
           var row = node("div", "notif-item" + (item.read_at ? "" : " unread"));
           row.appendChild(node("strong", null, item.subject));
           var meta = node("div", "muted");
-          meta.textContent = item.status + " · " + (item.email || "—") + " · " + item.created_at.replace("T", " ").slice(0, 16);
+          meta.textContent = item.status + " · " + (item.email || "—") + " · " + window.DAHEMA_DATE.format(item.created_at);
           row.appendChild(meta);
           var actions = node("div", "row-actions");
           if (!item.read_at) {
