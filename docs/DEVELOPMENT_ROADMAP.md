@@ -32,7 +32,7 @@ Nine documents: this one, `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX
 ## Phase 4 — Analytics
 
 1. Done: the query builder (`backend/app/modules/analytics/query.py`, `backend/app/api/routes/analytics.py`, `/analytics`). Choose a dataset, group by a column, aggregate another (sum, count, average, min, max), add one filter, run it, and save the query. Every result carries the rows read, the rows matched and the groups found, so the number on screen can be checked. Only columns that exist can be chosen, and a group with no numbers reports nothing rather than zero. 11 tests in `test_api_query_builder.py`; verified in Chrome. One filter per query for now; multiple filters are the next step.
-2. User-defined KPIs with target, owner, department, thresholds and version history.
+2. Done: user-defined KPIs (`backend/app/modules/analytics/kpi.py`, `/api/v1/analytics/kpis`, the KPI panel on `/analytics`). A KPI is a saved query plus a target, a direction, optional warning and critical levels, an owner and a department. The value is computed from the rows and the status is computed from the value and the target, never stored as a typed label; a value with no measurement is `no_data`, not zero. Every change writes an immutable snapshot into `kpi_versions`, so the history of what a KPI meant is readable. Thresholds are checked for order and must be given as a pair. 9 tests in `test_api_kpis.py`; verified in Chrome.
 3. The wider chart set: stacked, pie, area, scatter, heatmap.
 
 ## Phase 5 — Intelligence

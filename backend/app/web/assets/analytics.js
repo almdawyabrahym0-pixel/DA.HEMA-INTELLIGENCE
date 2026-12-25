@@ -148,6 +148,106 @@
       .catch(function (error) { alertBox(error.message, "error"); });
   }
 
+  function statusLabel(status) {
+    return {
+      on_target: "on target",
+      below_target: "below target",
+      above_target: "above target",
+      warning: "warning",
+      critical: "critical",
+      no_data: "no data"
+    }[status] || status;
+  }
+
+  function loadKpis() {
+    return api("/api/v1/analytics/kpis")
+      .then(function (payload) {
+        var body = document.getElementById("kpi-body");
+        var table = document.getElementById("kpi-table");
+        body.innerHTML = "";
+        if (!payload.count) {
+          table.classList.add("hidden");
+          if (window.DAHEMA_UI) window.DAHEMA_UI.empty("kpi-empty", "", true);
+          return;
+        }
+        table.classList.remove("hidden");
+        if (window.DAHEMA_UI) window.DAHEMA_UI.empty("kpi-empty", "", false);
+        payload.kpis.forEach(function (item) {
+          var row = document.createElement("tr");
+          row.innerHTML =
+            "<td>" + item.name + "</td>" +
+            '<td dir="ltr">' + (item.value === null ? "—" : item.value + (item.unit ? " " + item.unit : "")) + "</td>" +
+            '<td dir="ltr">' + (item.target === null ? "—" : item.target) + "</td>" +
+            '<td class="status-' + item.status + '">' + statusLabel(item.status) + "</td>" +
+            "<td>" + (item.owner_name || "—") + (item.department ? " · " + item.department : "") + "</td>" +
+            '<td dir="ltr">v' + item.version + "</td>" +
+            '<td class="row-actions"></td>';
+          var actions = row.querySelector(".row-actions");
+
+          var history = document.createElement("button");
+          history.className = "btn btn-ghost btn-small";
+          history.type = "button";
+          history.textContent = "History";
+          history.addEventListener("click", function () {
+            api("/api/v1/analytics/kpis/" + item.kpi_id + "/versions")
+              .then(function (versions) {
+                var lines = versions.map(function (version) {
+                  return "v" + version.version + " · target " + version.snapshot.target +
+                    " · " + (version.note || "no note") +
+                    (version.changed_at ? " · " + new Date(version.changed_at).toLocaleString() : "");
+                });
+                alertBox(item.name + ": " + lines.join(" | "), "info");
+              })
+              .catch(function (error) { alertBox(error.message, "error"); });
+          });
+          actions.appendChild(history);
+
+          var remove = document.createElement("button");
+          remove.className = "btn btn-ghost btn-small";
+          remove.type = "button";
+          remove.textContent = "Delete";
+          remove.addEventListener("click", function () {
+            if (!window.confirm("Delete the KPI \"" + item.name + "\"?")) return;
+            api("/api/v1/analytics/kpis/" + item.kpi_id, { method: "DELETE" })
+              .then(function () { alertBox("Deleted.", "ok"); loadKpis(); })
+              .catch(function (error) { alertBox(error.message, "error"); });
+          });
+          actions.appendChild(remove);
+
+          body.appendChild(row);
+        });
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function createKpi() {
+    var datasetId = document.getElementById("q-dataset").value;
+    var name = document.getElementById("kpi-name").value.trim();
+    var target = document.getElementById("kpi-target").value;
+    if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
+    if (!name) { alertBox("Give the KPI a name.", "error"); return; }
+    if (target === "") { alertBox("A KPI needs a target, or it cannot be judged.", "error"); return; }
+    var warning = document.getElementById("kpi-warning").value;
+    var critical = document.getElementById("kpi-critical").value;
+    var body = {
+      dataset_id: datasetId,
+      name: name,
+      spec: spec(),
+      target: parseFloat(target),
+      direction: document.getElementById("kpi-direction").value,
+      warning_at: warning === "" ? null : parseFloat(warning),
+      critical_at: critical === "" ? null : parseFloat(critical),
+      owner_name: document.getElementById("kpi-owner").value || null,
+      department: document.getElementById("kpi-department").value || null
+    };
+    api("/api/v1/analytics/kpis", { method: "POST", body: JSON.stringify(body) })
+      .then(function (kpi) {
+        alertBox("Defined " + kpi.name + " at version " + kpi.version + ".", "ok");
+        loadKpis();
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
   function loadSaved() {
     return api("/api/v1/analytics/queries")
       .then(function (payload) {
@@ -239,8 +339,10 @@
     document.getElementById("q-dataset").addEventListener("change", loadColumns);
     document.getElementById("q-run").addEventListener("click", run);
     document.getElementById("q-save").addEventListener("click", saveQuery);
+    document.getElementById("kpi-create").addEventListener("click", createKpi);
     loadDatasets();
     loadSaved();
+    loadKpis();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

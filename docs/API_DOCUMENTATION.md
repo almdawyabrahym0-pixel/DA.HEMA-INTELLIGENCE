@@ -43,7 +43,11 @@ Every endpoint is under `/api/v1` except `/health`. Authentication is a bearer t
 | GET | `/api/v1/analytics/queries` | Saved queries in the caller's organisation | analytics |
 | POST | `/api/v1/analytics/queries` | Save a query, with its columns checked now | analytics |
 | POST | `/api/v1/analytics/queries/{query_id}/run` | Run a saved query | analytics |
-| DELETE | `/api/v1/analytics/queries/{query_id}` | Delete a saved query | analytics |
+| DELETE | `/api/v1/analytics/queries/{query_id}` | Delete a saved query | analytics || GET | `/api/v1/analytics/kpis` | KPIs with their measured value and computed status | analytics |
+| POST | `/api/v1/analytics/kpis` | Define a KPI with a target, owner, department and levels | analytics |
+| PATCH | `/api/v1/analytics/kpis/{kpi_id}` | Change a KPI, recording a new version | analytics |
+| GET | `/api/v1/analytics/kpis/{kpi_id}/versions` | Every recorded version of a KPI | analytics |
+| DELETE | `/api/v1/analytics/kpis/{kpi_id}` | Delete a KPI | analytics |
 | GET | `/api/v1/data/sources` | Database sources this organisation reads from | sources |
 | POST | `/api/v1/data/sources` | Register a source; the password is stored encrypted and never returned | sources |
 | DELETE | `/api/v1/data/sources/{source_id}` | Remove a source | sources |

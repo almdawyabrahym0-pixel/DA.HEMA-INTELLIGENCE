@@ -378,3 +378,9 @@ table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
 .bar-label { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--electric), var(--cyan)); min-width: 2px; }
 .bar-value { color: var(--text); font-variant-numeric: tabular-nums; }
+/* KPI status: computed on the server, coloured here */
+.status-on_target { color: #86efac; }
+.status-warning { color: #fcd34d; }
+.status-critical { color: #fca5a5; }
+.status-below_target, .status-above_target { color: #cbd5e1; }
+.status-no_data { color: var(--faint); }

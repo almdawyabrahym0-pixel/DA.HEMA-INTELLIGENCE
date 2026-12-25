@@ -75,6 +75,41 @@
 
   <section class="panel">
     <div class="panel-head">
+      <h2 data-i18n="kpi.title">KPIs</h2>
+      <p data-i18n="kpi.sub">A KPI is the query above plus a target. The value is computed from the rows and the status is computed from the value, never typed. Every change keeps a version.</p>
+    </div>
+    <div class="filters" style="flex-wrap:wrap;gap:10px">
+      <input type="text" id="kpi-name" class="mini-input" placeholder="Revenue" style="min-width:150px" />
+      <input type="number" id="kpi-target" class="mini-input" dir="ltr" placeholder="target" step="any" />
+      <select id="kpi-direction" class="mini-input">
+        <option value="higher_is_better" data-i18n="kpi.higher">Higher is better</option>
+        <option value="lower_is_better" data-i18n="kpi.lower">Lower is better</option>
+      </select>
+      <input type="number" id="kpi-warning" class="mini-input" dir="ltr" placeholder="warning at" step="any" />
+      <input type="number" id="kpi-critical" class="mini-input" dir="ltr" placeholder="critical at" step="any" />
+      <input type="text" id="kpi-owner" class="mini-input" placeholder="owner" style="min-width:120px" />
+      <input type="text" id="kpi-department" class="mini-input" placeholder="department" style="min-width:120px" />
+      <button class="btn btn-primary" type="button" id="kpi-create" data-i18n="kpi.create">Define KPI</button>
+    </div>
+    <table class="grid hidden" id="kpi-table">
+      <thead>
+        <tr>
+          <th data-i18n="kpi.name">KPI</th>
+          <th data-i18n="kpi.value">Value</th>
+          <th data-i18n="kpi.target">Target</th>
+          <th data-i18n="kpi.status">Status</th>
+          <th data-i18n="kpi.owner">Owner</th>
+          <th data-i18n="kpi.version">Version</th>
+          <th data-i18n="sources.actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="kpi-body"></tbody>
+    </table>
+    <div class="empty hidden" id="kpi-empty" data-i18n="kpi.empty">No KPI defined yet.</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
       <h2 data-i18n="builder.saved.title">Saved queries</h2>
       <p data-i18n="builder.saved.sub">A saved query keeps the meaning it was saved with: its columns were checked against the dataset when it was saved.</p>
     </div>

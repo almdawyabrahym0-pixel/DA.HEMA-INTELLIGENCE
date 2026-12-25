@@ -138,3 +138,172 @@ def delete_query(
     except queries.QueryNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     session.commit()
+
+
+# ---------------------------------------------------------------- KPIs
+
+from app.modules.analytics import kpi as kpis  # noqa: E402
+
+
+class KpiCreate(BaseModel):
+    dataset_id: uuid.UUID
+    name: str
+    spec: QuerySpec
+    target: float
+    direction: str = "higher_is_better"
+    warning_at: float | None = None
+    critical_at: float | None = None
+    owner_name: str | None = None
+    department: str | None = None
+    unit: str | None = None
+
+
+class KpiUpdate(BaseModel):
+    name: str | None = None
+    spec: QuerySpec | None = None
+    target: float | None = None
+    direction: str | None = None
+    warning_at: float | None = None
+    critical_at: float | None = None
+    owner_name: str | None = None
+    department: str | None = None
+    unit: str | None = None
+    is_active: bool | None = None
+    note: str | None = None
+
+
+class KpiBody(BaseModel):
+    id: str
+    name: str
+    dataset_id: str
+    spec: dict[str, Any]
+    target: float | None
+    direction: str
+    warning_at: float | None
+    critical_at: float | None
+    owner_name: str | None
+    department: str | None
+    unit: str | None
+    version: int
+    is_active: bool
+
+
+class KpiVersionBody(BaseModel):
+    version: int
+    snapshot: dict[str, Any]
+    note: str | None
+    changed_at: str | None
+
+
+def _kpi_body(item) -> KpiBody:
+    return KpiBody(
+        id=str(item.id),
+        name=item.name,
+        dataset_id=str(item.dataset_id),
+        spec=item.spec,
+        target=item.target,
+        direction=item.direction,
+        warning_at=item.warning_at,
+        critical_at=item.critical_at,
+        owner_name=item.owner_name,
+        department=item.department,
+        unit=item.unit,
+        version=item.current_version,
+        is_active=item.is_active,
+    )
+
+
+@router.get("/kpis", summary="KPIs with their measured value and status")
+def list_kpis(
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    items = kpis.list_kpis(session, principal)
+    return {
+        "count": len(items),
+        "kpis": [kpis.evaluate(session, principal, item) for item in items],
+    }
+
+
+@router.post("/kpis", summary="Define a KPI with a target, an owner and its levels", status_code=status.HTTP_201_CREATED)
+def create_kpi(
+    payload: KpiCreate,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> KpiBody:
+    try:
+        kpi = kpis.create_kpi(
+            session,
+            principal,
+            dataset_id=payload.dataset_id,
+            name=payload.name,
+            spec=payload.spec.model_dump(),
+            target=payload.target,
+            direction=payload.direction,
+            warning_at=payload.warning_at,
+            critical_at=payload.critical_at,
+            owner_name=payload.owner_name,
+            department=payload.department,
+            unit=payload.unit,
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    return _kpi_body(kpi)
+
+
+@router.get("/kpis/{kpi_id}/versions", summary="Every recorded version of a KPI", response_model=list[KpiVersionBody])
+def kpi_versions(
+    kpi_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> list[KpiVersionBody]:
+    try:
+        items = kpis.versions(session, principal, kpi_id)
+    except kpis.KpiNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return [
+        KpiVersionBody(
+            version=item.version,
+            snapshot=item.snapshot,
+            note=item.note,
+            changed_at=item.created_at.isoformat() if item.created_at else None,
+        )
+        for item in items
+    ]
+
+
+@router.patch("/kpis/{kpi_id}", summary="Change a KPI, recording a new version", response_model=KpiBody)
+def update_kpi(
+    kpi_id: uuid.UUID,
+    payload: KpiUpdate,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> KpiBody:
+    changes = {key: value for key, value in payload.model_dump().items() if value is not None}
+    note = changes.pop("note", None)
+    if "spec" in changes:
+        changes["spec"] = dict(changes["spec"])
+    try:
+        kpi = kpis.update_kpi(session, principal, kpi_id, note=note, **changes)
+    except kpis.KpiNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    return _kpi_body(kpi)
+
+
+@router.delete("/kpis/{kpi_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_kpi(
+    kpi_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> None:
+    try:
+        kpis.delete_kpi(session, principal, kpi_id)
+    except kpis.KpiNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    session.commit()

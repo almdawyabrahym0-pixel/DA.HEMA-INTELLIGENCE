@@ -307,3 +307,51 @@ class SavedQuery(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     spec: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
+class KpiDefinition(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A KPI a person defined: what it measures, its target, and who owns it.
+
+    The definition is the current version. Every change writes an immutable
+    snapshot into ``kpi_versions``, so the history of what a KPI meant at any
+    point can be read back instead of reconstructed.
+    """
+
+    __tablename__ = "kpi_definitions"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    owner_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    department: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    unit: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    spec: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    target: Mapped[float | None] = mapped_column(Float, nullable=True)
+    direction: Mapped[str] = mapped_column(String(20), nullable=False, default="higher_is_better")
+    warning_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    critical_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class KpiVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One immutable snapshot of a KPI definition."""
+
+    __tablename__ = "kpi_versions"
+
+    kpi_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("kpi_definitions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    changed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
