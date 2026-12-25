@@ -140,3 +140,23 @@ def test_a_postgres_url_builds_a_postgres_engine_and_counts_as_durable(monkeypat
     assert engine.dialect.name == "postgresql"
     assert storage_is_persistent(engine) is True
     engine.dispose()
+
+
+def test_every_foreign_key_column_is_declared_as_a_uuid():
+    """A UUID foreign key written as VARCHAR cannot be created on PostgreSQL.
+
+    The data_sources migration declared its key columns as String(36) while the
+    table it points at uses Uuid. SQLite stores both as text so nothing noticed
+    until the migrations ran against a real PostgreSQL server, which refused
+    with "incompatible types: character varying and uuid". This test reads the
+    migrations and fails if a 36-character string comes back.
+    """
+
+    import re
+
+    offenders = []
+    for migration in sorted((pathlib.Path(__file__).resolve().parents[2] / "migrations" / "versions").glob("*.py")):
+        text = migration.read_text(encoding="utf-8")
+        for match in re.finditer(r'sa\.Column\(\s*"([a-z_]+)"[^\n]*String\(length=36\)', text):
+            offenders.append((migration.name, match.group(1)))
+    assert not offenders, "these key columns must be sa.Uuid(): %s" % offenders
