@@ -64,9 +64,15 @@ environment; that is recorded in the roadmap rather than assumed.
 | POST | `/api/v1/data/sources/{id}/test` | Open a connection, run `SELECT 1`, record the result |
 | POST | `/api/v1/data/sources/{id}/pull` | Read rows into a new dataset |
 
+## The page
+
+`/sources` lists every source with the result of its last test, adds a new one,
+tests a connection and reads rows into a dataset without a terminal. A password
+field is write-only: it is never sent back to the page, so the form can add a
+source but cannot reveal one.
+
 ## What is not built yet
 
-* A page that drives this. Today it is an API path.
 * Scheduled synchronisation. A pull happens when someone asks for it.
 * Key rotation. Changing the secret key invalidates stored credentials, and
   there is no re-encryption path yet; the workaround is to save the source again.

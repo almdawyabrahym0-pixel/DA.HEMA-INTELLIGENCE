@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Data sources - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<!--SHELL_NAV-->
+
+<main class="wrap" style="padding-block:34px 70px">
+  <h1 class="page" data-i18n="sources.title">Data sources</h1>
+  <p class="page-sub" data-i18n="sources.sub">A database you already run. The password is stored encrypted and is never shown again. Reads are bounded and cannot write.</p>
+
+  <div class="alert hidden" id="sources-alert"></div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="sources.add.title">Add a source</h2>
+      <p data-i18n="sources.add.sub">Use an account that can only read. This connector refuses to write, but the database account should agree.</p>
+    </div>
+    <form id="source-form" class="source-form">
+      <label class="field"><span data-i18n="sources.name">Name</span>
+        <input type="text" id="src-name" required maxlength="200" placeholder="ERP production" /></label>
+      <label class="field"><span data-i18n="sources.kind">Kind</span>
+        <select id="src-kind">
+          <option value="postgresql">PostgreSQL</option>
+          <option value="mysql">MySQL</option>
+          <option value="sqlite">SQLite</option>
+        </select></label>
+      <label class="field"><span data-i18n="sources.host">Host</span>
+        <input type="text" id="src-host" dir="ltr" placeholder="db.example.com" /></label>
+      <label class="field"><span data-i18n="sources.port">Port</span>
+        <input type="number" id="src-port" dir="ltr" placeholder="5432" min="1" max="65535" /></label>
+      <label class="field"><span data-i18n="sources.database">Database</span>
+        <input type="text" id="src-database" required dir="ltr" placeholder="erp" /></label>
+      <label class="field"><span data-i18n="sources.username">Username</span>
+        <input type="text" id="src-username" dir="ltr" autocomplete="off" /></label>
+      <label class="field"><span data-i18n="sources.password">Password</span>
+        <input type="password" id="src-password" dir="ltr" autocomplete="new-password" /></label>
+      <button class="btn btn-primary" type="submit" id="src-save" data-i18n="sources.save">Save source</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="sources.list.title">Sources</h2>
+      <p data-i18n="sources.list.sub">Test opens a connection and records the result. Nothing is read until you ask for it.</p>
+    </div>
+    <table class="grid hidden" id="sources-table">
+      <thead>
+        <tr>
+          <th data-i18n="sources.name">Name</th>
+          <th data-i18n="sources.kind">Kind</th>
+          <th data-i18n="sources.database">Database</th>
+          <th data-i18n="sources.lastTest">Last test</th>
+          <th data-i18n="sources.actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="sources-body"></tbody>
+    </table>
+    <div class="empty hidden" id="sources-empty" data-i18n="sources.empty">No source has been added yet.</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="sources.pull.title">Read rows into a dataset</h2>
+      <p data-i18n="sources.pull.sub">Give a table name or a single SELECT query. The row limit is applied by the database, not after the fact.</p>
+    </div>
+    <div class="filters" style="flex-wrap:wrap;gap:10px">
+      <label for="pull-source" data-i18n="sources.pull.source">Source</label>
+      <select id="pull-source" class="mini-input"></select>
+      <label for="pull-table" data-i18n="sources.pull.table">Table or query</label>
+      <input type="text" id="pull-table" class="mini-input" dir="ltr" placeholder="orders" style="min-width:240px" />
+      <label for="pull-max" data-i18n="sources.pull.max">Max rows</label>
+      <input type="number" id="pull-max" class="mini-input" dir="ltr" value="20000" min="1" max="50000" />
+      <button class="btn btn-primary" type="button" id="pull-go" data-i18n="sources.pull.go">Read</button>
+    </div>
+  </section>
+</main>
+
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+<script>window.DAHEMA_PAGE = "sources";</script>
+<script src="/assets/app.js"></script>
+<script src="/assets/sources.js"></script>
+</body>
+</html>

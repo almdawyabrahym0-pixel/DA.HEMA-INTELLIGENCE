@@ -369,3 +369,6 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .table-wrap > table.grid { width: max-content; min-width: 100%; }
 table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
 .btn-small { padding: 5px 10px; font-size: 12.5px; margin-inline-start: 8px; }
+.source-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 18px; align-items: end; }
+.source-form .field { margin-block-end: 0; }
+.source-form button { grid-column: 1 / -1; justify-self: start; margin-block-start: 6px; }
