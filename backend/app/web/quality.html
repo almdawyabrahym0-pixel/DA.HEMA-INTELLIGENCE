@@ -33,6 +33,26 @@
 
   <section class="panel" style="margin-block-start:26px">
     <div class="panel-head">
+      <h2 data-i18n="quality.correct.title">Propose a correction</h2>
+      <p data-i18n="quality.correct.sub">Nothing changes here. A correction is measured, sent to Decisions with its exact effect, and applied only when a person approves it.</p>
+    </div>
+    <div class="filters" style="flex-wrap:wrap;gap:10px">
+      <label for="fix-dataset" data-i18n="quality.dataset">Dataset</label>
+      <select id="fix-dataset" class="mini-input"></select>
+      <label for="fix-kind" data-i18n="quality.correct.kind">Correction</label>
+      <select id="fix-kind" class="mini-input">
+        <option value="drop_duplicate_rows" data-i18n="quality.correct.duplicates">Remove duplicate rows</option>
+        <option value="drop_rows_missing" data-i18n="quality.correct.missing">Remove rows missing a column</option>
+        <option value="trim_whitespace" data-i18n="quality.correct.trim">Trim spaces in every cell</option>
+      </select>
+      <label for="fix-column" data-i18n="quality.correct.column">Column (for the missing case)</label>
+      <input type="text" id="fix-column" class="mini-input" dir="ltr" placeholder="units" />
+      <button class="btn btn-primary" type="button" id="fix-propose" data-i18n="quality.correct.go">Propose</button>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-block-start:26px">
+    <div class="panel-head">
       <h2 data-i18n="quality.history.title">Score history</h2>
       <p data-i18n="quality.history.sub">The last ten runs for each dataset, newest first. A drop is shown as a drop; nothing is smoothed.</p>
     </div>

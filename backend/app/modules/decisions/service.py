@@ -110,5 +110,11 @@ def decide(
         actor_user_id=principal.user_id,
         payload={"title": decision.title, "note": decision.decision_note},
     )
+    if approve and decision.kind == "data_correction":
+        # An approved correction is applied here, in the same transaction that
+        # records the approval: an approval that cannot be applied is not saved.
+        from app.modules.data.corrections import apply_approved
+
+        apply_approved(session, principal, decision)
     session.commit()
     return decision

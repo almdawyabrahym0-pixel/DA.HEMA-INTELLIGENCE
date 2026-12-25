@@ -338,6 +338,41 @@ def reimport_dataset(
     return _detail(session, dataset, service.latest_run(session, dataset))
 
 
+class CorrectionBody(BaseModel):
+    correction: str
+    column: str | None = None
+
+
+@router.post(
+    "/datasets/{dataset_id}/corrections",
+    summary="Propose a correction; it is applied only when a person approves it",
+    status_code=status.HTTP_201_CREATED,
+)
+def propose_correction(
+    dataset_id: uuid.UUID,
+    body: CorrectionBody,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> dict:
+    from app.modules.data import corrections
+
+    try:
+        decision = corrections.propose_correction(
+            session, principal, dataset_id, correction=body.correction, column=body.column
+        )
+    except DatasetNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except service.DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    return {
+        "decision_id": str(decision.id),
+        "title": decision.title,
+        "summary": decision.summary,
+        "status": decision.status,
+        "payload": decision.payload,
+    }
+
+
 class SourceBody(BaseModel):
     id: str
     name: str

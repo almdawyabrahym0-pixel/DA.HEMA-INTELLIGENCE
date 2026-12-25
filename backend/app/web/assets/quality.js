@@ -48,6 +48,18 @@
     }
     table.classList.remove("hidden");
     if (window.DAHEMA_UI) window.DAHEMA_UI.empty("quality-empty", "", false);
+    var fixSelect = document.getElementById("fix-dataset");
+    if (fixSelect) {
+      var keep = fixSelect.value;
+      fixSelect.innerHTML = "";
+      datasets.forEach(function (item) {
+        var option = document.createElement("option");
+        option.value = item.dataset_id;
+        option.textContent = item.name;
+        fixSelect.appendChild(option);
+      });
+      if (keep) fixSelect.value = keep;
+    }
     body.innerHTML = datasets
       .map(function (item) {
         return (
@@ -139,6 +151,40 @@
     });
   }
 
+  function proposeCorrection() {
+    var datasetId = document.getElementById("fix-dataset").value;
+    if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
+    var body = {
+      correction: document.getElementById("fix-kind").value,
+      column: document.getElementById("fix-column").value.trim() || null
+    };
+    var button = document.getElementById("fix-propose");
+    button.disabled = true;
+    fetch("/api/v1/data/datasets/" + datasetId + "/corrections", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+      credentials: "same-origin",
+      body: JSON.stringify(body)
+    })
+      .then(function (response) {
+        return response.json().then(function (payload) {
+          if (!response.ok) {
+            var detail = payload && payload.error ? payload.error.message : (payload.detail || "The correction was refused.");
+            throw new Error(typeof detail === "object" ? JSON.stringify(detail) : detail);
+          }
+          return payload;
+        });
+      })
+      .then(function (decision) {
+        button.disabled = false;
+        alertBox(decision.summary + " Approve it on the Decisions page.", "ok");
+      })
+      .catch(function (error) {
+        button.disabled = false;
+        alertBox(error.message, "error");
+      });
+  }
+
   function load() {
     fetch("/api/v1/data/quality", {
       headers: { "X-CSRF-Token": csrf() },
@@ -171,6 +217,13 @@
     load();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { wireReimport(); init(); });
-  else { wireReimport(); init(); }
+  function boot() {
+    var button = document.getElementById("fix-propose");
+    if (button) button.addEventListener("click", proposeCorrection);
+    wireReimport();
+    init();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
