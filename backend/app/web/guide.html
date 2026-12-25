@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>User guide - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<!--SHELL_NAV-->
+<main class="wrap">
+  <h1 class="page" data-i18n="guide.title">User guide</h1>
+  <p class="page-sub" data-i18n="guide.sub">What each page does, in the order you meet it. Everything here describes the product that is running, not a plan.</p>
+
+  <section class="panel">
+    <h2 data-i18n="guide.start.title">Start here: import a file</h2>
+    <ol>
+      <li data-i18n="guide.start.1">Open Overview and drop a CSV, Excel or JSON file on the import box. Formulas are never executed; the file is read as data.</li>
+      <li data-i18n="guide.start.2">You see the quality report before anything is analysed: rows read, rows rejected and why, missing cells, duplicate rows, and the detected type of each column.</li>
+      <li data-i18n="guide.start.3">Map the columns that matter (cost, stock, units, revenue) so the engines know what to use. A figure whose column is unmapped says "Not available" rather than zero.</li>
+    </ol>
+    <p class="muted" data-i18n="guide.start.where">Your file lives in your own organisation's database on this server, isolated from every other organisation, and you can delete it at any time.</p>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="guide.pages.title">The pages</h2>
+    <dl class="guide-list">
+      <dt data-i18n="guide.pages.overview.t">Overview</dt>
+      <dd data-i18n="guide.pages.overview.d">The organisation at a glance: datasets, records, data quality, saved reports, decisions waiting, and which files are ready to forecast. Import files and delete them here.</dd>
+      <dt data-i18n="guide.pages.executive.t">Executive dashboard</dt>
+      <dd data-i18n="guide.pages.executive.d">The management view: the figures for a period, the monthly trend, the top items, and a saved view you can reopen in one click.</dd>
+      <dt data-i18n="guide.pages.analytics.t">Analytics</dt>
+      <dd data-i18n="guide.pages.analytics.d">Group a file by a column and add up another. Every result says how many rows it read and how many matched. Save the query, draw it as bars, a pie, a share, a heatmap, an area or a scatter.</dd>
+      <dt data-i18n="guide.pages.planning.t">Planning</dt>
+      <dd data-i18n="guide.pages.planning.d">Forecast the next months with the error of each model shown, compute reorder points and safety stock with the arithmetic printed, and compare two sets of assumptions.</dd>
+      <dt data-i18n="guide.pages.decisions.t">Decisions</dt>
+      <dd data-i18n="guide.pages.decisions.d">A decision is a proposal with its evidence: what the data showed, what is recommended, what it is expected to be worth, who owns it, and who approved it. Nothing is approved by the system.</dd>
+      <dt data-i18n="guide.pages.quality.t">Data quality</dt>
+      <dd data-i18n="guide.pages.quality.d">Each file's score, the change since the previous import, rows accepted and rejected, and the issue categories with their counts.</dd>
+      <dt data-i18n="guide.pages.reports.t">Reports</dt>
+      <dd data-i18n="guide.pages.reports.d">Build a report and keep it: it freezes the figures at the moment it was made. Download CSV, XLSX or PDF, email it if sending is set up, or delete it.</dd>
+      <dt data-i18n="guide.pages.alerts.t">Alerts</dt>
+      <dd data-i18n="guide.pages.alerts.d">Thresholds on a KPI or a metric, with a severity and an in-app centre, so a number that crosses a line reaches someone.</dd>
+      <dt data-i18n="guide.pages.members.t">Members</dt>
+      <dd data-i18n="guide.pages.members.d">People, their roles and their invitations. A role decides what a person can read and do, and the server enforces it.</dd>
+      <dt data-i18n="guide.pages.integrations.t">Integrations</dt>
+      <dd data-i18n="guide.pages.integrations.d">API keys (shown once) and webhooks that tell another system when something happened.</dd>
+      <dt data-i18n="guide.pages.settings.t">Settings</dt>
+      <dd data-i18n="guide.pages.settings.d">Your language, timezone, date format and currency label. The date format changes every table in the app.</dd>
+      <dt data-i18n="guide.pages.audit.t">Audit trail</dt>
+      <dd data-i18n="guide.pages.audit.d">Every sign-in, change and refused action, newest first. The records cannot be edited or deleted.</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="guide.words.title">Four words this product uses</h2>
+    <dl class="guide-list">
+      <dt data-i18n="guide.words.kpi.t">KPI</dt>
+      <dd data-i18n="guide.words.kpi.d">A saved query plus a target: what to measure, which direction is good, and at what point it becomes a warning. Its value is computed from the rows, never typed in, and every change is kept as a version.</dd>
+      <dt data-i18n="guide.words.decision.t">Decision</dt>
+      <dd data-i18n="guide.words.decision.d">A recommendation with a record: the problem, the data behind it, the expected impact, an owner, an approval, and later the measured outcome.</dd>
+      <dt data-i18n="guide.words.forecast.t">Forecast</dt>
+      <dd data-i18n="guide.words.forecast.d">A projection with a measured error and a range. It is an estimate for planning, never a promise.</dd>
+      <dt data-i18n="guide.words.quality.t">Data quality score</dt>
+      <dd data-i18n="guide.words.quality.d">How complete and how clean a file was when it was imported. A file that was never imported has no score, and the page says so instead of showing zero.</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="guide.more.title">Where to read more</h2>
+    <p data-i18n="guide.more.body">The API reference is for developers and describes every endpoint. The guides below are the printable walkthroughs.</p>
+    <p><a class="link-quiet" href="/docs" data-i18n="guide.more.api">API reference</a></p>
+  </section>
+</main>
+<script src="/assets/lang.js"></script>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+<script src="/assets/shell.js"></script>
+</body>
+</html>

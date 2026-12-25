@@ -188,6 +188,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
         return render_page(page, active)
 
+    @app.get("/guide", response_class=HTMLResponse, include_in_schema=False)
+    def guide_page(request: Request) -> Response:
+        return _page(request, "guide.html", "guide")
+
     @app.get("/app", response_class=HTMLResponse, include_in_schema=False)
     def app_page(request: Request) -> Response:
         return _page(request, "app.html", "overview")
