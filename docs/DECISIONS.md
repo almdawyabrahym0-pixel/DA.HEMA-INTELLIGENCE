@@ -79,9 +79,50 @@ proposal. Detection only proposes. It never approves, it never writes to a
 source, and running it twice does not duplicate the list: a proposal that is
 still open for the same cause is skipped.
 
+## Telling someone a decision is waiting
+
+Proposing a decision, by hand or by detection, notifies every person in the
+organisation whose role holds `decision.approve`. Each message is a row in
+`notifications` whether or not it could be delivered:
+
+| Status | Meaning |
+| --- | --- |
+| `queued` | written, not attempted |
+| `sent` | delivered over the configured transport |
+| `not_configured` | no transport on this installation; the text is kept |
+| `failed` | the transport refused it, with its reason |
+
+`GET /api/v1/notifications` lists them for the caller, `?unread_only=true`
+narrows it, `POST /api/v1/notifications/{id}/read` records that it was read,
+and `GET /api/v1/notifications/{id}/eml` returns the message as a file to send
+from any mail client. `POST /api/v1/decisions/{id}/notify` sends again, for a
+reminder.
+
+## Ordering at the supplier
+
+An approved decision can become a purchase order, in two separate acts.
+
+`POST /api/v1/decisions/{id}/order` copies the approved allocation into an
+order: sku, quantity, unit cost and line total, with the total on the order.
+The lines are copied from the payload the approver saw, never recomputed, and
+nothing leaves this machine. Preparing twice returns the same order rather than
+a second one.
+
+`POST /api/v1/orders/{id}/confirm` is the act of a person saying send it. The
+message leaves only when this installation has a mail transport configured and
+the order carries a supplier address. Otherwise the order stays `confirmed`,
+says why, and `GET /api/v1/orders/{id}/eml` hands over the message to send by
+hand. Only an approved or in-progress decision can be ordered, and a decision
+with no purchase lines is refused.
+
+Executing a purchase is a different permission from approving one:
+`decision.approve` accepts the recommendation, `procurement.write` places the
+order. An executive who approves does not thereby order.
+
 ## What is not built
 
-- Notifying anyone that a decision is waiting. There is no mail path yet.
-- Executing an approved decision: nothing is sent to a supplier or a purchasing system.
+- A supplier directory, or a connection to a supplier's own ordering system:
+  the order goes out as a message to an address a person types.
+- Retrying a failed send automatically.
 - Editing a proposal after it is made; a changed plan is a new proposal.
 - Expiry of stale proposals.

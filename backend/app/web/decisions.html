@@ -28,6 +28,26 @@
   </section>
 
   <section class="panel">
+    <h2 data-i18n="decisions.order.title">Order at the supplier</h2>
+    <p class="muted" data-i18n="decisions.order.note">Preparing an order copies the approved lines into this system and transmits nothing. Confirming is a separate act: the order is sent only if this installation has a mail transport configured and the order carries a supplier address, otherwise its message is available as a file to send yourself.</p>
+    <div class="filters">
+      <label for="order-supplier" data-i18n="decisions.order.supplier">Supplier</label>
+      <input id="order-supplier" type="text" placeholder="Acme Supply" />
+      <label for="order-email" data-i18n="decisions.order.email">Supplier email</label>
+      <input id="order-email" type="text" placeholder="orders@supplier.example" />
+      <button class="btn btn-ghost" type="button" id="order-prepare" data-i18n="decisions.order.prepare">Prepare order</button>
+    </div>
+    <p class="muted" id="order-target" data-i18n="decisions.order.none">Choose an approved decision below, then prepare its order.</p>
+    <div id="order-body"></div>
+  </section>
+
+  <section class="panel">
+    <h2><span data-i18n="decisions.notif.title">Waiting for a person</span> <span class="muted" id="notif-count"></span></h2>
+    <p class="muted" data-i18n="decisions.notif.note">Proposing a decision notifies everyone whose role can approve it. A message that could not be sent keeps its text here, and can be downloaded and sent by hand.</p>
+    <div id="notif-list" class="notif-list"></div>
+  </section>
+
+  <section class="panel">
     <h2 data-i18n="decisions.detect.title">Find issues</h2>
     <div class="filters">
       <label for="detect-dataset" data-i18n="exec.dataset">Dataset</label>

@@ -24,7 +24,9 @@ from app.api.routes import (
     health,
     invitations,
     meta,
+    notifications,
     optimization,
+    orders,
     preferences,
     reports,
     setup,
@@ -100,6 +102,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(invitations.router, prefix=settings.api_v1_prefix)
     app.include_router(optimization.router, prefix=settings.api_v1_prefix)
     app.include_router(decisions.router, prefix=settings.api_v1_prefix)
+    app.include_router(notifications.router, prefix=settings.api_v1_prefix)
+    app.include_router(orders.router, prefix=settings.api_v1_prefix)
     app.include_router(setup.router, prefix=settings.api_v1_prefix)
     app.include_router(preferences.router, prefix=settings.api_v1_prefix)
     app.include_router(analytics.router, prefix=settings.api_v1_prefix)

@@ -407,3 +407,14 @@ table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
 .stacked-bar span { display: block; height: 100%; }
 .heatmap th { font-size: 12px; }
 .heatmap td { text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Decisions: notifications waiting for a person */
+.notif-list { display: grid; gap: 10px; }
+.notif-item {
+  border: 1px solid var(--line, #d8dee9);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+}
+.notif-item.unread { border-inline-start: 3px solid #2f6fed; }

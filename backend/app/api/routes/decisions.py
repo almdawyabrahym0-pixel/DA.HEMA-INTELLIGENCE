@@ -24,7 +24,14 @@ from app.modules.decisions.service import (
     list_decisions,
     propose,
 )
+from app.modules.execution.orders import (
+    OrderNotFoundError as PurchaseOrderNotFoundError,
+    as_dict as order_as_dict,
+    get_for_decision,
+    prepare as prepare_order,
+)
 from app.modules.identity.access import Principal
+from app.modules.notifications.service import notify_decision_waiting
 
 router = APIRouter(prefix="/decisions", tags=["decisions"])
 
@@ -301,3 +308,73 @@ def detect(
         raise
     session.commit()
     return result
+
+
+class PrepareOrderRequest(BaseModel):
+    supplier_name: str = Field(min_length=1, max_length=200)
+    supplier_email: str | None = Field(default=None, max_length=320)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class NotifyResult(BaseModel):
+    recipients: int
+    sent: int
+    message: str
+
+
+@router.post("/{decision_id}/notify", summary="Tell the approvers a decision is waiting", response_model=NotifyResult)
+def notify(
+    decision_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("decision.read")),
+    session: Session = Depends(get_db),
+) -> NotifyResult:
+    try:
+        decision = get_decision(session, principal, decision_id)
+    except DecisionNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    created = notify_decision_waiting(session, principal, decision)
+    sent = sum(1 for item in created if item.status == "sent")
+    return NotifyResult(
+        recipients=len(created),
+        sent=sent,
+        message=(
+            "Sent to %d of %d approvers." % (sent, len(created))
+            if sent
+            else "Recorded for %d approvers; no transport is configured, so each message is available as a file." % len(created)
+        ),
+    )
+
+
+@router.post("/{decision_id}/order", summary="Prepare a purchase order from an approved decision")
+def prepare_purchase_order(
+    decision_id: uuid.UUID,
+    payload: PrepareOrderRequest,
+    principal: Principal = Depends(require_permission("procurement.write")),
+    session: Session = Depends(get_db),
+):
+    try:
+        order = prepare_order(
+            session,
+            principal,
+            decision_id,
+            supplier_name=payload.supplier_name,
+            supplier_email=payload.supplier_email,
+            note=payload.note,
+        )
+    except DecisionNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DecisionError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    return order_as_dict(order)
+
+
+@router.get("/{decision_id}/order", summary="The order prepared for a decision, if any")
+def read_purchase_order(
+    decision_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("decision.read")),
+    session: Session = Depends(get_db),
+):
+    order = get_for_decision(session, principal, decision_id)
+    if order is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="no order for this decision")
+    return order_as_dict(order)

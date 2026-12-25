@@ -55,6 +55,9 @@ def propose(
         payload={"kind": decision.kind, "title": decision.title},
     )
     session.commit()
+    from app.modules.notifications.service import notify_decision_waiting
+
+    notify_decision_waiting(session, principal, decision)
     return decision
 
 

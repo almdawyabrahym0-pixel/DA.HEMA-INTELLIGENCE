@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  var state = { plan: null };
+  var state = { plan: null, orderDecision: null, order: null };
 
   function dict() { return window.DAHEMA_I18N || { en: {}, ar: {} }; }
   function lang() {
@@ -220,6 +220,12 @@
               actions.appendChild(start);
             }
             if (decision.status === "approved" || decision.status === "in_progress") {
+              var execute = node("button", "btn btn-ghost", t("dec.execute"));
+              execute.type = "button";
+              execute.addEventListener("click", function () { chooseOrderTarget(decision); });
+              actions.appendChild(execute);
+            }
+            if (decision.status === "approved" || decision.status === "in_progress") {
               var complete = node("button", "btn btn-primary", t("dec.complete"));
               complete.type = "button";
               complete.addEventListener("click", function () {
@@ -240,6 +246,7 @@
           row.appendChild(actions);
           body.appendChild(row);
         });
+        loadNotifications();
       });
   }
 
@@ -349,12 +356,150 @@
       .catch(function (error) { alertBox(error.message, "error"); });
   }
 
+  function chooseOrderTarget(decision) {
+    state.orderDecision = decision;
+    state.order = null;
+    var target = document.getElementById("order-target");
+    if (target) target.textContent = t("decisions.order.chosen") + " " + decision.title;
+    renderOrder();
+    var panel = document.getElementById("order-supplier");
+    if (panel) panel.focus();
+  }
+
+  function renderOrder() {
+    var body = document.getElementById("order-body");
+    if (!body) return;
+    body.textContent = "";
+    var order = state.order;
+    if (!order) return;
+    var summary = node("p", "muted");
+    summary.textContent = t("decisions.order.state") + " " + order.status + " · " + t("decisions.order.total") + " " + number(order.total_cost);
+    body.appendChild(summary);
+    var table = node("table", "grid");
+    var head = node("tr");
+    ["SKU", t("decisions.order.qty"), t("decisions.order.unit"), t("decisions.order.line")].forEach(function (label) {
+      head.appendChild(node("th", null, label));
+    });
+    table.appendChild(head);
+    order.lines.forEach(function (line) {
+      var row = node("tr");
+      row.appendChild(node("td", null, line.sku));
+      row.appendChild(node("td", "mono", number(line.quantity)));
+      row.appendChild(node("td", "mono", number(line.unit_cost)));
+      row.appendChild(node("td", "mono", number(line.line_total)));
+      table.appendChild(row);
+    });
+    body.appendChild(table);
+    var actions = node("div", "row-actions");
+    var confirm = node("button", "btn btn-primary", t("decisions.order.confirm"));
+    confirm.type = "button";
+    confirm.disabled = order.status !== "prepared";
+    confirm.addEventListener("click", confirmOrder);
+    actions.appendChild(confirm);
+    var download = node("a", "btn btn-ghost", t("decisions.order.download"));
+    download.href = "/api/v1/orders/" + order.id + "/eml";
+    actions.appendChild(download);
+    body.appendChild(actions);
+    if (order.error) {
+      var note = node("p", "muted", order.error);
+      body.appendChild(note);
+    }
+  }
+
+  function prepareOrder() {
+    if (!state.orderDecision) { alertBox(t("decisions.order.pick"), "error"); return; }
+    var supplier = document.getElementById("order-supplier");
+    var email = document.getElementById("order-email");
+    if (!supplier || !supplier.value.trim()) { alertBox(t("decisions.order.supplierRequired"), "error"); return; }
+    fetch("/api/v1/decisions/" + state.orderDecision.id + "/order", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      credentials: "same-origin",
+      body: JSON.stringify({ supplier_name: supplier.value.trim(), supplier_email: (email && email.value.trim()) || null })
+    })
+      .then(function (response) {
+        return response.json().then(function (payload) {
+          if (!response.ok) throw new Error(payload.detail || t("dec.refused"));
+          return payload;
+        });
+      })
+      .then(function (order) {
+        state.order = order;
+        renderOrder();
+        alertBox(t("decisions.order.prepared"), "ok");
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function confirmOrder() {
+    if (!state.order) return;
+    fetch("/api/v1/orders/" + state.order.id + "/confirm", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      credentials: "same-origin",
+      body: "{}"
+    })
+      .then(function (response) { return response.json(); })
+      .then(function (result) {
+        state.order = result.order;
+        renderOrder();
+        alertBox(result.message || t("decisions.order.confirmed"), result.order.status === "sent" ? "ok" : "info");
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function loadNotifications() {
+    var list = document.getElementById("notif-list");
+    if (!list) return;
+    fetch("/api/v1/notifications", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (items) {
+        list.textContent = "";
+        var unread = items.filter(function (item) { return !item.read_at; }).length;
+        var count = document.getElementById("notif-count");
+        if (count) count.textContent = items.length ? "(" + unread + " " + t("decisions.notif.unread") + " / " + items.length + ")" : "";
+        if (!items.length) {
+          list.appendChild(node("p", "muted", t("decisions.notif.empty")));
+          return;
+        }
+        items.forEach(function (item) {
+          var row = node("div", "notif-item" + (item.read_at ? "" : " unread"));
+          row.appendChild(node("strong", null, item.subject));
+          var meta = node("div", "muted");
+          meta.textContent = item.status + " · " + (item.email || "—") + " · " + item.created_at.replace("T", " ").slice(0, 16);
+          row.appendChild(meta);
+          var actions = node("div", "row-actions");
+          if (!item.read_at) {
+            var mark = node("button", "btn btn-ghost", t("decisions.notif.read"));
+            mark.type = "button";
+            mark.addEventListener("click", function () {
+              fetch("/api/v1/notifications/" + item.id + "/read", {
+                method: "POST",
+                headers: headers({ "Content-Type": "application/json" }),
+                credentials: "same-origin",
+                body: "{}"
+              }).then(function () { loadNotifications(); }).catch(function () {});
+            });
+            actions.appendChild(mark);
+          }
+          var file = node("a", "btn btn-ghost", t("decisions.notif.download"));
+          file.href = "/api/v1/notifications/" + item.id + "/eml";
+          actions.appendChild(file);
+          row.appendChild(actions);
+          list.appendChild(row);
+        });
+      })
+      .catch(function () {});
+  }
+
   function init() {
     if (!token()) { window.location.replace("/login"); return; }
     var button = document.getElementById("run");
     if (button) button.addEventListener("click", run);
     var detectButton = document.getElementById("detect");
     if (detectButton) detectButton.addEventListener("click", detect);
+    var orderButton = document.getElementById("order-prepare");
+    if (orderButton) orderButton.addEventListener("click", prepareOrder);
     fetch("/api/v1/auth/me", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (principal) {
@@ -367,6 +512,7 @@
       if (source && target) target.innerHTML = source.innerHTML;
       return loadDecisions();
     });
+    loadNotifications();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
