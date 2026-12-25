@@ -153,3 +153,79 @@ def test_the_overview_lists_its_events_once():
     page = (WEB / "app.html").read_text(encoding="utf-8")
     assert 'id="ov-activity"' not in page, "the event list is repeated on the overview page"
     assert 'id="audit-wrap"' in page, "the audit trail is the one place events are listed"
+
+
+def _shell_shape(markup: str) -> dict:
+    """The direct children of ``.shell`` and whether the divs balance."""
+
+    from html.parser import HTMLParser
+
+    class Walker(HTMLParser):
+        void = {
+            "area", "base", "br", "col", "embed", "hr", "img", "input",
+            "link", "meta", "param", "source", "track", "wbr",
+        }
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.stack: list[str] = []
+            self.elements: list[tuple[int, str, list[str]]] = []
+            self.open_divs = 0
+            self.close_divs = 0
+
+        def handle_starttag(self, tag, attrs):
+            if tag in self.void:
+                return
+            if tag == "div":
+                self.open_divs += 1
+            classes = (dict(attrs).get("class") or "").split()
+            self.elements.append((len(self.stack), tag, classes))
+            self.stack.append(tag)
+
+        def handle_endtag(self, tag):
+            if tag in self.void:
+                return
+            if tag == "div":
+                self.close_divs += 1
+            if self.stack:
+                self.stack.pop()
+
+    walker = Walker()
+    walker.feed(markup)
+    shells = [depth for depth, _tag, classes in walker.elements if "shell" in classes]
+    children = []
+    if shells:
+        depth = shells[0]
+        children = [
+            (tag, classes)
+            for element_depth, tag, classes in walker.elements
+            if element_depth == depth + 1
+        ]
+    return {"children": children, "open": walker.open_divs, "close": walker.close_divs}
+
+
+def test_every_signed_in_page_keeps_its_body_inside_the_main_column(api_client, session):
+    """``.shell`` holds exactly two things: the sidebar and the main column.
+
+    The overview page carried one extra ``</div>``, which closed ``.main`` before
+    the body started. The grid then put the body on the next row inside the
+    sidebar's 264 px column: the page rendered as a narrow strip below the fold
+    with a thousand empty pixels beside it, while every other page was fine. No
+    assertion looked at the nesting, so nothing caught it. This one does, on
+    every page, so the same slip cannot come back on any of them.
+    """
+
+    from app.web.shell import MODULES
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+    problems = []
+    for _key, href, _i18n, _label in MODULES:
+        markup = api_client.get(href).text
+        shape = _shell_shape(markup)
+        if shape["open"] != shape["close"]:
+            problems.append(f"{href}: {shape['open']} <div> against {shape['close']} </div>")
+        classes = [" ".join(classes) for _tag, classes in shape["children"]]
+        if len(classes) != 2 or "sidebar" not in classes[0] or "main" not in classes[1]:
+            problems.append(f"{href}: .shell children are {classes}")
+    assert not problems, "shell layout is broken: " + "; ".join(problems)
