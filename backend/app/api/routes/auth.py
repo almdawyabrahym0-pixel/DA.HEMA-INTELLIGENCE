@@ -22,9 +22,13 @@ from app.modules.identity.access import Principal
 from app.modules.identity.auth import (
     AccountDisabledError,
     InvalidCredentialsError,
+    InvalidResetTokenError,
     MembershipRequiredError,
+    RESET_TTL_MINUTES,
+    confirm_password_reset,
     login_user,
     logout,
+    request_password_reset,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -146,3 +150,111 @@ def logout_route(
 @router.get("/me", summary="Who the current token belongs to")
 def me(principal: Principal = Depends(current_principal)) -> PrincipalBody:
     return _principal_body(principal)
+
+
+class PasswordResetRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320, examples=["owner@example.com"])
+
+
+class PasswordResetAccepted(BaseModel):
+    status: str = "accepted"
+    message: str
+    mail_sent: bool
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    new_password: str = Field(min_length=10, max_length=256)
+
+
+class PasswordResetDone(BaseModel):
+    status: str = "password_changed"
+    sessions_revoked: bool = True
+
+
+@router.post(
+    "/password-reset/request",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Ask for a password reset link",
+)
+def password_reset_request(
+    payload: PasswordResetRequest,
+    request: Request,
+    session: Session = Depends(get_db),
+) -> PasswordResetAccepted:
+    """Always answer the same way, whether or not the address has an account.
+
+    The link is mailed when a mail transport is configured. It is never
+    returned in the response and never written to the log.
+    """
+
+    client = request.client
+    key = login_key(client.host if client else None, "password-reset:" + payload.email.lower())
+    if login_limiter.blocked(key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many reset requests. Wait a few minutes and try again.",
+            headers={"Retry-After": str(login_limiter.retry_after(key))},
+        )
+    login_limiter.record_failure(key)
+
+    token, _user_id = request_password_reset(
+        session, email=payload.email, ip_address=client.host if client else None
+    )
+    session.commit()
+
+    mail_sent = False
+    if token:
+        mail_sent = _mail_reset_link(payload.email, token, str(request.base_url))
+
+    return PasswordResetAccepted(
+        message=(
+            "If that address has an account, a reset link is on its way. "
+            f"The link works once and expires in {RESET_TTL_MINUTES} minutes."
+        ),
+        mail_sent=mail_sent,
+    )
+
+
+def _mail_reset_link(email: str, token: str, base_url: str) -> bool:
+    """Send the link if this installation can send mail. Never raises."""
+
+    from email.message import EmailMessage
+
+    from app.modules.notifications import email as mail
+
+    try:
+        if not mail.configured():
+            return False
+        settings = get_settings()
+        sender = getattr(settings, "resend_from", "") or getattr(settings, "smtp_from", "") or "no-reply@localhost"
+        link = base_url.rstrip("/") + "/reset?token=" + token
+        message = EmailMessage()
+        message["From"] = sender
+        message["To"] = email
+        message["Subject"] = "Reset your DA.HEMA Intelligence password"
+        message.set_content(
+            "Someone asked to reset the password for this address.\n\n"
+            + link
+            + "\n\nThe link works once and expires in "
+            + str(RESET_TTL_MINUTES)
+            + " minutes. If this was not you, ignore this message and your password stays as it is.\n"
+        )
+        mail.send(message)
+        return True
+    except Exception:  # a mail failure must not reveal whether the account exists
+        return False
+
+
+@router.post("/password-reset/confirm", summary="Set a new password from a reset link")
+def password_reset_confirm(
+    payload: PasswordResetConfirm,
+    session: Session = Depends(get_db),
+) -> PasswordResetDone:
+    try:
+        confirm_password_reset(session, token=payload.token, new_password=payload.new_password)
+    except InvalidResetTokenError as error:
+        session.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    session.commit()
+    return PasswordResetDone()

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
 from app.modules.identity.access import Principal, principal_for_membership
-from app.modules.identity.models import Membership, Organization, Role, User, UserSession
+from app.modules.identity.models import PasswordResetToken, Membership, Organization, Role, User, UserSession
 from app.modules.identity.security import hash_password, verify_password
 
 SESSION_TTL = timedelta(hours=12)
@@ -356,3 +356,84 @@ def revoke_all_sessions(session: Session, user_id: uuid.UUID) -> int:
             payload={"count": revoked},
         )
     return revoked
+
+
+RESET_TTL_MINUTES = 60
+
+
+class InvalidResetTokenError(AuthError):
+    """The reset token is unknown, already used, or past its expiry."""
+
+
+def request_password_reset(
+    session: Session, *, email: str, ip_address: str | None = None
+) -> tuple[str | None, uuid.UUID | None]:
+    """Create a single-use reset token for an active account.
+
+    Returns ``(token, user_id)`` when the account exists, and ``(None, None)``
+    when it does not. The caller must answer the same way in both cases, so the
+    endpoint cannot be used to find out which addresses have accounts.
+    """
+
+    user = session.scalar(select(User).where(User.email == normalize_email(email)))
+    if user is None:
+        return None, None
+
+    # Every earlier link stops working the moment a new one is asked for, so a
+    # forwarded or shoulder-surfed link cannot outlive the request that made it.
+    for previous in session.scalars(
+        select(PasswordResetToken).where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.used_at.is_(None),
+        )
+    ).all():
+        previous.used_at = _now()
+
+    token = secrets.token_urlsafe(32)
+    session.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=hash_token(token),
+            expires_at=_now() + timedelta(minutes=RESET_TTL_MINUTES),
+        )
+    )
+    session.flush()
+    record_audit(
+        session,
+        action="auth.password_reset_requested",
+        entity_type="user",
+        entity_id=user.id,
+        actor_user_id=None,
+        payload={"ip_address": ip_address},
+    )
+    return token, user.id
+
+
+def confirm_password_reset(session: Session, *, token: str, new_password: str) -> User:
+    """Set a new password from a valid token and close every live session."""
+
+    record = session.scalar(
+        select(PasswordResetToken).where(PasswordResetToken.token_hash == hash_token(token))
+    )
+    if record is None or record.used_at is not None:
+        raise InvalidResetTokenError("This reset link is not valid. Ask for a new one.")
+    if _as_utc(record.expires_at) <= _now():
+        raise InvalidResetTokenError("This reset link has expired. Ask for a new one.")
+
+    user = session.get(User, record.user_id)
+    if user is None or not user.is_active:
+        raise InvalidResetTokenError("This reset link is not valid. Ask for a new one.")
+
+    user.password_hash = hash_password(new_password)
+    record.used_at = _now()
+    session.flush()
+    revoked = revoke_all_sessions(session, user.id)
+    record_audit(
+        session,
+        action="user.password_reset",
+        entity_type="user",
+        entity_id=user.id,
+        actor_user_id=None,
+        payload={"via": "self_service_token", "sessions_revoked": revoked},
+    )
+    return user

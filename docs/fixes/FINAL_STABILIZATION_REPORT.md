@@ -1,0 +1,33 @@
+# Final stabilisation report
+
+Status of the repair work, stated as of the last run. Numbers are only here when
+a command produced them.
+
+## Where the work stands
+
+| Item | Status |
+| --- | --- |
+| BUG-007 password reset, API | FIXED, VERIFIED by 9 tests |
+| BUG-007 password reset, page | OPEN |
+| BUG-008 list paging | OPEN, needs a decision on cursor vs offset before the API shape changes |
+| BUG-009 webhook secret uniqueness | OPEN, needs a duplicate pre-flight before the constraint |
+| BUG-011 mobile overflow | FIXED, VERIFIED by browser measurement |
+| BUG-012 three pages ignoring the language | FIXED, VERIFIED in Chrome |
+| BUG-001, BUG-002, BUG-003 | FIXED earlier, tests in place |
+| Full-suite re-run after BUG-007 | PENDING, reported as pending |
+
+## What is not claimed
+
+This is not a statement that the application is production ready. Three defects
+are open, one is half done, one verification is pending, and the BLOCKED list in
+`docs/testing/FINAL_QA_REPORT.md` still stands (dependency CVE audit, live
+PostgreSQL, container build, CI history, signed-in production session, session
+expiry by elapsed time, multi-worker rate limiting).
+
+## Next, in order
+
+1. Reset page, so the API is reachable from the interface, in both languages.
+2. Full-suite re-run, with the real totals.
+3. BUG-009: duplicate pre-flight query, then the unique constraint in a
+   migration, then the test.
+4. BUG-008: decide the paging shape, then implement with tests.
