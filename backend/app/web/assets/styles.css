@@ -467,6 +467,16 @@ table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
   .who { flex-wrap: wrap; row-gap: 6px; max-width: 100%; min-width: 0; }
 }
 
+/* Tablets: the same containment as a phone, without the card layout. The
+   reports table is 886 px of content and at 768-950 it was widening the whole
+   page instead of scrolling inside its own panel (found in the Phase 9 sweep:
+   window 768, document 933). */
+@media (max-width: 1000px) {
+  .panel { max-width: 100%; overflow-x: auto; }
+  *:has(> table) { max-width: 100%; overflow-x: auto; }
+  #audit-wrap { max-width: 100%; overflow-x: auto; }
+}
+
 /* ==========================================================================
    Enterprise design system, layer 2
    Additive only: new tokens, the old names mapped onto them, and refinements
