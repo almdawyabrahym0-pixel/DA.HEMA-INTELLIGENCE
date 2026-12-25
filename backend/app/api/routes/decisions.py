@@ -12,6 +12,11 @@ from app.api.deps import get_db, require_permission
 from app.modules.data.service import DatasetNotFoundError
 from app.modules.decisions.models import Decision
 from app.modules.decisions.service import (
+    assign as assign_decision,
+    complete as complete_decision,
+    revise as revise_decision,
+    revisions as decision_revisions,
+    start as start_decision,
     DecisionError,
     DecisionNotFoundError,
     decide,
@@ -49,6 +54,12 @@ class DecisionBody(BaseModel):
     decision_note: str | None
     created_at: str
     payload: dict
+    assigned_to_name: str | None = None
+    started_at: str | None = None
+    completed_at: str | None = None
+    outcome_value: float | None = None
+    outcome_note: str | None = None
+    revision_count: int = 0
 
 
 def _body(decision: Decision) -> DecisionBody:
@@ -65,6 +76,12 @@ def _body(decision: Decision) -> DecisionBody:
         decision_note=decision.decision_note,
         created_at=decision.created_at.isoformat(),
         payload=decision.payload or {},
+        assigned_to_name=decision.assigned_to_name,
+        started_at=decision.started_at.isoformat() if decision.started_at else None,
+        completed_at=decision.completed_at.isoformat() if decision.completed_at else None,
+        outcome_value=decision.outcome_value,
+        outcome_note=decision.outcome_note,
+        revision_count=decision.revision_count,
     )
 
 
@@ -139,3 +156,124 @@ def reject(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     except DecisionError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+
+
+class AssignBody(BaseModel):
+    name: str | None = None
+    user_id: uuid.UUID | None = None
+
+
+class CompleteBody(BaseModel):
+    outcome_value: float | None = None
+    outcome_note: str | None = None
+
+
+class ReviseBody(BaseModel):
+    title: str | None = None
+    summary: str | None = None
+    payload: dict | None = None
+    note: str | None = None
+
+
+@router.post("/{decision_id}/assign", summary="Name the person accountable for a decision")
+def assign(
+    decision_id: uuid.UUID,
+    body: AssignBody,
+    principal: Principal = Depends(require_permission("decision.approve")),
+    session: Session = Depends(get_db),
+) -> DecisionBody:
+    try:
+        decision = assign_decision(
+            session, principal, decision_id, name=body.name, user_id=body.user_id
+        )
+    except DecisionNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except DecisionError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return _body(decision)
+
+
+@router.post("/{decision_id}/start", summary="Move an approved decision into execution")
+def start(
+    decision_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("decision.approve")),
+    session: Session = Depends(get_db),
+) -> DecisionBody:
+    try:
+        decision = start_decision(session, principal, decision_id)
+    except DecisionNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except DecisionError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return _body(decision)
+
+
+@router.post("/{decision_id}/complete", summary="Close a decision with its measured outcome")
+def complete(
+    decision_id: uuid.UUID,
+    body: CompleteBody,
+    principal: Principal = Depends(require_permission("decision.approve")),
+    session: Session = Depends(get_db),
+) -> DecisionBody:
+    try:
+        decision = complete_decision(
+            session,
+            principal,
+            decision_id,
+            outcome_value=body.outcome_value,
+            outcome_note=body.outcome_note,
+        )
+    except DecisionNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except DecisionError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return _body(decision)
+
+
+@router.post("/{decision_id}/revise", summary="Change a proposal, recording what it was")
+def revise(
+    decision_id: uuid.UUID,
+    body: ReviseBody,
+    principal: Principal = Depends(require_permission("optimization.run")),
+    session: Session = Depends(get_db),
+) -> DecisionBody:
+    try:
+        decision = revise_decision(
+            session,
+            principal,
+            decision_id,
+            title=body.title,
+            summary=body.summary,
+            payload=body.payload,
+            note=body.note,
+        )
+    except DecisionNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except DecisionError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return _body(decision)
+
+
+@router.get("/{decision_id}/revisions", summary="Every recorded change to a proposal")
+def revisions(
+    decision_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("optimization.run")),
+    session: Session = Depends(get_db),
+) -> dict:
+    try:
+        items = decision_revisions(session, principal, decision_id)
+    except DecisionNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    return {
+        "count": len(items),
+        "revisions": [
+            {
+                "revision": item.revision,
+                "before": item.before,
+                "after": item.after,
+                "note": item.note,
+                "changed_at": item.created_at.isoformat() if item.created_at else None,
+            }
+            for item in items
+        ],
+    }

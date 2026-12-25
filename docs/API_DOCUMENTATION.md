@@ -32,6 +32,11 @@ Every endpoint is under `/api/v1` except `/health`. Authentication is a bearer t
 | GET | `/api/v1/decisions/{decision_id}` | One decision with its evidence | decisions |
 | POST | `/api/v1/decisions/{decision_id}/approve` | Approve a proposed decision | decisions |
 | POST | `/api/v1/decisions/{decision_id}/reject` | Reject a proposed decision | decisions |
+| POST | `/api/v1/decisions/{decision_id}/assign` | Name the person accountable | decisions |
+| POST | `/api/v1/decisions/{decision_id}/start` | Move an approved decision into execution | decisions |
+| POST | `/api/v1/decisions/{decision_id}/complete` | Close it with a measured outcome | decisions |
+| POST | `/api/v1/decisions/{decision_id}/revise` | Change a proposal, recording what it was | decisions |
+| GET | `/api/v1/decisions/{decision_id}/revisions` | Every recorded change to a proposal | decisions |
 | GET | `/api/v1/identity` | Service identity | meta |
 | GET | `/api/v1/invitations` | Pending invitations for the caller's organisation | invitations |
 | POST | `/api/v1/invitations` | Invite someone to the organisation | invitations |

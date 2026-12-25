@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
-from app.modules.decisions.models import APPROVED, PROPOSED, REJECTED, Decision
+from app.modules.decisions.models import APPROVED, COMPLETED, IN_PROGRESS, PROPOSED, REJECTED, Decision
 from app.modules.identity.access import Principal, enforce_permission
 
 
@@ -118,3 +118,184 @@ def decide(
         apply_approved(session, principal, decision)
     session.commit()
     return decision
+
+
+def assign(
+    session: Session,
+    principal: Principal,
+    decision_id: uuid.UUID,
+    *,
+    name: str | None = None,
+    user_id: uuid.UUID | None = None,
+) -> Decision:
+    """Name the person accountable for carrying a decision out."""
+
+    enforce_permission(session, principal, "decision.approve", entity_type="decision")
+    decision = get_decision(session, principal, decision_id)
+    if decision.status in (REJECTED, COMPLETED):
+        raise DecisionError(
+            "A decision that is " + decision.status + " cannot be assigned."
+        )
+    if not (name or user_id):
+        raise DecisionError("Say who the decision is assigned to.")
+    decision.assigned_to_name = (name or "").strip()[:120] or None
+    decision.assigned_to_user_id = user_id
+    record_audit(
+        session,
+        action="decision.assigned",
+        entity_type="decision",
+        entity_id=decision.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"assigned_to": decision.assigned_to_name, "title": decision.title},
+    )
+    session.commit()
+    return decision
+
+
+def start(session: Session, principal: Principal, decision_id: uuid.UUID) -> Decision:
+    """Move an approved decision into execution."""
+
+    enforce_permission(session, principal, "decision.approve", entity_type="decision")
+    decision = get_decision(session, principal, decision_id)
+    if decision.status != APPROVED:
+        raise DecisionError(
+            "Only an approved decision can be started; this one is " + decision.status + "."
+        )
+    decision.status = IN_PROGRESS
+    decision.started_at = datetime.now(timezone.utc)
+    record_audit(
+        session,
+        action="decision.started",
+        entity_type="decision",
+        entity_id=decision.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"title": decision.title},
+    )
+    session.commit()
+    return decision
+
+
+def complete(
+    session: Session,
+    principal: Principal,
+    decision_id: uuid.UUID,
+    *,
+    outcome_value: float | None = None,
+    outcome_note: str | None = None,
+) -> Decision:
+    """Close a decision with what actually happened, measured or stated."""
+
+    enforce_permission(session, principal, "decision.approve", entity_type="decision")
+    decision = get_decision(session, principal, decision_id)
+    if decision.status not in (APPROVED, IN_PROGRESS):
+        raise DecisionError(
+            "Only an approved or in-progress decision can be completed; this one is "
+            + decision.status
+            + "."
+        )
+    if outcome_value is None and not (outcome_note or "").strip():
+        raise DecisionError(
+            "A completed decision needs an outcome: the measured result, or a note saying what happened."
+        )
+    decision.status = COMPLETED
+    decision.completed_at = datetime.now(timezone.utc)
+    decision.outcome_value = outcome_value
+    decision.outcome_note = (outcome_note or "").strip()[:2000] or None
+    record_audit(
+        session,
+        action="decision.completed",
+        entity_type="decision",
+        entity_id=decision.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"title": decision.title, "outcome_value": outcome_value},
+    )
+    session.commit()
+    return decision
+
+
+def revise(
+    session: Session,
+    principal: Principal,
+    decision_id: uuid.UUID,
+    *,
+    title: str | None = None,
+    summary: str | None = None,
+    payload: dict[str, Any] | None = None,
+    note: str | None = None,
+) -> Decision:
+    """Change a proposal, recording what it was before the change.
+
+    Only a proposal can be revised. Once a person has approved it, changing the
+    numbers underneath them would make the approval mean something nobody
+    agreed to; the way to change an approved decision is a new one.
+    """
+
+    enforce_permission(session, principal, "optimization.run", entity_type="decision")
+    decision = get_decision(session, principal, decision_id)
+    if decision.status != PROPOSED:
+        raise DecisionError(
+            "Only a proposed decision can be revised; this one is "
+            + decision.status
+            + ". Propose a new one instead."
+        )
+    before = {
+        "title": decision.title,
+        "summary": decision.summary,
+        "payload": decision.payload,
+    }
+    if title is not None:
+        decision.title = title.strip()[:200]
+    if summary is not None:
+        decision.summary = summary.strip()
+    if payload is not None:
+        decision.payload = payload
+    after = {
+        "title": decision.title,
+        "summary": decision.summary,
+        "payload": decision.payload,
+    }
+    if before == after:
+        raise DecisionError("Nothing changed, so there is nothing to record.")
+
+    decision.revision_count += 1
+    from app.modules.decisions.models import DecisionRevision
+
+    session.add(
+        DecisionRevision(
+            decision_id=decision.id,
+            revision=decision.revision_count,
+            before=before,
+            after=after,
+            note=(note or "").strip()[:2000] or None,
+            changed_by_user_id=principal.user_id,
+        )
+    )
+    record_audit(
+        session,
+        action="decision.revised",
+        entity_type="decision",
+        entity_id=decision.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"revision": decision.revision_count, "title": decision.title},
+    )
+    session.commit()
+    return decision
+
+
+def revisions(session: Session, principal: Principal, decision_id: uuid.UUID) -> list[Any]:
+    from sqlalchemy import select
+
+    from app.modules.decisions.models import DecisionRevision
+
+    decision = get_decision(session, principal, decision_id)
+    return list(
+        session.scalars(
+            select(DecisionRevision)
+            .where(DecisionRevision.decision_id == decision.id)
+            .order_by(DecisionRevision.revision.desc())
+        )
+    )

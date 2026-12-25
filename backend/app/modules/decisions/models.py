@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, JSON, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -14,7 +14,9 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 PROPOSED = "proposed"
 APPROVED = "approved"
 REJECTED = "rejected"
-STATES = (PROPOSED, APPROVED, REJECTED)
+IN_PROGRESS = "in_progress"
+COMPLETED = "completed"
+STATES = (PROPOSED, APPROVED, REJECTED, IN_PROGRESS, COMPLETED)
 
 
 class Decision(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -46,3 +48,29 @@ class Decision(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    assigned_to_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    assigned_to_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    outcome_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    outcome_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    revision_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class DecisionRevision(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One recorded change to a proposal, with what it was before and after."""
+
+    __tablename__ = "decision_revisions"
+
+    decision_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("decisions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    before: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    after: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    changed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )

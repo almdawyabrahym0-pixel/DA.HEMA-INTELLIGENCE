@@ -44,8 +44,8 @@ Nine documents: this one, `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX
 ## Phase 6 — Decisions
 
 1. Issue detection that proposes a decision without a person starting it.
-2. Assigned owners, in-progress and completed states, outcome measured after execution.
-3. Modification of a proposal with the change recorded.
+2. Done: a decision now has an owner, an execution state and a measured outcome (`backend/app/modules/decisions/service.py`, `/api/v1/decisions/{id}/assign|start|complete`). Only an approved decision can start; completing needs an outcome value or a note, so a decision cannot be closed silently; a rejected decision cannot be assigned. 8 tests in `test_decision_execution.py`.
+3. Done: `POST /api/v1/decisions/{id}/revise` changes a proposal and writes an immutable `decision_revisions` row with the before and the after and an optional note, readable at `/revisions`. An approved decision cannot be revised: changing the numbers under an approval would make that approval mean something nobody agreed to, and the way to change an approved decision is to propose a new one.
 
 ## Phase 7 — Enterprise operations
 
