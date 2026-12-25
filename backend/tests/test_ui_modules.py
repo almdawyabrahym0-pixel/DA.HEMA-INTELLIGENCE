@@ -1,0 +1,78 @@
+"""The executive dashboard and analytics pages: one label per control, tables
+that stay tables.
+
+Found while polishing the two pages: the builder was a row of bare controls
+with the label of one sitting next to the input of another, and every table in
+the app carried the class "grid", which the landing page also uses for a CSS
+grid container. That took tables out of table layout, so a header row stopped
+short of the panel edge.
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+
+@pytest.fixture()
+def analytics_html(api_client):
+    response = api_client.get("/analytics")
+    assert response.status_code == 200
+    return response.text
+
+
+@pytest.fixture()
+def executive_html(api_client):
+    response = api_client.get("/executive")
+    assert response.status_code == 200
+    return response.text
+
+
+def _control_blocks(html):
+    return re.findall(r'<div class="ctl">(.*?)</div>', html, re.S)
+
+
+def test_every_builder_control_has_a_label_pointing_at_it(analytics_html):
+    blocks = _control_blocks(analytics_html)
+    assert len(blocks) >= 12, "the builder should group its controls"
+    for block in blocks:
+        label = re.search(r'<label for="([^"]+)"', block)
+        assert label, "a control block without a label: %r" % block[:120]
+        target = label.group(1)
+        assert 'id="%s"' % target in block, (
+            "the label points at %s but the control is not in the same block" % target
+        )
+
+
+def test_the_executive_filter_bar_labels_its_own_inputs(executive_html):
+    blocks = _control_blocks(executive_html)
+    assert len(blocks) == 3, "dataset, from and to should each be a labelled control"
+    for block, expected in zip(blocks, ("dataset", "start", "end")):
+        assert 'for="%s"' % expected in block
+        assert 'id="%s"' % expected in block
+
+
+def test_a_table_with_the_grid_class_stays_a_table(api_client):
+    css = api_client.get("/assets/styles.css").text
+    assert re.search(r"table\.grid\s*\{\s*display:\s*table", css), (
+        "table.grid must opt out of the .grid layout utility, or header rows "
+        "stop short of the panel edge"
+    )
+
+
+def test_the_new_control_labels_exist_in_both_languages(api_client):
+    body = api_client.get("/assets/i18n.js").text
+    for key in (
+        "builder.op",
+        "builder.filter.value",
+        "builder.save.name",
+        "builder.result.wait",
+        "kpi.field.name",
+        "kpi.field.direction",
+        "kpi.field.warning",
+        "kpi.field.critical",
+        "kpi.field.department",
+    ):
+        assert body.count('"%s"' % key) == 2, "missing a language for %s" % key
+    assert "المقارنة" in body and "اسم المؤشر" in body

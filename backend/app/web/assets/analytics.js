@@ -204,6 +204,8 @@
     var evidence = document.getElementById("q-evidence");
     body.innerHTML = "";
     chart.innerHTML = "";
+    var placeholder = document.getElementById("q-placeholder");
+    if (placeholder) placeholder.classList.add("hidden");
 
     evidence.textContent =
       payload.rows_read + " rows read, " + payload.rows_matched + " matched, " +

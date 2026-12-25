@@ -690,3 +690,114 @@ table.audit td { color: var(--slate-300); }
 .onboard-steps strong { font-size: 14.5px; color: var(--paper); }
 .onboard-steps span { font-size: 13.5px; color: var(--slate-400); line-height: 1.6; }
 .onboard-steps .link-quiet { margin-block-start: auto; padding-block-start: 6px; }
+
+/* ==========================================================================
+   Step 4 - module polish, executive dashboard and analytics.
+   A label sits above its control, the two pages share one control block, KPI
+   cards put their definition on a common baseline, and a table uses the width
+   the panel gives it. No field, id, route or computed value changes here.
+   ========================================================================== */
+
+.ctl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ctl > label {
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--slate-400); white-space: nowrap;
+}
+[dir="rtl"] .ctl > label { letter-spacing: 0; }
+.ctl > select, .ctl > input {
+  width: 100%; max-width: none; min-width: 0;
+  padding: 9px 12px; border-radius: var(--radius-sm);
+  background: var(--ink-900); border: 1px solid var(--line-strong);
+  color: var(--paper); font-size: 14px;
+  transition: border-color .16s var(--ease), box-shadow .16s var(--ease);
+}
+.ctl > select:hover, .ctl > input:hover { border-color: rgba(148, 163, 184, 0.38); }
+.ctl > select:focus, .ctl > input:focus { border-color: var(--blue-500); box-shadow: var(--ring); outline: none; }
+
+/* --- executive: filter bar, saved views --- */
+.exec-head .filters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.exec-head .ctl { flex: 0 1 auto; min-width: 150px; }
+.exec-head .ctl > select { max-width: 250px; }
+.exec-head .filters > .btn { height: 40px; padding: 0 20px; }
+.views-row { gap: 10px; margin-block: 16px 6px; }
+.views-row .views-list { flex-basis: 100%; margin-block-start: 2px; }
+.view-chip { padding: 7px 12px; background: rgba(37, 99, 235, 0.12); border-color: rgba(37, 99, 235, 0.34); color: var(--paper); }
+.view-chip .link-button { color: var(--slate-400); }
+.view-chip .link-button:hover { color: var(--paper); }
+
+/* --- executive: KPI cards on one baseline --- */
+.kpi-grid { gap: 18px; }
+.kpi-card {
+  display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+  padding: 20px 20px 18px;
+  border-radius: var(--radius); border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(22, 43, 67, 0.66), rgba(11, 23, 40, 0.86));
+  box-shadow: var(--shadow-sm);
+}
+.kpi-card::before {
+  content: ""; position: absolute; inset-block-start: 0; inset-inline: 20px; height: 2px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--blue-500), var(--cyan-500));
+}
+.kpi-card.muted-card { opacity: 1; border-style: dashed; }
+.kpi-card.muted-card::before { background: var(--line-strong); }
+.kpi-name { font-size: 11.5px; font-weight: 600; letter-spacing: 0.09em; }
+[dir="rtl"] .kpi-name { letter-spacing: 0; }
+.kpi-value {
+  font-size: 34px; font-weight: 650; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--paper); margin-block-start: 10px;
+}
+.kpi-value.faint {
+  align-self: flex-start; font-size: 11.5px; font-weight: 600; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--slate-400);
+  border: 1px solid var(--line-strong); border-radius: 999px;
+  padding: 5px 11px; margin-block-start: 12px;
+}
+[dir="rtl"] .kpi-value.faint { letter-spacing: 0; }
+.kpi-def {
+  margin-block-start: auto; padding-block-start: 12px;
+  border-block-start: 1px solid rgba(148, 163, 184, 0.14); color: var(--slate-300);
+}
+.kpi-formula, .kpi-source { color: var(--slate-400); }
+.kpi-card.clickable:hover { transform: translateY(-2px); border-color: rgba(59, 130, 246, 0.55); box-shadow: var(--shadow-md); }
+
+/* --- analytics: the builder reads as a form, not a row of loose controls --- */
+.builder-grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.builder-grid + .builder-grid {
+  margin-block-start: 16px; padding-block-start: 16px;
+  border-block-start: 1px solid rgba(148, 163, 184, 0.10);
+}
+.builder-actions {
+  display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+  margin-block-start: 18px; padding-block-start: 16px;
+  border-block-start: 1px solid rgba(148, 163, 184, 0.10);
+}
+.builder-actions .btn { padding: 10px 20px; font-size: 14px; }
+.builder-actions .ctl { flex: 1 1 260px; }
+#q-table, #kpi-table, #saved-table { width: 100%; }
+
+@media (max-width: 700px) {
+  .exec-head .filters { width: 100%; }
+  .exec-head .ctl { flex: 1 1 100%; min-width: 0; }
+  .exec-head .ctl > select { max-width: none; }
+  .exec-head .filters > .btn { width: 100%; }
+  .builder-grid { grid-template-columns: 1fr; }
+  .builder-actions .btn { flex: 1 1 100%; }
+  .builder-actions .ctl { flex: 1 1 100%; }
+  .kpi-card { padding: 18px; }
+  .kpi-value { font-size: 28px; }
+}
+
+/* A panel whose chart has nothing to draw shows a quiet placeholder instead of
+   a tall block of empty space. */
+.trend-empty { min-height: 180px; display: flex; align-items: center; justify-content: center; text-align: center; margin-block-start: 4px; }
+.trend-empty p { margin: 0; max-width: 42ch; }
+
+/* Tables carry the class "grid" for their look, but the landing page's .grid
+   utility also sets display: grid on the same class. That took a table out of
+   table layout, so a header row stopped short of the panel edge and a long
+   first column squeezed the rest. A table stays a table. */
+table.grid { display: table; }
+
+.builder-grid--wide { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }

@@ -16,12 +16,18 @@
       <p class="page-sub" data-i18n="exec.sub">One page, one definition per figure, computed from the file you imported.</p>
     </div>
     <div class="filters">
-      <label for="dataset" data-i18n="exec.dataset">Dataset</label>
-      <select id="dataset"></select>
-      <label for="start" data-i18n="analytics.start">From</label>
-      <input type="date" id="start" />
-      <label for="end" data-i18n="analytics.end">To</label>
-      <input type="date" id="end" />
+      <div class="ctl">
+        <label for="dataset" data-i18n="exec.dataset">Dataset</label>
+        <select id="dataset"></select>
+      </div>
+      <div class="ctl">
+        <label for="start" data-i18n="analytics.start">From</label>
+        <input type="date" id="start" />
+      </div>
+      <div class="ctl">
+        <label for="end" data-i18n="analytics.end">To</label>
+        <input type="date" id="end" />
+      </div>
       <button class="btn btn-primary" type="button" id="apply" data-i18n="analytics.apply">Apply</button>
     </div>
   </div>

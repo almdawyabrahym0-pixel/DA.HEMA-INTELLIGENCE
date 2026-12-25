@@ -64,3 +64,10 @@ Old names stay as aliases, so no page or script breaks.
   browser, not as translated strings.
 - Each push is safe on its own: the live site auto-deploys from `main`, so a
   half-styled page in production is treated as a failure.
+
+## 5. Progress log
+
+- Step 1 - design tokens and the component layer (`72dc6f9`).
+- Step 2 - one shell for every signed-in page, breadcrumbs, mobile navigation (`ccdd815`, `553354b`).
+- Step 3 - overview welcome block, onboarding for an organisation with no data (`eea6995`).
+- Step 4a - executive dashboard and analytics: every control sits under its own label, KPI cards put their definition on one baseline and show "Not available" as a badge instead of a broken-looking value, a chart with nothing to draw gets a quiet placeholder instead of a tall empty box, and `table.grid` is a real table again (the `.grid` utility had been setting `display: grid` on every table in the app, which left a header row stopping short of the panel edge).

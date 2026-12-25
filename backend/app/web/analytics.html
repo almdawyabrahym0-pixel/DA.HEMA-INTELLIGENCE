@@ -20,51 +20,80 @@
       <h2 data-i18n="builder.run.title">Build a query</h2>
       <p data-i18n="builder.run.sub">Only columns that exist in the dataset can be chosen. A group with no numbers reports nothing, never zero.</p>
     </div>
-    <div class="filters" style="flex-wrap:wrap;gap:10px">
-      <label for="q-dataset" data-i18n="builder.dataset">Dataset</label>
-      <select id="q-dataset" class="mini-input"></select>
-      <label for="q-group" data-i18n="builder.group">Group by</label>
-      <select id="q-group" class="mini-input"></select>
-      <label for="q-metric" data-i18n="builder.metric">Value</label>
-      <select id="q-metric" class="mini-input"></select>
-      <label for="q-group2" data-i18n="builder.group2">Second group (heatmap)</label>
-      <select id="q-group2" class="mini-input"></select>
-      <label for="q-chart" data-i18n="builder.chart">Chart</label>
-      <select id="q-chart" class="mini-input">
-        <option value="bars" data-i18n="builder.chart.bars">Bars</option>
-        <option value="pie" data-i18n="builder.chart.pie">Pie</option>
-        <option value="stacked" data-i18n="builder.chart.stacked">Stacked share</option>
-        <option value="heatmap" data-i18n="builder.chart.heatmap">Heatmap</option>
-        <option value="area" data-i18n="builder.chart.area">Area</option>
-        <option value="scatter" data-i18n="builder.chart.scatter">Scatter</option>
-      </select>
-      <label for="q-agg" data-i18n="builder.aggregation">Aggregation</label>
-      <select id="q-agg" class="mini-input">
-        <option value="sum" data-i18n="builder.agg.sum">Sum</option>
-        <option value="count" data-i18n="builder.agg.count">Count of rows</option>
-        <option value="average" data-i18n="builder.agg.average">Average</option>
-        <option value="min" data-i18n="builder.agg.min">Minimum</option>
-        <option value="max" data-i18n="builder.agg.max">Maximum</option>
-      </select>
+        <div class="builder-grid">
+      <div class="ctl">
+        <label for="q-dataset" data-i18n="builder.dataset">Dataset</label>
+        <select id="q-dataset"></select>
+      </div>
+      <div class="ctl">
+        <label for="q-group" data-i18n="builder.group">Group by</label>
+        <select id="q-group"></select>
+      </div>
+      <div class="ctl">
+        <label for="q-metric" data-i18n="builder.metric">Value</label>
+        <select id="q-metric"></select>
+      </div>
+      <div class="ctl">
+        <label for="q-agg" data-i18n="builder.aggregation">Aggregation</label>
+        <select id="q-agg">
+          <option value="sum" data-i18n="builder.agg.sum">Sum</option>
+          <option value="count" data-i18n="builder.agg.count">Count of rows</option>
+          <option value="average" data-i18n="builder.agg.average">Average</option>
+          <option value="min" data-i18n="builder.agg.min">Minimum</option>
+          <option value="max" data-i18n="builder.agg.max">Maximum</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label for="q-chart" data-i18n="builder.chart">Chart</label>
+        <select id="q-chart">
+          <option value="bars" data-i18n="builder.chart.bars">Bars</option>
+          <option value="pie" data-i18n="builder.chart.pie">Pie</option>
+          <option value="stacked" data-i18n="builder.chart.stacked">Stacked share</option>
+          <option value="heatmap" data-i18n="builder.chart.heatmap">Heatmap</option>
+          <option value="area" data-i18n="builder.chart.area">Area</option>
+          <option value="scatter" data-i18n="builder.chart.scatter">Scatter</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label for="q-group2" data-i18n="builder.group2">Second group (heatmap)</label>
+        <select id="q-group2"></select>
+      </div>
     </div>
-    <div class="filters" style="flex-wrap:wrap;gap:10px;margin-block-start:10px">
-      <label for="q-filter-column" data-i18n="builder.filter">Filter (optional)</label>
-      <select id="q-filter-column" class="mini-input"></select>
-      <select id="q-filter-op" class="mini-input">
-        <option value="equals" data-i18n="builder.op.equals">equals</option>
-        <option value="not_equals" data-i18n="builder.op.not_equals">does not equal</option>
-        <option value="greater_than" data-i18n="builder.op.greater_than">greater than</option>
-        <option value="less_than" data-i18n="builder.op.less_than">less than</option>
-        <option value="contains" data-i18n="builder.op.contains">contains</option>
-        <option value="is_empty" data-i18n="builder.op.is_empty">is empty</option>
-      </select>
-      <input type="text" id="q-filter-value" class="mini-input" dir="ltr" placeholder="North" />
-      <label for="q-x" data-i18n="builder.x">X (scatter)</label>
-      <select id="q-x" class="mini-input"></select>
-      <label for="q-y" data-i18n="builder.y">Y (scatter)</label>
-      <select id="q-y" class="mini-input"></select>
+    <div class="builder-grid">
+      <div class="ctl">
+        <label for="q-filter-column" data-i18n="builder.filter">Filter (optional)</label>
+        <select id="q-filter-column"></select>
+      </div>
+      <div class="ctl">
+        <label for="q-filter-op" data-i18n="builder.op">Operator</label>
+        <select id="q-filter-op">
+          <option value="equals" data-i18n="builder.op.equals">equals</option>
+          <option value="not_equals" data-i18n="builder.op.not_equals">does not equal</option>
+          <option value="greater_than" data-i18n="builder.op.greater_than">greater than</option>
+          <option value="less_than" data-i18n="builder.op.less_than">less than</option>
+          <option value="contains" data-i18n="builder.op.contains">contains</option>
+          <option value="is_empty" data-i18n="builder.op.is_empty">is empty</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label for="q-filter-value" data-i18n="builder.filter.value">Value to match</label>
+        <input type="text" id="q-filter-value" dir="ltr" placeholder="North" />
+      </div>
+      <div class="ctl">
+        <label for="q-x" data-i18n="builder.x">X (scatter)</label>
+        <select id="q-x"></select>
+      </div>
+      <div class="ctl">
+        <label for="q-y" data-i18n="builder.y">Y (scatter)</label>
+        <select id="q-y"></select>
+      </div>
+    </div>
+    <div class="builder-actions">
       <button class="btn btn-primary" type="button" id="q-run" data-i18n="builder.go">Run</button>
-      <input type="text" id="q-name" class="mini-input" placeholder="Revenue by region" style="min-width:200px" />
+      <div class="ctl">
+        <label for="q-name" data-i18n="builder.save.name">Query name</label>
+        <input type="text" id="q-name" placeholder="Revenue by region" />
+      </div>
       <button class="btn btn-ghost" type="button" id="q-save" data-i18n="builder.save">Save query</button>
     </div>
   </section>
@@ -86,6 +115,7 @@
       <tbody id="q-body"></tbody>
     </table>
     <div class="empty hidden" id="q-empty" data-i18n="builder.empty">No rows matched this query.</div>
+    <div class="empty" id="q-placeholder" data-i18n="builder.result.wait">Your rows, chart and evidence line appear here after you run a query.</div>
   </section>
 
   <section class="panel">
@@ -93,17 +123,40 @@
       <h2 data-i18n="kpi.title">KPIs</h2>
       <p data-i18n="kpi.sub">A KPI is the query above plus a target. The value is computed from the rows and the status is computed from the value, never typed. Every change keeps a version.</p>
     </div>
-    <div class="filters" style="flex-wrap:wrap;gap:10px">
-      <input type="text" id="kpi-name" class="mini-input" placeholder="Revenue" style="min-width:150px" />
-      <input type="number" id="kpi-target" class="mini-input" dir="ltr" placeholder="target" step="any" />
-      <select id="kpi-direction" class="mini-input">
-        <option value="higher_is_better" data-i18n="kpi.higher">Higher is better</option>
-        <option value="lower_is_better" data-i18n="kpi.lower">Lower is better</option>
-      </select>
-      <input type="number" id="kpi-warning" class="mini-input" dir="ltr" placeholder="warning at" step="any" />
-      <input type="number" id="kpi-critical" class="mini-input" dir="ltr" placeholder="critical at" step="any" />
-      <input type="text" id="kpi-owner" class="mini-input" placeholder="owner" style="min-width:120px" />
-      <input type="text" id="kpi-department" class="mini-input" placeholder="department" style="min-width:120px" />
+        <div class="builder-grid builder-grid--wide">
+      <div class="ctl">
+        <label for="kpi-name" data-i18n="kpi.field.name">KPI name</label>
+        <input type="text" id="kpi-name" placeholder="Revenue" />
+      </div>
+      <div class="ctl">
+        <label for="kpi-target" data-i18n="kpi.target">Target</label>
+        <input type="number" id="kpi-target" dir="ltr" step="any" />
+      </div>
+      <div class="ctl">
+        <label for="kpi-direction" data-i18n="kpi.field.direction">Direction</label>
+        <select id="kpi-direction">
+          <option value="higher_is_better" data-i18n="kpi.higher">Higher is better</option>
+          <option value="lower_is_better" data-i18n="kpi.lower">Lower is better</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label for="kpi-warning" data-i18n="kpi.field.warning">Warning at</label>
+        <input type="number" id="kpi-warning" dir="ltr" step="any" />
+      </div>
+      <div class="ctl">
+        <label for="kpi-critical" data-i18n="kpi.field.critical">Critical at</label>
+        <input type="number" id="kpi-critical" dir="ltr" step="any" />
+      </div>
+      <div class="ctl">
+        <label for="kpi-owner" data-i18n="kpi.owner">Owner</label>
+        <input type="text" id="kpi-owner" />
+      </div>
+      <div class="ctl">
+        <label for="kpi-department" data-i18n="kpi.field.department">Department</label>
+        <input type="text" id="kpi-department" />
+      </div>
+    </div>
+    <div class="builder-actions">
       <button class="btn btn-primary" type="button" id="kpi-create" data-i18n="kpi.create">Define KPI</button>
     </div>
     <table class="grid hidden" id="kpi-table">

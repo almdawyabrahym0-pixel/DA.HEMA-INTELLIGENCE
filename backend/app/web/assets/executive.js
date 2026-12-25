@@ -116,7 +116,9 @@
     var trend = document.getElementById("trend");
     trend.innerHTML = "";
     if (!payload.series || !payload.series.length) {
-      trend.appendChild(node("p", "muted", t("data.no.trend")));
+      var emptyTrend = node("div", "empty trend-empty");
+      emptyTrend.appendChild(node("p", "muted", t("data.no.trend")));
+      trend.appendChild(emptyTrend);
     } else {
       trend.appendChild(chart(payload.series.map(function (point) {
         return { period: point.period, measure: point.value, rows: point.rows };
