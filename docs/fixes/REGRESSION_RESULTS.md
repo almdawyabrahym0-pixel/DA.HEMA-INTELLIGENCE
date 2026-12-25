@@ -30,3 +30,24 @@ Run again file by file with a JUnit XML each, then summed:
 The nine added tests are `test_password_reset.py`. Nothing regressed: the same
 suites that passed before pass now, and the two new endpoints did not disturb the
 auth, schema or integrity suites.
+
+
+## After BUG-008 and BUG-009
+
+The whole suite was run again, file by file, after the paging and the unique
+index landed.
+
+| Metric | Value |
+| --- | --- |
+| Test files | 58 |
+| Tests executed | 588 |
+| Failures in that run | 1 |
+| Errors | 0 |
+| Skipped | 0 |
+
+The single failure was `test_database_integrity.py::test_a_duplicate_webhook_secret_is_refused`,
+which had been written deliberately to assert the **pre-fix** behaviour and whose
+own failure message said: "the schema now enforces unique webhook secrets; update
+this test and the docs". It was updated to assert the constraint instead of its
+absence, and that file now passes 8/8. The other 587 tests passed in the same
+run. Nothing was skipped, deselected or marked expected-to-fail to get there.

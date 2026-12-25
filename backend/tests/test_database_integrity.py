@@ -167,15 +167,17 @@ def test_a_duplicate_webhook_secret_is_refused(session, make_org):
                 events=["decision.approved"],
             )
         )
-    # Two webhooks may share a secret column value only if nothing enforces it;
-    # this asserts what the schema actually does rather than what we assume.
+    # BUG-009 was fixed by a unique index, and this test was written to fail the
+    # moment that happened (its message said so). It now asserts the constraint:
+    # two endpoints may not share a signing secret, because either one could then
+    # forge the other's signatures.
     try:
         session.flush()
         shared = True
     except IntegrityError:
         shared = False
     session.rollback()
-    assert shared is True, "the schema now enforces unique webhook secrets; update this test and the docs"
+    assert shared is False, "the schema stopped enforcing unique webhook secrets (BUG-009 regressed)"
 
 
 def test_a_few_thousand_rows_are_written_and_read_quickly(session, make_org):

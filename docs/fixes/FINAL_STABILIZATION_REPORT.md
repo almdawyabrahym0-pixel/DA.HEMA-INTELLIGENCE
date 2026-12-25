@@ -9,8 +9,8 @@ a command produced them.
 | --- | --- |
 | BUG-007 password reset, API | FIXED, VERIFIED by 9 tests |
 | BUG-007 password reset, page | FIXED and VERIFIED in Chrome at 390 px in Arabic (`/reset`, `/reset?token=`), screenshots `ux-reset-request-mobile-ar.png`, `ux-reset-done-mobile-ar.png` |
-| BUG-008 list paging | OPEN, needs a decision on cursor vs offset before the API shape changes |
-| BUG-009 webhook secret uniqueness | OPEN, needs a duplicate pre-flight before the constraint |
+| BUG-008 list paging | FIXED and VERIFIED for the decisions and audit lists (keyset cursor, additive; 6 tests). Dataset rows and reports lists still page by `limit` only |
+| BUG-009 webhook secret uniqueness | FIXED and VERIFIED: unique index `ux_webhooks_secret`, migration refuses to run over existing duplicates; 3 tests |
 | BUG-011 mobile overflow | FIXED, VERIFIED by browser measurement |
 | BUG-012 three pages ignoring the language | FIXED, VERIFIED in Chrome |
 | BUG-001, BUG-002, BUG-003 | FIXED earlier, tests in place |
