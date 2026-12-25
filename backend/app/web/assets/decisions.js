@@ -43,6 +43,20 @@
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("dec-alert", message, kind);
   }
 
+  /* Review item 5: the result rendered far below the button that produced it,
+     so a person pressed Run and saw nothing happen. Every completed action
+     now brings its own result into view and moves focus there. */
+  function reveal(element) {
+    if (!element) return;
+    try {
+      element.scrollIntoView({ block: "start", behavior: "smooth" });
+    } catch (error) {
+      element.scrollIntoView();
+    }
+    if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "-1");
+    try { element.focus({ preventScroll: true }); } catch (error) { element.focus(); }
+  }
+
   function loadDatasets() {
     return fetch("/api/v1/data/datasets", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : { datasets: [] }; })
@@ -106,6 +120,7 @@
       panel.appendChild(propose);
     }
     host.appendChild(panel);
+    reveal(panel);
   }
 
   function run() {
@@ -125,14 +140,32 @@
       .then(function (response) {
         return response.json().then(function (body) {
           if (!response.ok) {
-            var detail = body.error ? body.error.detail || body.error.message : body.detail;
-            throw new Error(typeof detail === "object" ? detail.message : (detail || t("opt.failed")));
+            var error = body.error || {};
+            var detail = error.details || error.detail;
+            var text = (typeof detail === "object" && detail && detail.message) || error.message ||
+              (typeof detail === "string" ? detail : "") || t("opt.failed");
+            var failure = new Error(text);
+            failure.code = error.code || "";
+            throw failure;
           }
           return body;
         });
       })
       .then(renderPlan)
-      .catch(function (error) { alertBox(error.message, "error"); });
+      .catch(function (error) {
+        alertBox(error.message, "error");
+        // The usual reason a purchase plan cannot run is an unmapped column,
+        // and the fix lives on the dataset page. Say so and offer the way there.
+        if (error.code === "missing_role") {
+          var box = document.getElementById("dec-alert");
+          if (box) {
+            var link = node("a", "link-quiet", t("opt.mapColumns"));
+            link.href = "/app#data";
+            box.appendChild(document.createTextNode(" "));
+            box.appendChild(link);
+          }
+        }
+      });
   }
 
   function proposePlan(plan) {
@@ -156,7 +189,10 @@
           return body;
         });
       })
-      .then(function () { alertBox(t("opt.proposed"), "ok"); return loadDecisions(); })
+      .then(function () {
+        alertBox(t("opt.proposed"), "ok");
+        return loadDecisions().then(function () { reveal(document.getElementById("dec-table")); });
+      })
       .catch(function (error) { alertBox(error.message, "error"); });
   }
 

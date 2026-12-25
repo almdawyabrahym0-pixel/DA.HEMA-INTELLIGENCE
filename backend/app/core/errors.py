@@ -33,12 +33,23 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
     # page. The envelope keeps its shape: code, message, request_id (BUG-QA-004).
     lang = lang_from(request.cookies)
     detail = exc.detail
-    message = detail if isinstance(detail, str) else str(detail)
+    # A handler may raise with {"code", "message"} when the reason is more
+    # specific than the status. Printing that dict put a Python repr on screen
+    # (review item 4), so the message is taken out of it and the code is kept.
+    code = f"http_{exc.status_code}"
+    details = None
+    if isinstance(detail, dict):
+        message = str(detail.get("message") or detail.get("detail") or exc.status_code)
+        if isinstance(detail.get("code"), str):
+            code = detail["code"]
+        details = {k: v for k, v in detail.items() if k not in ("code", "message")} or None
+    elif isinstance(detail, str):
+        message = detail
+    else:
+        message = str(detail)
     return JSONResponse(
         status_code=exc.status_code,
-        content=error_body(
-            f"http_{exc.status_code}", localise_error(message, lang), request_id_of(request)
-        ),
+        content=error_body(code, localise_error(message, lang), request_id_of(request), details),
         headers=getattr(exc, "headers", None),
     )
 

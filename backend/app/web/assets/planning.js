@@ -8,6 +8,19 @@
   function label(key, fallback) {
     var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
     var lang = match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+  /* Review item 6: the parameters column printed {} for every model, which
+     reads as a bug rather than as "this model has no settings". A model with
+     settings gets them named; one without says so in words. */
+  function describeParameters(parameters) {
+    var keys = Object.keys(parameters || {});
+    if (!keys.length) return t("plan.noParameters");
+    return keys.map(function (key) {
+      var value = parameters[key];
+      if (value !== null && typeof value === "object") value = JSON.stringify(value);
+      return key + ": " + value;
+    }).join(" · ");
+  }
+
     var dict = window.DAHEMA_I18N || {};
     var table = dict[lang] || {};
     return typeof table[key] === "string" ? table[key] : fallback;
@@ -71,13 +84,20 @@
               "<td>" + model.name + "</td>" +
               '<td dir="ltr">' + model.mae + "</td>" +
               '<td dir="ltr">' + (model.mape === null ? "—" : model.mape) + "</td>" +
-              '<td dir="ltr">' + JSON.stringify(model.parameters || {}) + "</td>" +
+              '<td dir="ltr">' + describeParameters(model.parameters) + "</td>" +
               "<td>" + (model.name === payload.chosen ? "✓" : "") + "</td>";
             body.appendChild(row);
           });
         }
         var values = document.getElementById("f-values-body");
         var valuesTable = document.getElementById("f-values");
+        var flatNote = document.getElementById("f-flat");
+        if (flatNote) {
+          var values_ = (payload.forecast || []).map(function (point) { return point.value; });
+          var flat = values_.length > 1 && values_.every(function (v) { return v === values_[0]; });
+          flatNote.textContent = flat ? t("plan.flatProjection") : "";
+          flatNote.className = flat ? "muted" : "muted hidden";
+        }
         values.innerHTML = "";
         if (!(payload.forecast || []).length) {
           valuesTable.classList.add("hidden");

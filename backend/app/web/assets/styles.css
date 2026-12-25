@@ -989,3 +989,13 @@ table.grid { display: table; }
 
 /* Two actions in one table cell sat against each other ("OpenDelete"). */
 table.grid td .btn + .btn { margin-inline-start: 8px; }
+
+/* An empty field is not a mistake. The red state is for a value someone typed
+   that the field refuses, never for a field they have not filled in yet
+   (review item 7). */
+.ctl > input:placeholder-shown { border-color: var(--line); }
+.ctl > input:invalid:not(:placeholder-shown) { border-color: rgba(200, 70, 70, 0.55); }
+
+/* The filter hint belongs under the filter rows, not inside the action row
+   where it collided with the scatter labels (review item 17). */
+.filter-note { margin: 4px 0 10px; font-size: 13px; }
