@@ -13,3 +13,4 @@ status, and the fix or the reason it is not fixed.
 | BUG-006 | LOW | Code quality | Nine unused imports across seven modules | FIXED in this phase |
 | BUG-007 | MEDIUM | Authentication | No route or page for a password reset, so a person cannot reset their own password although the service function exists | OPEN, named as NOT IMPLEMENTED |
 | BUG-008 | LOW | API | No offset or cursor paging on list endpoints; lists are capped by `limit` | OPEN, named |
+| BUG-009 | LOW | Database | Two webhooks may hold the same `secret` value; nothing enforces uniqueness on that column. Harmless with 32 random bytes, but undocumented | OPEN, documented in the regression report |

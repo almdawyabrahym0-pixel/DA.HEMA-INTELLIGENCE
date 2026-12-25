@@ -17,7 +17,7 @@ Evidence shorthand: `pytest:<file>::<test>` is an existing automated test;
 | AUTH-03 | Sign in with an unknown email | none | POST with an address that does not exist | 401 with the same body as AUTH-02, so the response does not reveal whether an account exists | PASS | HIGH | pytest:test_api_auth.py |
 | AUTH-04 | Empty form is refused | none | POST with empty email and password | 422 with field errors | PASS | MEDIUM | pytest:test_api_auth.py |
 | AUTH-05 | Sign out revokes the session | A signed-in session | POST /api/v1/auth/logout, then reuse the token | First 200, then 401 | PASS | HIGH | pytest:test_api_auth.py |
-| AUTH-06 | An expired session is refused | A session past its 12-hour life | Reuse the token | 401 | PLANNED | HIGH | — |
+| AUTH-06 | An expired session is refused | A session past its 12-hour life | Reuse the token | 401 | PLANNED | HIGH | comparison covered, elapsed expiry not exercised |
 | AUTH-07 | Repeated failures are limited | none | 11 sign-in attempts with the wrong password for one address | The eleventh is 429 with retry-after | PASS | HIGH | pytest:test_api_auth.py |
 | AUTH-08 | Password reset | A known account | Request a reset, then use the token | NOT IMPLEMENTED: `identity.auth.reset_password` exists as a service function but no route and no page call it | NOT IMPLEMENTED | MEDIUM | BUG-007 |
 | AUTH-09 | Password policy | none | Create a user with a 9-character password | Refused, minimum is 10 | PASS | MEDIUM | pytest:test_passwords.py |
@@ -32,9 +32,9 @@ Evidence shorthand: `pytest:<file>::<test>` is an existing automated test;
 | AUTHZ-03 | An executive who approves cannot order | An executive account | Prepare a purchase order | 403, because ordering needs procurement.write | PASS | HIGH | pytest:test_supplier_execution.py |
 | AUTHZ-04 | A missing token is refused | none | Call a protected endpoint with no Authorization header | 401 | PASS | CRITICAL | pytest:test_api_auth.py |
 | AUTHZ-05 | A forged token is refused | none | Call with a made-up bearer token | 401 | PASS | CRITICAL | pytest:test_api_auth.py |
-| TENANT-01 | Organisation A cannot list B's datasets | Two organisations | GET datasets as A | Only A's datasets | PLANNED | CRITICAL | — |
+| TENANT-01 | Organisation A cannot list B's resources | Two organisations | GET reports, schedules, saved queries, saved views, alerts and notifications as A | Only A's rows | PASS | CRITICAL | pytest:test_tenant_isolation.py |
 | TENANT-02 | A cannot read B's dataset by id | Two organisations, B has a dataset | GET that id as A | 404, not 403, so the id is not confirmed to exist | PASS | CRITICAL | pytest:test_api_negative.py |
-| TENANT-03 | A cannot read B's report | as above | GET the report as A | 404 | PLANNED | CRITICAL | — |
+| TENANT-03 | A cannot read or download B's report | as above | GET the report and its PDF as A | 404 | PASS | CRITICAL | pytest:test_tenant_isolation.py |
 | TENANT-04 | A cannot read or approve B's decision | as above | GET and approve as A | 404 | PASS | CRITICAL | pytest:test_api_negative.py |
 | TENANT-05 | A cannot suspend B's member | as above | POST suspend on B's member as A | 404 | PASS | CRITICAL | pytest:test_api_negative.py |
 | TENANT-06 | A cannot read B's alerts or notifications | as above | GET both as A | Only A's rows | PASS | CRITICAL | pytest:test_api_negative.py |
