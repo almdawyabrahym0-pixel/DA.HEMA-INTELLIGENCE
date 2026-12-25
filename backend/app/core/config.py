@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import field_validator, model_validator
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["local", "test", "staging", "production"]
@@ -40,7 +41,15 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: LogLevel = "INFO"
     api_v1_prefix: str = "/api/v1"
-    database_url: str = "sqlite:///./dahema_dev.db"
+    # DAHEMA_DATABASE_URL is ours; the other three are what hosting platforms
+    # and database providers export by default. A Neon or Railway connection
+    # string is picked up without renaming it (review: storage durability).
+    database_url: str = Field(
+        default="sqlite:///./dahema_dev.db",
+        validation_alias=AliasChoices(
+            "DAHEMA_DATABASE_URL", "DATABASE_URL", "POSTGRES_URL", "POSTGRESQL_URL"
+        ),
+    )
     port: int = 8000
     # Where a host mounts its volume. Everything durable lives under it.
     volume_dir: str = "/data"
@@ -81,7 +90,7 @@ class Settings(BaseSettings):
 
         volume = Path(self.volume_dir)
         if volume.is_dir():
-            if "DAHEMA_DATABASE_URL" not in os.environ and self.database_url.endswith("dahema_dev.db"):
+            if not any(os.environ.get(n) for n in ("DAHEMA_DATABASE_URL", "DATABASE_URL", "POSTGRES_URL", "POSTGRESQL_URL")) and self.database_url.endswith("dahema_dev.db"):
                 object.__setattr__(
                     self, "database_url", "sqlite:///" + str((volume / "app.db").resolve())
                 )

@@ -108,3 +108,35 @@ def test_platform_url_spellings_are_accepted():
 def test_an_unknown_database_scheme_is_refused():
     with pytest.raises(Exception):
         Settings(_env_file=None, database_url="mysql://user:pass@host/db")
+
+
+def test_the_app_takes_the_database_url_a_host_exports(monkeypatch):
+    """A Neon or Railway connection string is picked up without renaming it."""
+
+    from app.core.config import Settings
+
+    for name in ("DATABASE_URL", "POSTGRES_URL", "DAHEMA_DATABASE_URL"):
+        for other in ("DATABASE_URL", "POSTGRES_URL", "POSTGRESQL_URL", "DAHEMA_DATABASE_URL"):
+            monkeypatch.delenv(other, raising=False)
+        monkeypatch.setenv(name, "postgresql://user:pass@host:5432/db?sslmode=require")
+        settings = Settings()
+        assert settings.database_url.startswith("postgresql://"), name
+
+
+def test_a_postgres_url_builds_a_postgres_engine_and_counts_as_durable(monkeypatch):
+    """The engine speaks the right dialect, and storage is reported durable.
+
+    This is the difference between a deployment that loses its data on every
+    deploy and one that does not, so both halves are asserted here.
+    """
+
+    from app.api.routes.health import storage_is_persistent
+    from app.core.config import Settings
+    from app.db.engine import build_engine
+
+    monkeypatch.setenv("DAHEMA_DATABASE_URL", "postgresql://user:pass@host:5432/db?sslmode=require")
+    settings = Settings()
+    engine = build_engine(settings)
+    assert engine.dialect.name == "postgresql"
+    assert storage_is_persistent(engine) is True
+    engine.dispose()

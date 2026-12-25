@@ -26,6 +26,36 @@ print("[start] volume dir: " + settings.volume_dir + (" (mounted)" if os.path.is
 print("[start] uploads: " + settings.uploads_dir)
 PY
 
+echo "[start] checking that the database outlives this container"
+if ! python - <<'PYGUARD'
+import os, sys
+from app.core.config import get_settings
+from app.api.routes.health import storage_is_persistent
+from app.db.engine import build_engine
+
+settings = get_settings()
+if settings.environment not in ("production", "staging"):
+    sys.exit(0)
+engine = build_engine(settings)
+if storage_is_persistent(engine) is False:
+    if os.environ.get("DAHEMA_ALLOW_EPHEMERAL_STORAGE") == "1":
+        print("[start] WARNING: the database is inside the container and will be "
+              "lost on the next deploy; DAHEMA_ALLOW_EPHEMERAL_STORAGE=1 was set")
+        sys.exit(0)
+    print("[start] FATAL: this deployment would lose its database on the next deploy.")
+    print("[start] The database is a file on the container filesystem. Either set")
+    print("[start] DAHEMA_DATABASE_URL to a Postgres connection string, or mount a")
+    print("[start] volume at /data. Set DAHEMA_ALLOW_EPHEMERAL_STORAGE=1 to run")
+    print("[start] anyway and accept that every deploy wipes the data.")
+    sys.exit(1)
+PYGUARD
+then
+  echo "[start] storage: durable"
+else
+  echo "[start] refusing to start: storage would be lost on the next deploy"
+  exit 1
+fi
+
 echo "[start] running migrations"
 if ! alembic upgrade head; then
   echo "[start] FATAL: migrations failed. The container will not serve an unmigrated database."
