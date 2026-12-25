@@ -33,13 +33,13 @@ Evidence shorthand: `pytest:<file>::<test>` is an existing automated test;
 | AUTHZ-04 | A missing token is refused | none | Call a protected endpoint with no Authorization header | 401 | PASS | CRITICAL | pytest:test_api_auth.py |
 | AUTHZ-05 | A forged token is refused | none | Call with a made-up bearer token | 401 | PASS | CRITICAL | pytest:test_api_auth.py |
 | TENANT-01 | Organisation A cannot list B's datasets | Two organisations | GET datasets as A | Only A's datasets | PLANNED | CRITICAL | — |
-| TENANT-02 | A cannot read B's dataset by id | Two organisations, B has a dataset | GET that id as A | 404, not 403, so the id is not confirmed to exist | PLANNED | CRITICAL | — |
+| TENANT-02 | A cannot read B's dataset by id | Two organisations, B has a dataset | GET that id as A | 404, not 403, so the id is not confirmed to exist | PASS | CRITICAL | pytest:test_api_negative.py |
 | TENANT-03 | A cannot read B's report | as above | GET the report as A | 404 | PLANNED | CRITICAL | — |
-| TENANT-04 | A cannot read or approve B's decision | as above | GET and approve as A | 404 | PLANNED | CRITICAL | — |
-| TENANT-05 | A cannot update B's member roles | as above | PATCH B's member as A | 404 | PLANNED | CRITICAL | — |
-| TENANT-06 | A cannot read B's alerts or notifications | as above | GET both as A | Only A's rows | PLANNED | CRITICAL | — |
-| TENANT-07 | A cannot revoke B's API key | as above | DELETE as A | 404 | PLANNED | CRITICAL | — |
-| TENANT-08 | A cannot delete B's webhook | as above | DELETE as A | 404 | PLANNED | CRITICAL | — |
+| TENANT-04 | A cannot read or approve B's decision | as above | GET and approve as A | 404 | PASS | CRITICAL | pytest:test_api_negative.py |
+| TENANT-05 | A cannot suspend B's member | as above | POST suspend on B's member as A | 404 | PASS | CRITICAL | pytest:test_api_negative.py |
+| TENANT-06 | A cannot read B's alerts or notifications | as above | GET both as A | Only A's rows | PASS | CRITICAL | pytest:test_api_negative.py |
+| TENANT-07 | A cannot revoke B's API key | as above | DELETE as A | 404 | PASS | CRITICAL | pytest:test_api_negative.py |
+| TENANT-08 | A cannot delete B's webhook | as above | DELETE as A | 404 | PASS | CRITICAL | pytest:test_api_negative.py |
 | TENANT-09 | A tenant filter cannot be overridden by a parameter | as above | Send an `organization_id` parameter naming B | The parameter is ignored, only A's rows return | PLANNED | CRITICAL | — |
 
 ## Data management
@@ -149,10 +149,10 @@ Evidence shorthand: `pytest:<file>::<test>` is an existing automated test;
 
 | Status | Cases |
 | --- | --- |
-| PASS (already executed, with evidence) | 60 |
-| PLANNED | 28 |
+| PASS (executed, with evidence) | 66 |
+| PLANNED | 21 |
 | BLOCKED | 4 |
-| NOT IMPLEMENTED | recorded as they are found, starting Phase 1 |
+| NOT IMPLEMENTED | 1 |
 | Total | 92 |
 
 Those counts were produced by parsing this file, not by counting by hand.

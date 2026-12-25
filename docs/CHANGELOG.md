@@ -5,6 +5,7 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- QA Phase 2: 42 negative-path API tests covering anonymity, unknown and malformed ids, wrong-shaped bodies, missing methods and nine cross-organisation resource types, all passing, with the results in docs/testing/API_TEST_REPORT.md
 - QA Phase 1: nine unused imports removed across seven modules, the static checks recorded in docs/testing/FUNCTIONAL_TEST_REPORT.md, and docs/testing/BUG_TRACKER.md opened with eight entries, six of them already fixed
 - QA Phase 0: the baseline recorded, docs/testing/QA_MASTER_PLAN.md and docs/testing/TEST_CASES.md written with 92 cases, 60 of them already executed with their evidence named
 - correction: docs/SECURITY_REVIEW.md said there was no sign-in rate limit; there is one (ten attempts per five minutes per address and email, 429 with retry-after, in-process only), and the document now says that instead
