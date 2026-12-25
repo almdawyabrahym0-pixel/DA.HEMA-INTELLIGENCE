@@ -5,6 +5,8 @@ Newest first. Every entry corresponds to a commit that is in the repository.
 
 ## 2026-12-25
 
+- decisions carry an owner, an execution state and an outcome: assign, start, complete with an outcome value or a note, and revisions that keep the value they replaced
+- detection proposes decisions from the data itself: an item under its reorder point, duplicate rows, an empty column; it never approves and never duplicates an open proposal
 - `ae7d4a8` one navigation component and one state component for every page; the executive page's error box had been rendering with no colour because its class was never defined
 - `bf7038b` per-user interface preferences: language, timezone, date format and currency label, saved on /settings and adopted by every page
 - `5abeff9` detect a hosted run from the platform itself: production settings, secure cookies and absolute links with no variables set

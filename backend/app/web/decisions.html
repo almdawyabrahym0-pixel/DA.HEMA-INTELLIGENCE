@@ -27,6 +27,16 @@
     <p class="muted" data-i18n="opt.note">Maximises gross margin on the units bought, subject to the budget and the storage limit, with each item capped by its shortfall against expected demand.</p>
   </section>
 
+  <section class="panel">
+    <h2 data-i18n="decisions.detect.title">Find issues</h2>
+    <div class="filters">
+      <label for="detect-dataset" data-i18n="exec.dataset">Dataset</label>
+      <select id="detect-dataset"></select>
+      <button class="btn btn-primary" type="button" id="detect" data-i18n="decisions.detect.go">Detect and propose</button>
+    </div>
+    <p class="muted" data-i18n="decisions.detect.note">Detection proposes; it never approves. An item under its reorder point and a dataset with duplicate rows become proposals here, and running it twice does not duplicate the list.</p>
+  </section>
+
   <div class="alert hidden" id="dec-alert"></div>
   <div id="plan"></div>
 
@@ -37,7 +47,9 @@
         <tr>
           <th data-i18n="decisions.col.title">Title</th>
           <th data-i18n="decisions.col.status">Status</th>
+          <th data-i18n="decisions.col.owner">Owner</th>
           <th data-i18n="decisions.col.margin">Planned margin</th>
+          <th data-i18n="decisions.col.outcome">Outcome</th>
           <th data-i18n="decisions.col.created">Proposed</th>
           <th data-i18n="decisions.col.actions">Actions</th>
         </tr>

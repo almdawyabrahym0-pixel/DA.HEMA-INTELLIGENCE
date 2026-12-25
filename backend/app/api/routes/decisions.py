@@ -277,3 +277,27 @@ def revisions(
             for item in items
         ],
     }
+
+
+class DetectBody(BaseModel):
+    dataset_id: uuid.UUID
+
+
+@router.post("/detect", summary="Propose decisions from what the data shows, without a person starting it")
+def detect(
+    body: DetectBody,
+    principal: Principal = Depends(require_permission("optimization.run")),
+    session: Session = Depends(get_db),
+) -> dict:
+    from app.modules.decisions.detect import detect as run_detection
+
+    try:
+        result = run_detection(session, principal, body.dataset_id)
+    except Exception as error:  # noqa: BLE001 - a missing dataset is a 404, anything else is honest
+        from app.modules.data.service import DatasetNotFoundError
+
+        if isinstance(error, DatasetNotFoundError):
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        raise
+    session.commit()
+    return result

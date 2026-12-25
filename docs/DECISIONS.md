@@ -44,7 +44,40 @@ Every transition is audited: `decision.proposed`, `decision.approved`,
 
 `/decisions` runs the purchase plan, shows the result with its binding
 constraint and sensitivity, offers "Propose as a decision", and lists the
-records with approve and reject buttons. English and Arabic.
+records with their owner, state and outcome. Each row carries the actions its
+state allows: approve or reject while proposed, assign an owner, start, and
+complete with an outcome. A "Find issues" panel runs detection against a
+chosen dataset. English and Arabic.
+
+## Who owns a decision, and what happened
+
+Approval is not the end. A record carries an accountable person, an
+execution state and an outcome.
+
+| State | Meaning |
+| --- | --- |
+| `proposed` | waiting for a person with approval rights |
+| `approved` | accepted, nobody has started |
+| `in_progress` | work has begun |
+| `completed` | finished, with an outcome value or a note |
+| `rejected` | refused, with a reason |
+
+`POST /api/v1/decisions/{id}/assign` names the accountable person.
+`/start` moves an approved record to `in_progress`. `/complete` takes
+`outcome_value` and `outcome_note`; one of the two is required, so a
+completed decision never lands blank. `/revise` records a new value against
+the same decision instead of editing history, and `/revisions` lists them.
+Every step is audited and every revision keeps the value it replaced.
+
+## Detection
+
+`POST /api/v1/decisions/detect` reads a dataset and proposes what the data
+itself shows is wrong: an item at or below its reorder point becomes a
+restock proposal with the quantity that covers the shortfall, and a dataset
+with duplicate rows or a named column that is empty becomes a cleanup
+proposal. Detection only proposes. It never approves, it never writes to a
+source, and running it twice does not duplicate the list: a proposal that is
+still open for the same cause is skipped.
 
 ## What is not built
 

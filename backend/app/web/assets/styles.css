@@ -340,6 +340,21 @@ svg.chart .axis.strong { fill: var(--text); font-size: 13px; }
 .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row-actions .btn { padding: 5px 11px; font-size: 12.5px; }
 
+/* Decisions: inline editor for owner and outcome */
+.inline-edit { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.inline-input {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 8px;
+  min-inline-size: 120px;
+  border: 1px solid var(--line, #d8dee9);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+.inline-input[type="number"] { min-inline-size: 92px; max-inline-size: 110px; }
+.inline-edit .btn { padding: 5px 11px; font-size: 12.5px; }
+
 /* Settings: stacked field rows */
 .settings-form { padding: 26px 28px 28px; }
 .settings-form .field { display: block; margin-block-end: 18px; }

@@ -191,9 +191,16 @@
         decisions.forEach(function (decision) {
           var row = node("tr");
           row.appendChild(node("td", null, decision.title));
-          row.appendChild(node("td", null, decision.status));
-          var margin = decision.payload && decision.payload.plan_margin !== undefined ? number(decision.payload.plan_margin) : "-";
+          row.appendChild(node("td", null, decision.status.replace("_", " ")));
+          var ownerCell = node("td", null, decision.assigned_to_name || "—");
+          row.appendChild(ownerCell);
+          var margin = decision.payload && decision.payload.plan_margin !== undefined ? number(decision.payload.plan_margin) : "—";
           row.appendChild(node("td", "mono", margin));
+          var outcome = decision.outcome_value !== null && decision.outcome_value !== undefined
+            ? String(decision.outcome_value)
+            : (decision.outcome_note ? t("dec.outcome.noted") : "—");
+          var outcomeCell = node("td", "mono", outcome);
+          row.appendChild(outcomeCell);
           row.appendChild(node("td", "mono", decision.created_at.replace("T", " ").slice(0, 16)));
           var actions = node("td", "row-actions");
           if (decision.status === "proposed") {
@@ -206,6 +213,28 @@
             actions.appendChild(approve);
             actions.appendChild(reject);
           } else {
+            if (decision.status === "approved") {
+              var start = node("button", "btn btn-ghost", t("dec.start"));
+              start.type = "button";
+              start.addEventListener("click", function () { post(decision.id, "start"); });
+              actions.appendChild(start);
+            }
+            if (decision.status === "approved" || decision.status === "in_progress") {
+              var complete = node("button", "btn btn-primary", t("dec.complete"));
+              complete.type = "button";
+              complete.addEventListener("click", function () {
+                editOutcome(decision, outcomeCell, actions);
+              });
+              actions.appendChild(complete);
+            }
+            if (decision.status !== "completed" && decision.status !== "rejected") {
+              var assign = node("button", "btn btn-ghost", t("dec.assign"));
+              assign.type = "button";
+              assign.addEventListener("click", function () {
+                editOwner(decision, ownerCell);
+              });
+              actions.appendChild(assign);
+            }
             actions.appendChild(node("span", "muted", decision.decided_at ? decision.decided_at.slice(0, 16).replace("T", " ") : ""));
           }
           row.appendChild(actions);
@@ -214,17 +243,130 @@
       });
   }
 
+  function editOwner(decision, cell) {
+    cell.textContent = "";
+    var input = node("input", "inline-input");
+    input.type = "text";
+    input.value = decision.assigned_to_name || "";
+    input.placeholder = t("dec.assign.placeholder");
+    var save = node("button", "btn btn-primary", t("dec.save"));
+    save.type = "button";
+    var cancel = node("button", "btn btn-ghost", t("dec.cancel"));
+    cancel.type = "button";
+    var wrap = node("span", "inline-edit");
+    wrap.appendChild(input);
+    wrap.appendChild(save);
+    wrap.appendChild(cancel);
+    cell.appendChild(wrap);
+    input.focus();
+    cancel.addEventListener("click", function () { loadDecisions(); });
+    save.addEventListener("click", function () {
+      var name = input.value.trim();
+      if (!name) { alertBox(t("dec.assign.required"), "error"); return; }
+      send("/api/v1/decisions/" + decision.id + "/assign", { name: name });
+    });
+  }
+
+  function editOutcome(decision, cell, actions) {
+    cell.textContent = "";
+    var value = node("input", "inline-input");
+    value.type = "number";
+    value.step = "any";
+    value.placeholder = t("dec.complete.value");
+    var note = node("input", "inline-input");
+    note.type = "text";
+    note.placeholder = t("dec.complete.note");
+    var save = node("button", "btn btn-primary", t("dec.save"));
+    save.type = "button";
+    var cancel = node("button", "btn btn-ghost", t("dec.cancel"));
+    cancel.type = "button";
+    var wrap = node("span", "inline-edit");
+    wrap.appendChild(value);
+    wrap.appendChild(note);
+    wrap.appendChild(save);
+    wrap.appendChild(cancel);
+    cell.appendChild(wrap);
+    value.focus();
+    cancel.addEventListener("click", function () { loadDecisions(); });
+    save.addEventListener("click", function () {
+      var noteText = note.value.trim();
+      if (!value.value && !noteText) { alertBox(t("dec.complete.required"), "error"); return; }
+      send("/api/v1/decisions/" + decision.id + "/complete", {
+        outcome_value: value.value ? parseFloat(value.value) : null,
+        outcome_note: noteText || null
+      });
+    });
+  }
+
+  function send(url, payload) {
+    fetch(url, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      credentials: "same-origin",
+      body: JSON.stringify(payload)
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error(t("dec.refused"));
+        return loadDecisions();
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function post(decisionId, action) {
+    fetch("/api/v1/decisions/" + decisionId + "/" + action, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      credentials: "same-origin",
+      body: "{}"
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error("The change was refused.");
+        loadDecisions();
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  function detect() {
+    var select = document.getElementById("detect-dataset");
+    if (!select || !select.value) { alertBox("Import a dataset first.", "error"); return; }
+    fetch("/api/v1/decisions/detect", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      credentials: "same-origin",
+      body: JSON.stringify({ dataset_id: select.value })
+    })
+      .then(function (response) { return response.json(); })
+      .then(function (result) {
+        var count = (result.proposed || []).length;
+        alertBox(
+          count
+            ? "Proposed " + count + ": " + result.proposed.map(function (item) { return item.title; }).join(", ") + "."
+            : "Nothing to propose. " + (result.skipped || []).map(function (item) { return item.reason; }).join("; "),
+          count ? "ok" : "info"
+        );
+        loadDecisions();
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
   function init() {
     if (!token()) { window.location.replace("/login"); return; }
     var button = document.getElementById("run");
     if (button) button.addEventListener("click", run);
+    var detectButton = document.getElementById("detect");
+    if (detectButton) detectButton.addEventListener("click", detect);
     fetch("/api/v1/auth/me", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (principal) {
         var who = document.getElementById("who");
         if (who && principal) who.textContent = principal.email + " · " + principal.role;
       });
-    loadDatasets().then(loadDecisions);
+    loadDatasets().then(function () {
+      var source = document.getElementById("dataset");
+      var target = document.getElementById("detect-dataset");
+      if (source && target) target.innerHTML = source.innerHTML;
+      return loadDecisions();
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
