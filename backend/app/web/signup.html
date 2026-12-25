@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Create an account - DA.HEMA Intelligence</title>
+<link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<div class="center-page">
+  <div class="auth-card">
+    <a class="brand" href="/"><span class="dot"></span> DA.HEMA Intelligence</a>
+    <h1 data-i18n="signup.title">Create an account</h1>
+    <p class="sub" data-i18n="signup.sub">Free while the product is being finished. You get your own workspace, and nobody else can see it.</p>
+
+    <div class="alert error hidden" id="error"></div>
+
+    <form id="signup-form" autocomplete="on">
+      <label class="field">
+        <span data-i18n="signup.name">Your name</span>
+        <input type="text" id="full-name" name="full-name" required minlength="2" autocomplete="name" />
+      </label>
+      <label class="field">
+        <span data-i18n="signup.email">Email</span>
+        <input type="email" id="email" name="email" required dir="ltr" autocomplete="username" />
+      </label>
+      <label class="field">
+        <span data-i18n="signup.password">Password</span>
+        <input type="password" id="password" name="password" required minlength="10" dir="ltr" autocomplete="new-password" />
+        <span class="field-note" data-i18n="signup.passwordNote">At least 10 characters.</span>
+      </label>
+      <button class="btn btn-primary" type="submit" style="width:100%" id="submit" data-i18n="signup.submit">Create my account</button>
+    </form>
+
+    <p style="margin-block-start:18px"><a class="link-quiet" href="/login" data-i18n="signup.have">Already have an account? Sign in</a></p>
+    <p style="margin-block-start:22px;display:flex;justify-content:space-between;align-items:center">
+      <a class="link-quiet" href="/" data-i18n="login.back">Back to the site</a>
+      <button class="btn btn-ghost" id="lang" type="button" style="padding:8px 14px">العربية</button>
+    </p>
+  </div>
+</div>
+<script src="/assets/lang.js"></script>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+<script src="/assets/signup.js"></script>
+</body>
+</html>

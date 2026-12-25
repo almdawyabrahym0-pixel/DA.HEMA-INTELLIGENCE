@@ -21,6 +21,8 @@ from app.core.ratelimit import login_limiter, login_key
 from app.modules.identity.access import Principal
 from app.modules.identity.auth import (
     AccountDisabledError,
+    AuthError,
+    EmailAlreadyRegisteredError,
     InvalidCredentialsError,
     InvalidResetTokenError,
     MembershipRequiredError,
@@ -28,6 +30,7 @@ from app.modules.identity.auth import (
     confirm_password_reset,
     login_user,
     logout,
+    register_account,
     request_password_reset,
 )
 
@@ -69,6 +72,35 @@ def _principal_body(principal: Principal) -> PrincipalBody:
     })
 
 
+def _issue_session(response: Response, token: str) -> None:
+    """Put the session and its CSRF partner on the response.
+
+    One place, because login and sign-up must behave identically: the session
+    token is httpOnly so page JavaScript cannot read it, and a separate readable
+    CSRF cookie is paired with it for state-changing requests.
+    """
+
+    settings = get_settings()
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        httponly=True,
+        samesite="lax",
+        path="/",
+        max_age=43200,
+        secure=settings.cookie_secure,
+    )
+    response.set_cookie(
+        CSRF_COOKIE,
+        csrf_value_for(token),
+        httponly=False,
+        samesite="lax",
+        path="/",
+        max_age=43200,
+        secure=settings.cookie_secure,
+    )
+
+
 @router.post("/login", summary="Exchange credentials for a session token")
 def login(
     payload: LoginRequest,
@@ -108,25 +140,7 @@ def login(
     # can never read it. A separate, readable CSRF cookie is paired with it and
     # must come back in the X-CSRF-Token header on every state-changing request.
     # secure=True is the right setting as soon as the app is served over HTTPS.
-    settings = get_settings()
-    response.set_cookie(
-        SESSION_COOKIE,
-        token,
-        httponly=True,
-        samesite="lax",
-        path="/",
-        max_age=43200,
-        secure=settings.cookie_secure,
-    )
-    response.set_cookie(
-        CSRF_COOKIE,
-        csrf_value_for(token),
-        httponly=False,
-        samesite="lax",
-        path="/",
-        max_age=43200,
-        secure=settings.cookie_secure,
-    )
+    _issue_session(response, token)
     return LoginResponse(
         access_token=token,
         token_type="bearer",
@@ -270,3 +284,73 @@ def password_reset_confirm(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
     session.commit()
     return PasswordResetDone()
+
+
+class SignupRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=200, examples=["Nour Hassan"])
+    email: str = Field(min_length=3, max_length=320, examples=["nour@example.com"])
+    password: str = Field(min_length=10, max_length=256, examples=["a long passphrase"])
+    organization_name: str | None = Field(default=None, max_length=200)
+
+
+@router.post(
+    "/signup",
+    status_code=status.HTTP_201_CREATED,
+    summary="Create an account, its own organisation, and sign in",
+)
+def signup(
+    payload: SignupRequest,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_db),
+) -> LoginResponse:
+    """A visitor becomes an owner of a brand new organisation.
+
+    Nothing is shared with any existing organisation: the account is created with
+    its own, and this person is its owner. Rate limited per address so one client
+    cannot mass-create accounts.
+    """
+
+    client = request.client
+    host = client.host if client else None
+    key = login_key(host, "signup:" + payload.email.lower())
+    if login_limiter.blocked(key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many sign-ups from here. Wait a few minutes and try again.",
+            headers={"Retry-After": str(login_limiter.retry_after(key))},
+        )
+    login_limiter.record_failure(key)
+
+    try:
+        register_account(
+            session,
+            email=payload.email,
+            full_name=payload.full_name,
+            password=payload.password,
+            organization_name=payload.organization_name,
+            ip_address=host,
+        )
+    except EmailAlreadyRegisteredError as error:
+        session.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+    except AuthError as error:
+        session.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    session.commit()
+
+    token, principal, expires_at = login_user(
+        session,
+        email=payload.email,
+        password=payload.password,
+        ip_address=host,
+        user_agent=request.headers.get("user-agent"),
+    )
+    session.commit()
+    _issue_session(response, token)
+    return LoginResponse(
+        access_token=token,
+        token_type="bearer",
+        expires_at=expires_at.isoformat(),
+        principal=_principal_body(principal),
+    )

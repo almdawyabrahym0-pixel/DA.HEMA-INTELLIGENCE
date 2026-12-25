@@ -7,6 +7,7 @@ session can be revoked and a stolen database cannot be replayed as a login.
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -437,3 +438,65 @@ def confirm_password_reset(session: Session, *, token: str, new_password: str) -
         payload={"via": "self_service_token", "sessions_revoked": revoked},
     )
     return user
+
+
+class EmailAlreadyRegisteredError(AuthError):
+    """An account already exists for that address."""
+
+
+def _free_slug(session: Session, base: str) -> str:
+    """A slug nobody holds yet, so two people signing up with similar names work."""
+
+    cleaned = re.sub(r"[^a-z0-9]+", "-", base.strip().lower()).strip("-")[:48] or "workspace"
+    candidate = cleaned
+    for _ in range(20):
+        taken = session.scalar(select(Organization.id).where(Organization.slug == candidate))
+        if taken is None:
+            return candidate
+        candidate = cleaned + "-" + secrets.token_hex(3)
+    raise AuthError("Could not find a free workspace name. Try a different name.")
+
+
+def register_account(
+    session: Session,
+    *,
+    email: str,
+    full_name: str,
+    password: str,
+    organization_name: str | None = None,
+    ip_address: str | None = None,
+) -> tuple[User, Organization]:
+    """Create a person, their own organisation, and their ownership of it.
+
+    A new account never joins an existing organisation: it gets a fresh one, with
+    this person as its owner, so nothing belonging to anyone else is reachable
+    from it.
+    """
+
+    normalized = normalize_email(email)
+    existing = session.scalar(select(User).where(User.email == normalized))
+    if existing is not None:
+        raise EmailAlreadyRegisteredError("An account already exists for that address.")
+
+    display_name = (full_name or "").strip() or normalized.split("@")[0]
+    workspace_name = (organization_name or "").strip() or (display_name + "'s workspace")
+
+    user = create_user(
+        session, email=normalized, full_name=display_name, password=password
+    )
+    organization = create_organization(
+        session,
+        name=workspace_name,
+        slug=_free_slug(session, normalized.split("@")[0]),
+        owner=user,
+    )
+    record_audit(
+        session,
+        action="auth.signup",
+        entity_type="user",
+        entity_id=user.id,
+        organization_id=organization.id,
+        actor_user_id=user.id,
+        payload={"ip_address": ip_address, "self_service": True},
+    )
+    return user, organization

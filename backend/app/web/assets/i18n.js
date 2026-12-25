@@ -1428,3 +1428,33 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "reset.backlogin": "رجوع لتسجيل الدخول",
   "reset.notoken": "الصفحة دي محتاجة اللينك اللي في الإيميل."
 });
+
+Object.assign(window.DAHEMA_I18N["en"], {
+  "signup.title": "Create an account",
+  "signup.sub": "Free while the product is being finished. You get your own workspace, and nobody else can see it.",
+  "signup.name": "Your name",
+  "signup.email": "Email",
+  "signup.password": "Password",
+  "signup.passwordNote": "At least 10 characters.",
+  "signup.submit": "Create my account",
+  "signup.have": "Already have an account? Sign in",
+  "signup.short": "A password needs at least 10 characters.",
+  "signup.exists": "An account already exists for that address. Sign in instead.",
+  "signup.error": "That did not work. Try again in a moment.",
+  "login.create": "New here? Create an account"
+});
+
+Object.assign(window.DAHEMA_I18N["ar"], {
+  "signup.title": "اعمل حساب",
+  "signup.sub": "مجاني لحد ما المنتج يخلص. وليك مساحة شغل خاصة بيك، ومحدش تاني بيشوفها.",
+  "signup.name": "اسمك",
+  "signup.email": "الإيميل",
+  "signup.password": "كلمة السر",
+  "signup.passwordNote": "١٠ حروف على الأقل.",
+  "signup.submit": "اعمل حسابي",
+  "signup.have": "عندك حساب؟ سجّل دخول",
+  "signup.short": "كلمة السر لازم ١٠ حروف على الأقل.",
+  "signup.exists": "فيه حساب بالإيميل ده بالفعل. سجّل دخول بدل ما تعمل واحد جديد.",
+  "signup.error": "حصلت مشكلة. جرّب تاني بعد لحظة.",
+  "login.create": "أول مرة هنا؟ اعمل حساب"
+});

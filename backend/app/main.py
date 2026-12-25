@@ -134,6 +134,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def site() -> FileResponse:
         return FileResponse(WEB_DIR / "index.html")
 
+    @app.get("/signup", response_class=HTMLResponse, include_in_schema=False)
+    def signup_page() -> FileResponse:
+        return FileResponse(WEB_DIR / "signup.html")
+
     @app.get("/reset", response_class=HTMLResponse, include_in_schema=False)
     def reset_page() -> FileResponse:
         return FileResponse(WEB_DIR / "reset.html")
