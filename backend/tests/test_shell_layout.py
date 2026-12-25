@@ -229,3 +229,30 @@ def test_every_signed_in_page_keeps_its_body_inside_the_main_column(api_client, 
         if len(classes) != 2 or "sidebar" not in classes[0] or "main" not in classes[1]:
             problems.append(f"{href}: .shell children are {classes}")
     assert not problems, "shell layout is broken: " + "; ".join(problems)
+
+
+def test_the_purchase_plan_form_opens_with_valid_values(api_client, session):
+    """Both numbers were invalid the moment the page loaded.
+
+    ``step`` counts from ``min``, so ``min=1 step=100`` makes 5000 invalid (the
+    nearest valid values are 4901 and 5001) and ``min=1 step=10`` makes 500
+    invalid. The browser marked both fields red and refused to submit, so the
+    purchase plan could not be run with the numbers the page itself offers.
+    """
+
+    import re
+
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+    markup = api_client.get("/decisions").text
+    for field, step in (("budget", 100), ("capacity", 10)):
+        match = re.search(
+            r'<input[^>]*id="%s"[^>]*value="(\d+)"[^>]*min="(\d+)"[^>]*step="(\d+)"' % field, markup
+        )
+        assert match, f"the {field} input is not shaped as expected"
+        value, minimum, step_seen = (int(part) for part in match.groups())
+        assert step_seen == step
+        assert (value - minimum) % step_seen == 0, (
+            f"{field}={value} is not a valid value when min={minimum} and step={step_seen}"
+        )

@@ -17,8 +17,8 @@
     <h2 data-i18n="opt.title">Run the purchase plan</h2>
     <div class="form-row">
       <div class="ctl"><label for="dataset" data-i18n="exec.dataset">Dataset</label><select id="dataset"></select></div>
-      <div class="ctl"><label for="budget" data-i18n="opt.budget">Budget</label><input type="number" id="budget" value="5000" min="1" step="100" /></div>
-      <div class="ctl"><label for="capacity" data-i18n="opt.capacity">Storage limit (units)</label><input type="number" id="capacity" value="500" min="1" step="10" /></div>
+      <div class="ctl"><label for="budget" data-i18n="opt.budget">Budget</label><input type="number" id="budget" value="5000" min="0" step="100" /></div>
+      <div class="ctl"><label for="capacity" data-i18n="opt.capacity">Storage limit (units)</label><input type="number" id="capacity" value="500" min="0" step="10" /></div>
       <button class="btn btn-primary" type="button" id="run" data-i18n="opt.run">Run</button>
     </div>
     <p class="muted" data-i18n="opt.note">Maximises gross margin on the units bought, subject to the budget and the storage limit, with each item capped by its shortfall against expected demand.</p>
