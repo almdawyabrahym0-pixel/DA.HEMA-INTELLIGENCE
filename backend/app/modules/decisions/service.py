@@ -6,11 +6,19 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete as sql_delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
-from app.modules.decisions.models import APPROVED, COMPLETED, IN_PROGRESS, PROPOSED, REJECTED, Decision
+from app.modules.decisions.models import (
+    APPROVED,
+    COMPLETED,
+    IN_PROGRESS,
+    PROPOSED,
+    REJECTED,
+    Decision,
+    DecisionRevision,
+)
 from app.modules.identity.access import Principal, enforce_permission
 
 
@@ -323,7 +331,7 @@ def revise(
 
 
 def revisions(session: Session, principal: Principal, decision_id: uuid.UUID) -> list[Any]:
-    from sqlalchemy import select
+    from sqlalchemy import delete as sql_delete, select
 
     from app.modules.decisions.models import DecisionRevision
 
@@ -335,3 +343,31 @@ def revisions(session: Session, principal: Principal, decision_id: uuid.UUID) ->
             .order_by(DecisionRevision.revision.desc())
         )
     )
+
+def delete_decision(session: Session, principal: Principal, decision_id: uuid.UUID) -> None:
+    """Remove one decision record, and say who removed it.
+
+    A decision record is a record, so deleting one is deliberate: it needs the
+    approval permission, it takes its revisions with it, and the audit entry
+    keeps the title and the status that went away so the log still says what
+    was removed (review: an orphan proposal left behind by a deleted dataset
+    could not be cleared from the app).
+    """
+
+    enforce_permission(session, principal, "decision.approve", entity_type="decision")
+    decision = get_decision(session, principal, decision_id)
+    title, status = decision.title, decision.status
+    session.execute(
+        sql_delete(DecisionRevision).where(DecisionRevision.decision_id == decision.id)
+    )
+    session.delete(decision)
+    record_audit(
+        session,
+        action="decision.deleted",
+        entity_type="decision",
+        entity_id=decision_id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"title": title, "status": status},
+    )
+    session.commit()

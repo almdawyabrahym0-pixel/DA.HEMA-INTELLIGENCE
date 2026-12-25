@@ -278,13 +278,43 @@
               });
               actions.appendChild(assign);
             }
-            actions.appendChild(node("span", "muted", decision.decided_at ? decision.decided_at.slice(0, 16).replace("T", " ") : ""));
+            actions.appendChild(node("span", "muted", decision.decided_at ? window.DAHEMA_DATE.format(decision.decided_at) : ""));
           }
+          // A record nobody can clear stays wrong forever. Removing one asks
+          // first and says that it cannot be undone (review item: cleanup).
+          var remove = node("button", "btn btn-ghost", t("dec.delete"));
+          remove.type = "button";
+          remove.addEventListener("click", function () { removeDecision(decision); });
+          actions.appendChild(remove);
           row.appendChild(actions);
           body.appendChild(row);
         });
         loadNotifications();
       });
+  }
+
+  function removeDecision(decision) {
+    var ask = window.DAHEMA_UI && window.DAHEMA_UI.confirm
+      ? window.DAHEMA_UI.confirm({
+          title: t("dec.delete.title"),
+          body: t("dec.delete.body").replace("{title}", decision.title),
+          confirmLabel: t("dec.delete"),
+          cancelLabel: t("dec.cancel"),
+          danger: true
+        })
+      : Promise.resolve(window.confirm(t("dec.delete.body").replace("{title}", decision.title)));
+    ask.then(function (answer) {
+      if (!answer) return null;
+      return fetch("/api/v1/decisions/" + decision.id, {
+        method: "DELETE",
+        headers: headers({}),
+        credentials: "same-origin"
+      }).then(function (response) {
+        if (!response.ok && response.status !== 204) throw new Error(t("dec.delete.failed"));
+        alertBox(t("dec.delete.done"), "ok");
+        return loadDecisions();
+      });
+    }).catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function editOwner(decision, cell) {

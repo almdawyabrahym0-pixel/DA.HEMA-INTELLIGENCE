@@ -303,6 +303,25 @@ class DetectBody(BaseModel):
     dataset_id: uuid.UUID
 
 
+@router.delete(
+    "/{decision_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove one decision record",
+)
+def delete_decision(
+    decision_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("decision.approve")),
+    session: Session = Depends(get_db),
+) -> Response:
+    from app.modules.decisions.service import delete_decision as remove
+
+    try:
+        remove(session, principal, decision_id)
+    except DecisionNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/detect", summary="Propose decisions from what the data shows, without a person starting it")
 def detect(
     body: DetectBody,

@@ -130,3 +130,44 @@ def test_revising_with_no_change_is_refused(api_client, owner_headers, decision)
     )
     assert response.status_code == 422
     assert "nothing" in response.text.lower()
+
+
+def test_a_decision_can_be_removed_and_says_what_went(api_client, owner_headers, decision):
+    """A record nobody can clear is a record that stays wrong forever.
+
+    The orphan a deleted dataset leaves behind has to be removable, the removal
+    must take its revisions with it, and the audit entry has to say what was
+    removed rather than only that something was.
+    """
+
+    decision_id = decision["id"]
+    # give it a revision first, so the delete has something to cascade
+    api_client.post(
+        "/api/v1/decisions/" + decision_id + "/revise",
+        headers=owner_headers,
+        json={"summary": "Revised summary", "note": "numbers changed"},
+    )
+
+    removed = api_client.delete("/api/v1/decisions/" + decision_id, headers=owner_headers)
+    assert removed.status_code == 204, removed.text
+
+    gone = api_client.get("/api/v1/decisions/" + decision_id, headers=owner_headers)
+    assert gone.status_code == 404
+
+    audit = api_client.get("/api/v1/audit?limit=20", headers=owner_headers).json()
+    entries = audit.get("entries") or audit.get("records") or []
+    deleted = [e for e in entries if e.get("action") == "decision.deleted"]
+    assert deleted, "the removal must be in the audit trail"
+    payload = deleted[0].get("payload") or {}
+    assert payload.get("title") == "Reorder item A"
+    assert payload.get("status")
+
+
+def test_removing_a_decision_needs_a_session(api_client, decision, owner_headers):
+    """The route is behind the approval permission; without a session it is 401."""
+
+    api_client.cookies.clear()
+    refused = api_client.delete("/api/v1/decisions/" + decision["id"])
+    assert refused.status_code == 401
+
+
