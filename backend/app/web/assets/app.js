@@ -131,6 +131,11 @@
 
   function forgetToken() {
     sessionStorage.removeItem(TOKEN_KEY);
+    // The CSRF cookie outlives the session, and the sign-in page treats its
+    // presence as "already signed in". Leaving it behind after the session is
+    // refused sent the browser /app -> /login -> /app for ever, so the form
+    // could never be reached (BUG-QA-006).
+    document.cookie = "dahema_csrf=; path=/; max-age=0; samesite=lax";
   }
 
   function api(path, options) {
@@ -155,8 +160,19 @@
     if (!form) return;
 
     if (token()) {
-      window.location.replace("/app");
-      return;
+      // A CSRF cookie alone does not prove a session: ask the server before
+      // sending the visitor to a page that would only bounce them back.
+      api("/api/v1/auth/me")
+        .then(function (response) {
+          if (response.ok) {
+            window.location.replace("/app");
+            return;
+          }
+          forgetToken();
+        })
+        .catch(function () {
+          forgetToken();
+        });
     }
 
     form.addEventListener("submit", function (event) {
