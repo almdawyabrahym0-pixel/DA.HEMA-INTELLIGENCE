@@ -385,7 +385,7 @@
       body: JSON.stringify({ dataset_id: datasetId, name: name, spec: spec() })
     })
       .then(function (saved) {
-        alertBox("Saved \"" + saved.name + "\".", "ok");
+        alertBox(t("builder.saved.ok").replace("{name}", saved.name), "ok");
         loadSaved();
       })
       .catch(function (error) { alertBox(error.message, "error"); });
@@ -548,14 +548,14 @@
     return api("/api/v1/data/datasets/" + datasetId)
       .then(function (dataset) {
         columns = (dataset.column_profiles || []).map(function (column) { return column.name; });
-        fill(document.getElementById("q-group"), columns, "No grouping (one total)");
-        fill(document.getElementById("q-group2"), columns, "No second group");
+        fill(document.getElementById("q-group"), columns, t("builder.default.group"));
+        fill(document.getElementById("q-group2"), columns, t("builder.default.group2"));
         fill(document.getElementById("q-x"), columns, null);
         fill(document.getElementById("q-y"), columns, null);
-        fill(document.getElementById("q-metric"), columns, "No value (count rows)");
-        fill(document.getElementById("q-filter-column"), columns, "No filter");
+        fill(document.getElementById("q-metric"), columns, t("builder.default.metric"));
+        fill(document.getElementById("q-filter-column"), columns, t("builder.default.filter"));
         Array.prototype.forEach.call(document.querySelectorAll("#q-extra-filters .q-extra-column"), function (select) {
-          fill(select, columns, "No filter");
+          fill(select, columns, t("builder.default.filter"));
         });
       })
       .catch(function (error) { alertBox(error.message, "error"); });

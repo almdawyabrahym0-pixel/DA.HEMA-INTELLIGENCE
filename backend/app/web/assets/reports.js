@@ -78,11 +78,17 @@
         if (empty) empty.classList.add("hidden");
         reports.forEach(function (report) {
           var row = node("tr");
-          row.appendChild(node("td", null, report.name));
-          row.appendChild(node("td", null, report.dataset_name));
-          row.appendChild(node("td", "mono nowrap", periodLabel(report)));
-          row.appendChild(node("td", "mono", report.created_at.replace("T", " ").slice(0, 16)));
-          row.appendChild(node("td", "mono", report.kpi_count));
+          [
+            [null, report.name],
+            [null, report.dataset_name],
+            ["mono nowrap", periodLabel(report)],
+            ["mono", report.created_at.replace("T", " ").slice(0, 16)],
+            ["mono", report.kpi_count]
+          ].forEach(function (pair, index) {
+            var cell = node("td", pair[0], pair[1]);
+            cell.setAttribute("data-label", columnNames()[index] || "");
+            row.appendChild(cell);
+          });
           var actions = node("td", "row-actions");
           ["csv", "xlsx", "pdf"].forEach(function (format) {
             var link = node("a", "btn btn-ghost", format.toUpperCase());
@@ -105,6 +111,16 @@
           body.appendChild(row);
         });
       });
+  }
+
+  /* The header of each column, so a card on a phone still says what a value
+     is (review item 10). */
+  function columnNames() {
+    var table = document.getElementById("reports-table");
+    if (!table || !table.tHead) return [];
+    return Array.prototype.map.call(table.tHead.rows[0].cells, function (cell) {
+      return cell.textContent.trim();
+    });
   }
 
   function download(id, format) {

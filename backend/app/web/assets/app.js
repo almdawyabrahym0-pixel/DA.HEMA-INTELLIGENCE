@@ -252,7 +252,12 @@
         var email = document.getElementById("who-email");
         var role = document.getElementById("who-role");
         if (email) email.textContent = principal.email;
-        if (role) role.textContent = principal.role;
+        if (role) {
+          // The badge is a word a person reads, so it follows the language.
+          var key = "role." + principal.role;
+          var translated = t(key);
+          role.textContent = translated === key ? principal.role : translated;
+        }
         loadAudit(principal);
       })
       .catch(function () {

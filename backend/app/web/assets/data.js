@@ -363,7 +363,9 @@
         var health = document.getElementById("ov-health");
         if (health) {
           health.textContent = data.health && data.health.database
-            ? t("ov.healthy").replace("{version}", data.health.version || "-").replace("{environment}", data.health.environment || "-")
+            ? t("ov.healthy")
+                .replace("{version}", data.health.version || "-")
+                .replace("{environment}", t("env." + (data.health.environment || "unknown")))
             : t("ov.unhealthy");
           health.className = data.health && data.health.database ? "muted" : "alert error";
         }
@@ -884,7 +886,7 @@
     if (measureCard) {
       measureCard.textContent = measure ? number(total) : t("app.nodata");
       var label = measureCard.parentNode ? measureCard.parentNode.querySelector(".label") : null;
-      if (label && measure) label.textContent = t("data.total.of") + " " + measure;
+      if (label && measure) label.textContent = t("data.total.ofColumn").replace("{column}", measure);
     }
 
     var trend = document.getElementById("dash-trend");

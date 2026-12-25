@@ -99,7 +99,9 @@ def sidebar(active: str) -> str:
             "    </nav>\n"
         )
     return (
-        '<aside class="sidebar">\n'
+        '<aside class="sidebar" id="sidebar">\n'
+        '    <button class="btn btn-ghost drawer-close" id="drawer-close" type="button" '
+        'data-i18n="app.close">Close</button>\n'
         '    <a class="brand" href="/"><span class="dot"></span> DA.HEMA</a>\n'
         '    <nav class="nav-modules">\n'
         f"{module_links(active)}\n"
@@ -119,14 +121,29 @@ def module_label(active: str) -> str:
     return "Overview"
 
 
+def module_i18n(active: str) -> str:
+    """The dictionary key of the current page's name.
+
+    The breadcrumb used to print an English word inside an Arabic page
+    ("/ Overview"). It now carries the same key the sidebar uses, so the page
+    name follows the language like everything else (review item 8).
+    """
+    for key, _href, i18n, _label in MODULES:
+        if key == active:
+            return i18n
+    return "app.nav.overview"
+
+
 def topline(active: str) -> str:
     """The bar above the content: breadcrumb, identity, language, sign out."""
     return (
         '<div class="topline">\n'
+        '      <button class="btn btn-ghost menu-toggle" id="menu-toggle" type="button" '
+        'aria-expanded="false" aria-controls="sidebar" data-i18n="app.menu">Menu</button>\n'
         '      <nav class="crumbs" aria-label="Breadcrumb">\n'
         '        <a href="/app">DA.HEMA</a>\n'
         '        <span class="crumb-sep">/</span>\n'
-        f'        <span class="crumb-now">{escape(module_label(active))}</span>\n'
+        f'        <span class="crumb-now" data-i18n="{escape(module_i18n(active))}">{escape(module_label(active))}</span>\n'
         "      </nav>\n"
         '      <div class="who">\n'
         '        <span id="who-email" dir="ltr">-</span>\n'

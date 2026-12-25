@@ -36,6 +36,45 @@
     });
   }
 
+
+  /* The phone menu (review item 9). The sidebar becomes a drawer below 960 px;
+     this is what opens and closes it. Everything degrades quietly: if the
+     button or the sidebar is not on the page, nothing is wired. */
+  function wireDrawer() {
+    var sidebar = document.getElementById("sidebar");
+    var toggle = document.getElementById("menu-toggle");
+    if (!sidebar || !toggle) return;
+    var backdrop = document.createElement("div");
+    backdrop.className = "drawer-backdrop";
+    document.body.appendChild(backdrop);
+
+    function setOpen(open) {
+      sidebar.classList.toggle("open", open);
+      backdrop.classList.toggle("open", open);
+      document.body.classList.toggle("drawer-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        var first = sidebar.querySelector("nav a");
+        if (first) first.focus({ preventScroll: true });
+      } else {
+        toggle.focus({ preventScroll: true });
+      }
+    }
+
+    toggle.addEventListener("click", function () {
+      setOpen(!sidebar.classList.contains("open"));
+    });
+    backdrop.addEventListener("click", function () { setOpen(false); });
+    var close = document.getElementById("drawer-close");
+    if (close) close.addEventListener("click", function () { setOpen(false); });
+    Array.prototype.forEach.call(sidebar.querySelectorAll("a"), function (link) {
+      link.addEventListener("click", function () { setOpen(false); });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && sidebar.classList.contains("open")) setOpen(false);
+    });
+  }
+
   function wireIdentity() {
     fetch("/api/v1/auth/me", { credentials: "same-origin" })
       .then(function (response) {
@@ -50,7 +89,15 @@
         var email = document.getElementById("who-email");
         var role = document.getElementById("who-role");
         if (email) email.textContent = body.email || "-";
-        if (role) role.textContent = body.role || "-";
+        if (role) {
+          // The badge is a word a person reads, so it follows the language.
+          var key = "role." + (body.role || "");
+          var dict = window.DAHEMA_I18N || { en: {}, ar: {} };
+          var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+          var current = match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+          var table = dict[current] || {};
+          role.textContent = table[key] || body.role || "-";
+        }
       })
       .catch(function () {
         /* the page still works without the identity chip */
@@ -76,6 +123,7 @@
     applyLanguage();
     wireLanguage();
     wireIdentity();
+    wireDrawer();
     wireSignOut();
   });
 })();
