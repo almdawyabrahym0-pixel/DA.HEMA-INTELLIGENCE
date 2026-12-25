@@ -99,7 +99,8 @@
             });
             actions.appendChild(link);
           });
-          var email = node("button", "btn btn-ghost", t("reports.email"));
+          var email = node("button", "btn btn-ghost",
+            mailConfigured === false ? t("reports.emailDownload") : t("reports.email"));
           email.type = "button";
           email.addEventListener("click", function () { emailReport(report.id); });
           actions.appendChild(email);
@@ -147,6 +148,26 @@
       .catch(function (error) { alertBox(error.message, "error"); });
   }
 
+  /* Review item 12: the Email button downloaded an .eml and then printed an
+     instruction about .env, which is a build note shown to a customer. The
+     page now asks the server whether mail is configured and labels the button
+     for what it will actually do. */
+  var mailConfigured = null;
+  function loadMailState() {
+    return fetch("/api/v1/meta", { credentials: "same-origin", cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (body) {
+        mailConfigured = !!(body && body.mail && body.mail.configured);
+        var note = document.getElementById("mail-note");
+        if (note) {
+          note.textContent = mailConfigured ? "" : t("reports.mailOffNote");
+          note.className = mailConfigured ? "muted hidden" : "muted";
+        }
+        return mailConfigured;
+      })
+      .catch(function () { return null; });
+  }
+
   function emailReport(id) {
     var field = document.getElementById("email-to");
     var address = field && field.value.trim() ? field.value.trim() : "";
@@ -169,7 +190,7 @@
       })
       .then(function (result) {
         if (result.sent) { alertBox(t("reports.sentTo") + " " + address, "ok"); return; }
-        alertBox(result.message + " " + t("reports.fallbackNote"));
+        alertBox(t("reports.fallbackNote"));
         downloadEml(id, address);
       })
       .catch(function (error) { alertBox(error.message, "error"); });
@@ -360,7 +381,7 @@
       });
     var scheduleButton = document.getElementById("schedule-create");
     if (scheduleButton) scheduleButton.addEventListener("click", createSchedule);
-    loadDatasets().then(loadReports).then(loadSchedules);
+    loadMailState().then(loadDatasets).then(loadReports).then(loadSchedules);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

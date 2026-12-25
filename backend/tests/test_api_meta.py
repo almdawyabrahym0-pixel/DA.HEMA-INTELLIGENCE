@@ -3,12 +3,23 @@
 from __future__ import annotations
 
 
-def test_meta_endpoint_describes_the_phase(client):
+def test_meta_endpoint_describes_what_the_product_does(client):
+    """The metadata is a claim about the product, and it has to be true.
+
+    It used to say phase 0, list only the foundation, and call analytics,
+    forecasting, optimisation and decision management "planned" long after they
+    worked, which is the same false statement the landing page made.
+    """
+
     body = client.get("/api/v1/meta").json()
-    assert body["phase"] == 0
-    assert "configuration" in body["implemented"]
-    assert any(item.startswith("authentication") for item in body["implemented"])
-    assert "data management" in body["planned"]
+    assert body["phase"] >= 4
+    implemented = " ".join(body["implemented"]).lower()
+    for shipped in ("import", "analytics", "forecast", "optimisation", "decision", "report"):
+        assert shipped in implemented, "%r is missing from what the product says it does" % shipped
+    planned = " ".join(body["planned"]).lower()
+    for stale in ("analytics", "forecasting", "optimisation", "decision management", "data management"):
+        assert stale not in planned, "%r is listed as planned but it works" % stale
+    assert body["mail"]["configured"] in (True, False)
 
 
 def test_openapi_schema_lists_every_public_route(client):

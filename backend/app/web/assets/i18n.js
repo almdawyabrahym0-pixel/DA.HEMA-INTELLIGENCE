@@ -1513,6 +1513,9 @@ Object.assign(window.DAHEMA_I18N["ar"], {
 Object.assign(window.DAHEMA_I18N["en"], {
   "reports.emailTo": "Send to",
   "reports.email": "Email",
+  "reports.emailDownload": "Download email file",
+  "reports.mailOffNote": "Email sending is not set up on this installation yet, so the Email action prepares a ready-to-send email file you open in your own mail program.",
+  "reports.fallbackNote": "Sending is not set up here, so the email file was downloaded instead. Open it in your mail program and press Send.",
   "reports.needAddress": "Type the recipient address first.",
   "reports.sentTo": "Report sent to",
   "reports.emailFailed": "The email could not be sent.",
@@ -1521,6 +1524,9 @@ Object.assign(window.DAHEMA_I18N["en"], {
 Object.assign(window.DAHEMA_I18N["ar"], {
   "reports.emailTo": "ابعت لـ",
   "reports.email": "إيميل",
+  "reports.emailDownload": "نزّل ملف الإيميل",
+  "reports.mailOffNote": "إرسال الإيميل مش متظبط على النسخة دي لسه، فزرار الإيميل بيجهّز ملف إيميل جاهز تفتحه في برنامج الميل بتاعك.",
+  "reports.fallbackNote": "الإرسال مش متظبط هنا، فنزّلنا ملف الإيميل بدل ما يتبعت. افتحه في برنامج الميل ودوس Send.",
   "reports.needAddress": "اكتب إيميل المستلم الأول.",
   "reports.sentTo": "التقرير اتبعت لـ",
   "reports.emailFailed": "الإيميل مبعوتش.",

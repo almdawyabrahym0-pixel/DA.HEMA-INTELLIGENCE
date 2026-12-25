@@ -7,12 +7,18 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
+from app.core.config import smtp_configured
+
 router = APIRouter(tags=["meta"])
 
 
 class DatabaseInfo(BaseModel):
     driver: str
     path: str | None = None
+
+
+class MailInfo(BaseModel):
+    configured: bool
 
 
 class MetaResponse(BaseModel):
@@ -22,6 +28,7 @@ class MetaResponse(BaseModel):
     phase: int
     implemented: list[str]
     planned: list[str]
+    mail: MailInfo
     database: DatabaseInfo
 
 
@@ -34,29 +41,35 @@ def meta(request: Request) -> MetaResponse:
         name = engine.url.database or ""
         database.path = str(Path(name).resolve()) if name and name != ":memory:" else name
 
+    # This list is what the product actually does. It used to describe the
+    # foundation only and call analytics, forecasting, optimisation and
+    # decisions "planned" long after they shipped, which is the same false
+    # statement the landing page made (review item 1). What is genuinely
+    # missing is named in `planned`.
     return MetaResponse(
         database=database,
         product=settings.app_name,
         version=settings.version,
         environment=settings.environment,
-        phase=0,
+        phase=9,
+        mail=MailInfo(configured=smtp_configured(settings)),
         implemented=[
-            "configuration",
-            "structured logging",
-            "request ids",
-            "health probes",
-            "identity schema and migrations",
-            "authentication (login, logout, sessions, password reset)",
-            "tenant scoping",
-            "permission enforcement",
+            "configuration, structured logging, request ids and health probes",
+            "identity: sign-up, sign-in, sessions, password reset, invitations",
+            "tenant scoping and permission enforcement on the server",
             "append-only audit trail",
+            "data import (CSV, XLSX, JSON) with a measured quality report",
+            "database sources and scheduled sync",
+            "analytics: query builder, saved queries, charts and user-defined KPIs",
+            "forecasting: scored models with prediction intervals",
+            "optimisation: reorder points, purchase plans and scenario comparison",
+            "decision records: detect, propose, assign, approve, execute, revise",
+            "alerts, notifications, API keys, webhooks and scheduled report delivery",
+            "reports in CSV, XLSX and PDF, in Arabic and English",
         ],
         planned=[
-            "organisation and user administration endpoints",
-            "data management",
-            "analytics",
-            "forecasting",
-            "optimisation",
-            "decision management",
+            "branches and departments screens",
+            "a third-party security audit",
+            "multi-worker deployment and a live PostgreSQL run from this build",
         ],
     )
