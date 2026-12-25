@@ -38,15 +38,16 @@ if settings.environment not in ("production", "staging"):
     sys.exit(0)
 engine = build_engine(settings)
 if storage_is_persistent(engine) is False:
-    if os.environ.get("DAHEMA_ALLOW_EPHEMERAL_STORAGE") == "1":
+    if os.environ.get("DAHEMA_REQUIRE_DURABLE_STORAGE") != "1":
         print("[start] WARNING: the database is inside the container and will be "
-              "lost on the next deploy; DAHEMA_ALLOW_EPHEMERAL_STORAGE=1 was set")
+              "lost on the next deploy. Set DAHEMA_DATABASE_URL to a Postgres URL, "
+              "or mount a volume at /data.")
         sys.exit(0)
     print("[start] FATAL: this deployment would lose its database on the next deploy.")
     print("[start] The database is a file on the container filesystem. Either set")
     print("[start] DAHEMA_DATABASE_URL to a Postgres connection string, or mount a")
-    print("[start] volume at /data. Set DAHEMA_ALLOW_EPHEMERAL_STORAGE=1 to run")
-    print("[start] anyway and accept that every deploy wipes the data.")
+    print("[start] volume at /data. Set DAHEMA_REQUIRE_DURABLE_STORAGE=1 to make")
+    print("[start] this a hard failure instead of a warning.")
     sys.exit(1)
 PYGUARD
 then
