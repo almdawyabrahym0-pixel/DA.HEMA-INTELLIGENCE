@@ -1,0 +1,15 @@
+# Bug tracker
+
+Newest first. Each entry: id, severity, module, what happens, how to reproduce,
+status, and the fix or the reason it is not fixed.
+
+| ID | Severity | Module | Finding | Status |
+| --- | --- | --- | --- | --- |
+| BUG-001 | HIGH | Integrations | A webhook URL could point at a loopback, private or cloud-metadata address, and the delivery record would report what the server saw there (SSRF with a readable channel) | FIXED in `ff700e9`, two tests |
+| BUG-002 | HIGH | Configuration | `DAHEMA_DATABASE_URL` refused `postgres://` and `postgresql+psycopg2://`, which are the strings hosting platforms export, so a deployment could stop at start-up | FIXED in `c99933e`, two tests |
+| BUG-003 | MEDIUM | Migrations | The webhooks migration reused an existing revision id, so alembic refused the whole chain with "Cycle is detected in revisions" for anyone running it fresh | FIXED in `c092e96`, re-ran upgrade, downgrade and upgrade |
+| BUG-004 | MEDIUM | Pages | A refused change showed a generic sentence instead of the API's own reason, because the error envelope is `{"error": {"message"}}` and the pages read `detail` | FIXED in `367f0c8` and `87fce0a` |
+| BUG-005 | LOW | Alerts page | The page had no side padding because it did not use the shared page wrapper | FIXED in `4bd3f5c` |
+| BUG-006 | LOW | Code quality | Nine unused imports across seven modules | FIXED in this phase |
+| BUG-007 | MEDIUM | Authentication | No route or page for a password reset, so a person cannot reset their own password although the service function exists | OPEN, named as NOT IMPLEMENTED |
+| BUG-008 | LOW | API | No offset or cursor paging on list endpoints; lists are capped by `limit` | OPEN, named |

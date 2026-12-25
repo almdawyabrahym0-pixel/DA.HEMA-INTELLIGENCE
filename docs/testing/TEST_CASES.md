@@ -19,7 +19,7 @@ Evidence shorthand: `pytest:<file>::<test>` is an existing automated test;
 | AUTH-05 | Sign out revokes the session | A signed-in session | POST /api/v1/auth/logout, then reuse the token | First 200, then 401 | PASS | HIGH | pytest:test_api_auth.py |
 | AUTH-06 | An expired session is refused | A session past its 12-hour life | Reuse the token | 401 | PLANNED | HIGH | — |
 | AUTH-07 | Repeated failures are limited | none | 11 sign-in attempts with the wrong password for one address | The eleventh is 429 with retry-after | PASS | HIGH | pytest:test_api_auth.py |
-| AUTH-08 | Password reset | A known account | Request a reset, then use the token | PLANNED — the reset service exists (`auth.reset_password`), the request flow is checked in Phase 4 | PLANNED | MEDIUM | — |
+| AUTH-08 | Password reset | A known account | Request a reset, then use the token | NOT IMPLEMENTED: `identity.auth.reset_password` exists as a service function but no route and no page call it | NOT IMPLEMENTED | MEDIUM | BUG-007 |
 | AUTH-09 | Password policy | none | Create a user with a 9-character password | Refused, minimum is 10 | PASS | MEDIUM | pytest:test_passwords.py |
 | AUTH-10 | Password visibility toggle | The sign-in page | Click the eye control | The field alternates between masked and plain | PLANNED | LOW | — |
 

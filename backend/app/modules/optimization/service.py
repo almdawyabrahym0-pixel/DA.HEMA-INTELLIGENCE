@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
 from app.modules.data.models import Dataset, DatasetColumn, DatasetRow
-from app.modules.data.service import DatasetNotFoundError, get_dataset
+from app.modules.data.service import get_dataset
 from app.modules.identity.access import Principal, enforce_permission
 from app.modules.optimization.simplex import solve
 

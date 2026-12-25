@@ -12,7 +12,6 @@ from app.api.deps import (
     CSRF_COOKIE,
     SESSION_COOKIE,
     csrf_value_for,
-    current_principal,
     get_db,
     require_permission,
 )
@@ -159,8 +158,6 @@ def accept_invitation(
         )
     except InvitationError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
-
-    import secrets
 
     access_token, principal, _expires = login_user(
         session,

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.modules.audit.service import record_audit
 from app.modules.data import sources
 from app.modules.data.models import DataSource, Dataset, SyncSchedule
-from app.modules.data.service import DataError, _mime_type_for
+from app.modules.data.service import DataError
 from app.modules.identity.access import Principal, enforce_permission
 
 MIN_INTERVAL_MINUTES = 5

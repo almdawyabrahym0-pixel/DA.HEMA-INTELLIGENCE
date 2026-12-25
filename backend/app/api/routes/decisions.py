@@ -25,7 +25,6 @@ from app.modules.decisions.service import (
     propose,
 )
 from app.modules.execution.orders import (
-    OrderNotFoundError as PurchaseOrderNotFoundError,
     as_dict as order_as_dict,
     get_for_decision,
     prepare as prepare_order,

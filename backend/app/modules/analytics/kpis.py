@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any, Iterable, Sequence
+from typing import Any, Sequence
 
 ROLE_PATTERNS: dict[str, tuple[str, ...]] = {
     "date": ("date", "day", "month", "period", "تاريخ", "الشهر", "اليوم"),

@@ -27,7 +27,7 @@ from app.modules.data.corrections import propose_correction
 from app.modules.data.models import Dataset, DatasetRow, ImportIssue, ImportRun
 from app.modules.data.service import DataError, columns_for, get_dataset
 from app.modules.decisions import service as decisions
-from app.modules.decisions.models import PROPOSED, Decision
+from app.modules.decisions.models import Decision
 from app.modules.identity.access import Principal, enforce_permission
 from app.modules.optimization.reorder import reorder_points
 from app.modules.optimization.service import OptimisationError

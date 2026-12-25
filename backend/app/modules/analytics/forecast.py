@@ -24,7 +24,6 @@ forecast.
 
 from __future__ import annotations
 
-import math
 from statistics import mean
 from typing import Any, Callable, Sequence
 
