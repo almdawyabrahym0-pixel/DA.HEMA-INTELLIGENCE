@@ -55,6 +55,19 @@ def test_every_builder_control_has_a_label_pointing_at_it(analytics_html):
         )
 
 
+def test_the_builder_can_hold_more_than_one_filter(api_client, analytics_html):
+    """The page offers a way to add a filter, and the script reads every row it
+    finds in that place, so a second filter reaches the server."""
+
+    assert 'id="q-filter-add"' in analytics_html
+    assert 'id="q-extra-filters"' in analytics_html
+    script = api_client.get("/assets/analytics.js").text
+    assert "#q-extra-filters .q-filter-extra" in script, "the script never reads the extra rows"
+    assert "q-extra-column" in script and "q-extra-value" in script
+    assert 'getElementById("q-filter-add")' in script
+    assert "addFilterRow" in script
+
+
 def test_the_executive_filter_bar_labels_its_own_inputs(executive_html):
     blocks = _control_blocks(executive_html)
     assert len(blocks) == 3, "dataset, from and to should each be a labelled control"

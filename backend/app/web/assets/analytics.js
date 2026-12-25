@@ -4,6 +4,17 @@
 
   var columns = [];
 
+  function t(key) {
+    var dict = window.DAHEMA_I18N || { en: {}, ar: {} };
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var current = match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+    var table = dict[current] || dict.en || {};
+    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
+    var fallback = dict.en || {};
+    return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
+  }
+
+
   function csrf() {
     var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
@@ -48,16 +59,88 @@
     });
   }
 
-  function spec() {
-    var filterColumn = document.getElementById("q-filter-column").value;
+  function readFilters() {
     var filters = [];
-    if (filterColumn) {
+    var first = document.getElementById("q-filter-column");
+    if (first && first.value) {
       filters.push({
-        column: filterColumn,
+        column: first.value,
         operator: document.getElementById("q-filter-op").value,
         value: document.getElementById("q-filter-value").value
       });
     }
+    Array.prototype.forEach.call(document.querySelectorAll("#q-extra-filters .q-filter-extra"), function (row) {
+      var column = row.querySelector(".q-extra-column").value;
+      if (!column) return;
+      filters.push({
+        column: column,
+        operator: row.querySelector(".q-extra-op").value,
+        value: row.querySelector(".q-extra-value").value
+      });
+    });
+    return filters;
+  }
+
+  function addFilterRow() {
+    var host = document.getElementById("q-extra-filters");
+    if (!host) return;
+    var row = document.createElement("div");
+    row.className = "q-filter-extra builder-grid";
+
+    var columnCtl = document.createElement("div");
+    columnCtl.className = "ctl";
+    var columnLabel = document.createElement("label");
+    columnLabel.textContent = t("builder.filter");
+    var column = document.createElement("select");
+    column.className = "q-extra-column";
+    Array.prototype.forEach.call(document.getElementById("q-filter-column").options, function (option) {
+      column.appendChild(option.cloneNode(true));
+    });
+    columnCtl.appendChild(columnLabel);
+    columnCtl.appendChild(column);
+
+    var opCtl = document.createElement("div");
+    opCtl.className = "ctl";
+    var opLabel = document.createElement("label");
+    opLabel.textContent = t("builder.op");
+    var op = document.createElement("select");
+    op.className = "q-extra-op";
+    Array.prototype.forEach.call(document.getElementById("q-filter-op").options, function (option) {
+      op.appendChild(option.cloneNode(true));
+    });
+    opCtl.appendChild(opLabel);
+    opCtl.appendChild(op);
+
+    var valueCtl = document.createElement("div");
+    valueCtl.className = "ctl";
+    var valueLabel = document.createElement("label");
+    valueLabel.textContent = t("builder.filter.value");
+    var value = document.createElement("input");
+    value.type = "text";
+    value.dir = "ltr";
+    value.className = "q-extra-value";
+    valueCtl.appendChild(valueLabel);
+    valueCtl.appendChild(value);
+
+    var removeCtl = document.createElement("div");
+    removeCtl.className = "ctl";
+    var remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn btn-ghost";
+    remove.textContent = t("builder.filter.remove");
+    remove.addEventListener("click", function () { host.removeChild(row); });
+    removeCtl.appendChild(remove);
+
+    row.appendChild(columnCtl);
+    row.appendChild(opCtl);
+    row.appendChild(valueCtl);
+    row.appendChild(removeCtl);
+    host.appendChild(row);
+    column.focus();
+  }
+
+  function spec() {
+    var filters = readFilters();
     return {
       group_by: document.getElementById("q-group").value || null,
       group_by_2: document.getElementById("q-group2").value || null,
@@ -471,6 +554,9 @@
         fill(document.getElementById("q-y"), columns, null);
         fill(document.getElementById("q-metric"), columns, "No value (count rows)");
         fill(document.getElementById("q-filter-column"), columns, "No filter");
+        Array.prototype.forEach.call(document.querySelectorAll("#q-extra-filters .q-extra-column"), function (select) {
+          fill(select, columns, "No filter");
+        });
       })
       .catch(function (error) { alertBox(error.message, "error"); });
   }
@@ -493,6 +579,8 @@
 
   function init() {
     if (!csrf()) { window.location.replace("/login"); return; }
+    var addFilter = document.getElementById("q-filter-add");
+    if (addFilter) addFilter.addEventListener("click", addFilterRow);
     fetch("/api/v1/auth/me", { credentials: "same-origin", cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (principal) {

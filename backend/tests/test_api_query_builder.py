@@ -100,6 +100,35 @@ def test_a_filter_narrows_the_rows_and_says_so(api_client, owner_headers, datase
     assert [item["group"] for item in body["results"]] == ["North"]
 
 
+def test_two_filters_all_have_to_match(api_client, owner_headers, dataset):
+    """Every filter narrows the same set of rows, not one of them."""
+
+    one = _run(
+        api_client,
+        owner_headers,
+        dataset["id"],
+        group_by="region",
+        metric="revenue",
+        aggregation="sum",
+        filters=[{"column": "region", "operator": "not_equals", "value": "North"}],
+    ).json()
+    both = _run(
+        api_client,
+        owner_headers,
+        dataset["id"],
+        group_by="region",
+        metric="revenue",
+        aggregation="sum",
+        filters=[
+            {"column": "region", "operator": "not_equals", "value": "North"},
+            {"column": "units", "operator": "greater_than", "value": "1"},
+        ],
+    ).json()
+    assert one["rows_matched"] == 2
+    assert both["rows_matched"] == 1
+    assert len(both["query"]["filters"]) == 2
+
+
 def test_a_numeric_filter_works(api_client, owner_headers, dataset):
     body = _run(
         api_client,
