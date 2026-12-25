@@ -247,20 +247,19 @@ def _bounded_query(table: str | None, query: str | None, max_rows: int) -> str:
     return f"SELECT * FROM ({stripped}) AS dahema_read LIMIT {max_rows}"
 
 
-def pull_source(
-    session: Session,
-    principal: Principal,
-    source_id: uuid.UUID,
+def read_source_rows(
+    source: DataSource,
     *,
     table: str | None = None,
     query: str | None = None,
     max_rows: int = 20_000,
-    name: str | None = None,
-) -> Dataset:
-    """Read rows from a source into a dataset, bounded before the read."""
+) -> tuple[Table, Any, int]:
+    """Read a bounded result set from a source and profile it.
 
-    enforce_permission(session, principal, "data.import", entity_type="dataset")
-    source = get_source(session, principal, source_id)
+    Shared by the one-off pull and the scheduled sync so both read the same way:
+    the same bound, the same refusal of anything that is not a read.
+    """
+
     _require_driver(source)
     max_rows = max(1, min(int(max_rows), MAX_PULL_ROWS))
     statement = _bounded_query(table, query, max_rows)
@@ -287,6 +286,61 @@ def pull_source(
         profile_result = profile(parsed)
     except ProfileError as error:
         raise DataError(error.code, error.message, 422) from error
+    return parsed, profile_result, max_rows
+
+
+def refresh_dataset(
+    session: Session,
+    principal: Principal,
+    dataset: Dataset,
+    parsed: Table,
+    profile_result: Any,
+    *,
+    action: str,
+) -> Dataset:
+    """Replace a dataset's rows with a fresh read, keeping its identity."""
+
+    from sqlalchemy import delete
+
+    from app.modules.data.models import DatasetColumn, DatasetRow
+
+    session.execute(delete(DatasetRow).where(DatasetRow.dataset_id == dataset.id))
+    session.execute(delete(DatasetColumn).where(DatasetColumn.dataset_id == dataset.id))
+    dataset.row_count = profile_result.row_count
+    dataset.column_count = profile_result.column_count
+    dataset.status = "imported"
+    _write_profile(session, principal, dataset, profile_result, parsed.rows)
+    record_audit(
+        session,
+        action=action,
+        entity_type="dataset",
+        entity_id=dataset.id,
+        organization_id=principal.organization_id,
+        actor_user_id=principal.user_id,
+        payload={"rows": profile_result.row_count, "columns": profile_result.column_count},
+    )
+    session.flush()
+    return dataset
+
+
+def pull_source(
+    session: Session,
+    principal: Principal,
+    source_id: uuid.UUID,
+    *,
+    table: str | None = None,
+    query: str | None = None,
+    max_rows: int = 20_000,
+    name: str | None = None,
+) -> Dataset:
+    """Read rows from a source into a dataset, bounded before the read."""
+
+    enforce_permission(session, principal, "data.import", entity_type="dataset")
+    source = get_source(session, principal, source_id)
+    _require_driver(source)
+    parsed, profile_result, max_rows = read_source_rows(
+        source, table=table, query=query, max_rows=max_rows
+    )
 
     dataset = Dataset(
         organization_id=principal.organization_id,

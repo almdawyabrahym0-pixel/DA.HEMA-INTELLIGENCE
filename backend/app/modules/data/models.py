@@ -251,3 +251,36 @@ class DataSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     last_test_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     last_test_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class SyncSchedule(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A source read that repeats on a clock and lands in one dataset.
+
+    The schedule stores what to read and where it lands, never the credentials:
+    the source keeps those. ``next_run_at`` is the only thing the worker reads,
+    so a run that never happens is visible as a time that has passed.
+    """
+
+    __tablename__ = "sync_schedules"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("data_sources.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    table_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    query: Mapped[str | None] = mapped_column(Text, nullable=True)
+    max_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=20000)
+    interval_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=1440)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    last_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    last_message: Mapped[str | None] = mapped_column(Text, nullable=True)

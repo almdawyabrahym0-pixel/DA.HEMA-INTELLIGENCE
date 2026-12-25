@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_permission
 from app.modules.data import service, sources
+from app.modules.data.models import Dataset
 from app.modules.data.service import DataError, DatasetNotFoundError
 from app.modules.identity.access import Principal
 
@@ -336,6 +337,146 @@ def reimport_dataset(
     session.commit()
     session.refresh(dataset)
     return _detail(session, dataset, service.latest_run(session, dataset))
+
+
+class SyncCreate(BaseModel):
+    source_id: str
+    table: str | None = None
+    query: str | None = None
+    interval_minutes: int = 1440
+    max_rows: int = 20_000
+    name: str | None = None
+
+
+class SyncBody(BaseModel):
+    id: str
+    source_id: str
+    dataset_id: str
+    dataset_name: str | None
+    table_name: str | None
+    query: str | None
+    interval_minutes: int
+    enabled: bool
+    last_run_at: str | None
+    next_run_at: str
+    last_status: str | None
+    last_message: str | None
+
+
+class SyncListResponse(BaseModel):
+    count: int
+    schedules: list[SyncBody]
+
+
+@router.get("/sync", summary="Scheduled reads of a source into a dataset", response_model=SyncListResponse)
+def list_sync(
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> SyncListResponse:
+    from app.modules.data import sync
+
+    items = sync.list_schedules(session, principal)
+    names = {}
+    for item in items:
+        dataset = session.get(Dataset, item.dataset_id)
+        names[item.dataset_id] = dataset.name if dataset else None
+    return SyncListResponse(
+        count=len(items),
+        schedules=[
+            SyncBody(
+                id=str(item.id),
+                source_id=str(item.source_id),
+                dataset_id=str(item.dataset_id),
+                dataset_name=names.get(item.dataset_id),
+                table_name=item.table_name,
+                query=item.query,
+                interval_minutes=item.interval_minutes,
+                enabled=item.enabled,
+                last_run_at=item.last_run_at.isoformat() if item.last_run_at else None,
+                next_run_at=item.next_run_at.isoformat(),
+                last_status=item.last_status,
+                last_message=item.last_message,
+            )
+            for item in items
+        ],
+    )
+
+
+@router.post(
+    "/sync",
+    summary="Read once now and repeat on a clock into the dataset that read creates",
+    response_model=SyncBody,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_sync(
+    body: SyncCreate,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> SyncBody:
+    from app.modules.data import sync, sources
+
+    try:
+        schedule = sync.create_schedule(
+            session,
+            principal,
+            source_id=uuid.UUID(body.source_id),
+            table=body.table,
+            query=body.query,
+            interval_minutes=body.interval_minutes,
+            max_rows=body.max_rows,
+            name=body.name,
+        )
+    except sources.SourceNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except service.DataError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message) from error
+    session.commit()
+    dataset = session.get(Dataset, schedule.dataset_id)
+    return SyncBody(
+        id=str(schedule.id),
+        source_id=str(schedule.source_id),
+        dataset_id=str(schedule.dataset_id),
+        dataset_name=dataset.name if dataset else None,
+        table_name=schedule.table_name,
+        query=schedule.query,
+        interval_minutes=schedule.interval_minutes,
+        enabled=schedule.enabled,
+        last_run_at=schedule.last_run_at.isoformat() if schedule.last_run_at else None,
+        next_run_at=schedule.next_run_at.isoformat(),
+        last_status=schedule.last_status,
+        last_message=schedule.last_message,
+    )
+
+
+@router.delete("/sync/{schedule_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_sync(
+    schedule_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> None:
+    from app.modules.data import sync
+
+    try:
+        sync.delete_schedule(session, principal, schedule_id)
+    except sync.ScheduleNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    session.commit()
+
+
+@router.post("/sync/{schedule_id}/run", summary="Run one schedule now")
+def run_sync_now(
+    schedule_id: uuid.UUID,
+    principal: Principal = Depends(require_permission("data.import")),
+    session: Session = Depends(get_db),
+) -> dict:
+    from app.modules.data import sync
+
+    try:
+        result = sync.run_now(session, principal, schedule_id)
+    except sync.ScheduleNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    session.commit()
+    return result
 
 
 class CorrectionBody(BaseModel):

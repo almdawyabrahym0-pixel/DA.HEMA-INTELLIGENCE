@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     tagline: str = "Turn Business Data Into Smarter Decisions."
     version: str = "0.1.0"
     environment: Environment = "local"
+    # Scheduled synchronisation: a background thread that runs due schedules.
+    sync_worker_enabled: bool = True
+    sync_worker_interval_seconds: int = 60
     debug: bool = False
     log_level: LogLevel = "INFO"
     api_v1_prefix: str = "/api/v1"

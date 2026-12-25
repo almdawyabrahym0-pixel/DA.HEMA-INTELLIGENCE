@@ -64,6 +64,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         bind=app.state.engine, expire_on_commit=False
     )
 
+    # Scheduled synchronisation runs in one background thread. It is off in
+    # tests, where a thread would race the test's own database, and can be
+    # turned off in any deployment with DAHEMA_SYNC_WORKER_ENABLED=false.
+    if settings.sync_worker_enabled and settings.environment != "test":
+        from app.core import worker as sync_worker
+
+        sync_worker.start(app.state.session_factory, settings.sync_worker_interval_seconds)
+
+        @app.on_event("shutdown")
+        def _stop_sync_worker() -> None:
+            sync_worker.stop()
+
     from app.core.headers import SecurityHeadersMiddleware
 
     app.add_middleware(RequestIDMiddleware)

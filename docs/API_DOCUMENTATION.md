@@ -44,6 +44,10 @@ Every endpoint is under `/api/v1` except `/health`. Authentication is a bearer t
 | DELETE | `/api/v1/data/sources/{source_id}` | Remove a source | sources |
 | POST | `/api/v1/data/sources/{source_id}/test` | Open a connection and record the result | sources |
 | POST | `/api/v1/data/sources/{source_id}/pull` | Read rows from a source into a new dataset | sources |
+| GET | `/api/v1/data/sync` | Scheduled reads of a source into a dataset | sync |
+| POST | `/api/v1/data/sync` | Read once now and repeat on a clock | sync |
+| DELETE | `/api/v1/data/sync/{schedule_id}` | Remove a schedule | sync |
+| POST | `/api/v1/data/sync/{schedule_id}/run` | Run one schedule now | sync |
 | POST | `/api/v1/data/datasets/{dataset_id}/reimport` | Import a new file over an existing dataset, keeping its runs | data |
 | POST | `/api/v1/data/datasets/{dataset_id}/corrections` | Propose a correction; it is applied only when approved on /decisions | data |
 | GET | `/api/v1/meta` | Build and capability metadata | meta |
