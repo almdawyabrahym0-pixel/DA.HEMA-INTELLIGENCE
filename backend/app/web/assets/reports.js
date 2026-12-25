@@ -158,6 +158,8 @@
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (body) {
         mailConfigured = !!(body && body.mail && body.mail.configured);
+        var row = document.getElementById("email-row");
+        if (row) row.className = mailConfigured ? "form-row" : "form-row hidden";
         var note = document.getElementById("mail-note");
         if (note) {
           note.textContent = mailConfigured ? "" : t("reports.mailOffNote");

@@ -20,6 +20,7 @@ WEB_DIR = Path(__file__).resolve().parent
 
 NAV_PLACEHOLDER = "<!--SHELL_NAV-->"
 SIDEBAR_PLACEHOLDER = "<!--SHELL_SIDEBAR-->"
+TOPLINE_PLACEHOLDER = "<!--SHELL_TOPLINE-->"
 
 # key, href, i18n key, English label
 MODULES: tuple[tuple[str, str, str, str], ...] = (
@@ -189,5 +190,8 @@ def render(page: str, active: str) -> HTMLResponse:
 
     if SIDEBAR_PLACEHOLDER in markup:
         markup = markup.replace(SIDEBAR_PLACEHOLDER, sidebar(active))
+
+    if TOPLINE_PLACEHOLDER in markup:
+        markup = markup.replace(TOPLINE_PLACEHOLDER, topline(active))
 
     return HTMLResponse(markup)
