@@ -70,6 +70,7 @@ def validate_spec(spec: dict[str, Any], columns: list[str]) -> dict[str, Any]:
     """Check a query against the dataset's columns before it runs."""
 
     group_by = spec.get("group_by")
+    group_by_2 = spec.get("group_by_2")
     metric = spec.get("metric")
     aggregation = spec.get("aggregation", "sum")
     filters = spec.get("filters") or []
@@ -77,6 +78,8 @@ def validate_spec(spec: dict[str, Any], columns: list[str]) -> dict[str, Any]:
 
     if group_by and group_by not in columns:
         raise DataError("unknown_column", f"This dataset has no column called {group_by}.", 422)
+    if group_by_2 and group_by_2 not in columns:
+        raise DataError("unknown_column", f"This dataset has no column called {group_by_2}.", 422)
     if aggregation not in AGGREGATIONS:
         raise DataError(
             "unknown_aggregation",
@@ -104,6 +107,7 @@ def validate_spec(spec: dict[str, Any], columns: list[str]) -> dict[str, Any]:
             )
     return {
         "group_by": group_by or None,
+        "group_by_2": group_by_2 or None,
         "metric": metric or None,
         "aggregation": aggregation,
         "filters": [
@@ -146,6 +150,8 @@ def run_query(
     kept = 0
     groups: dict[str, list[float]] = {}
     counts: dict[str, int] = {}
+    matrix: dict[tuple[str, str], list[float]] = {}
+    matrix_counts: dict[tuple[str, str], int] = {}
     for row in rows:
         if not all(
             _matches(value_of(row, item["column"]), item["operator"], item["value"])
@@ -155,10 +161,15 @@ def run_query(
         kept += 1
         key = str(value_of(row, checked["group_by"])).strip() if checked["group_by"] else "All rows"
         counts[key] = counts.get(key, 0) + 1
-        if checked["metric"]:
-            number = _number(value_of(row, checked["metric"]))
-            if number is not None:
-                groups.setdefault(key, []).append(number)
+        if checked["group_by_2"]:
+            column_key = str(value_of(row, checked["group_by_2"])).strip()
+            cell = (key, column_key)
+            matrix_counts[cell] = matrix_counts.get(cell, 0) + 1
+        number = _number(value_of(row, checked["metric"])) if checked["metric"] else None
+        if number is not None:
+            groups.setdefault(key, []).append(number)
+            if checked["group_by_2"]:
+                matrix.setdefault(cell, []).append(number)
 
     results = []
     for key, count in counts.items():
@@ -187,7 +198,38 @@ def run_query(
     results.sort(key=lambda item: (item["value"] is None, -(item["value"] or 0)))
     results = results[: checked["limit"]]
 
+    heatmap = None
+    if checked["group_by_2"]:
+        row_keys = [item["group"] for item in results]
+        column_keys: list[str] = []
+        for (_row, column) in matrix_counts:
+            if column not in column_keys:
+                column_keys.append(column)
+        column_keys.sort()
+
+        def _cell(row_key: str, column_key: str) -> float | None:
+            values = matrix.get((row_key, column_key), [])
+            count = matrix_counts.get((row_key, column_key), 0)
+            if checked["aggregation"] == "count":
+                return float(count)
+            if not values:
+                return None
+            if checked["aggregation"] == "sum":
+                return round(sum(values), 4)
+            if checked["aggregation"] == "average":
+                return round(sum(values) / len(values), 4)
+            if checked["aggregation"] == "min":
+                return min(values)
+            return max(values)
+
+        heatmap = {
+            "rows": row_keys,
+            "columns": column_keys,
+            "cells": [[_cell(row_key, column_key) for column_key in column_keys] for row_key in row_keys],
+        }
+
     return {
+        "heatmap": heatmap,
         "dataset_id": str(dataset.id),
         "dataset_name": dataset.name,
         "query": checked,

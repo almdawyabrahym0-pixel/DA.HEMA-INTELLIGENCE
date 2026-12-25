@@ -171,3 +171,52 @@ def test_a_saved_query_can_be_deleted(api_client, owner_headers, dataset):
     ).json()["id"]
     assert api_client.delete("/api/v1/analytics/queries/%s" % query_id, headers=owner_headers).status_code == 204
     assert api_client.get("/api/v1/analytics/queries", headers=owner_headers).json()["count"] == 0
+
+
+def test_a_second_grouping_produces_a_heatmap_matrix(api_client, owner_headers, dataset):
+    body = _run(
+        api_client,
+        owner_headers,
+        dataset["id"],
+        group_by="region",
+        group_by_2="item",
+        metric="revenue",
+        aggregation="sum",
+    ).json()
+    heatmap = body["heatmap"]
+    assert heatmap is not None
+    assert set(heatmap["rows"]) == {"North", "South"}
+    assert set(heatmap["columns"]) == {"A", "B", "C"}
+    north = heatmap["rows"].index("North")
+    a = heatmap["columns"].index("A")
+    assert heatmap["cells"][north][a] == 30.0
+    south = heatmap["rows"].index("South")
+    c = heatmap["columns"].index("C")
+    assert heatmap["cells"][south][c] == 20.0
+
+
+def test_a_heatmap_cell_with_no_numbers_is_empty_not_zero(api_client, owner_headers, dataset):
+    body = _run(
+        api_client,
+        owner_headers,
+        dataset["id"],
+        group_by="region",
+        group_by_2="item",
+        metric="units",
+        aggregation="sum",
+    ).json()
+    heatmap = body["heatmap"]
+    south = heatmap["rows"].index("South")
+    a = heatmap["columns"].index("A")
+    # item A in the South has an empty units cell
+    assert heatmap["cells"][south][a] is None
+
+
+def test_an_unknown_second_grouping_column_is_refused(api_client, owner_headers, dataset):
+    response = _run(api_client, owner_headers, dataset["id"], group_by="region", group_by_2="ghost")
+    assert response.status_code == 422
+
+
+def test_no_second_grouping_means_no_heatmap(api_client, owner_headers, dataset):
+    body = _run(api_client, owner_headers, dataset["id"], group_by="region", metric="revenue").json()
+    assert body["heatmap"] is None

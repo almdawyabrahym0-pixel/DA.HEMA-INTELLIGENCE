@@ -384,3 +384,11 @@ table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
 .status-critical { color: #fca5a5; }
 .status-below_target, .status-above_target { color: #cbd5e1; }
 .status-no_data { color: var(--faint); }
+/* Pie, stacked share and heatmap: SVG and CSS, no chart library */
+.legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-block-start: 10px; font-size: 13px; color: var(--muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 7px; }
+.legend-item i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.stacked-bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin-block-start: 6px; }
+.stacked-bar span { display: block; height: 100%; }
+.heatmap th { font-size: 12px; }
+.heatmap td { text-align: center; font-variant-numeric: tabular-nums; }

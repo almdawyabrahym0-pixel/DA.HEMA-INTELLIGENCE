@@ -59,6 +59,7 @@
     }
     return {
       group_by: document.getElementById("q-group").value || null,
+      group_by_2: document.getElementById("q-group2").value || null,
       metric: document.getElementById("q-metric").value || null,
       aggregation: document.getElementById("q-agg").value,
       filters: filters,
@@ -66,10 +67,82 @@
     };
   }
 
+  var PALETTE = ["#2563eb", "#22d3ee", "#a78bfa", "#34d399", "#fbbf24", "#f472b6", "#60a5fa", "#f87171"];
+
+  function renderPie(container, results) {
+    var total = results.reduce(function (sum, item) { return sum + (item.value || 0); }, 0);
+    if (total <= 0) { container.textContent = "Nothing to show: the values sum to zero."; return; }
+    var radius = 70;
+    var circumference = 2 * Math.PI * radius;
+    var offset = 0;
+    var svg = ['<svg viewBox="0 0 200 200" width="200" height="200" role="img">'];
+    results.forEach(function (item, index) {
+      var share = (item.value || 0) / total;
+      var length = share * circumference;
+      svg.push(
+        '<circle r="' + radius + '" cx="100" cy="100" fill="none" stroke="' +
+        PALETTE[index % PALETTE.length] + '" stroke-width="34" stroke-dasharray="' +
+        length.toFixed(2) + " " + (circumference - length).toFixed(2) +
+        '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 100 100)"></circle>'
+      );
+      offset += length;
+    });
+    svg.push("</svg>");
+    var legend = results.map(function (item, index) {
+      var share = Math.round(((item.value || 0) / total) * 1000) / 10;
+      return '<span class="legend-item"><i style="background:' + PALETTE[index % PALETTE.length] +
+        '"></i>' + item.group + " · " + share + "%</span>";
+    }).join("");
+    container.innerHTML = svg.join("") + '<div class="legend">' + legend + "</div>";
+  }
+
+  function renderStacked(container, results) {
+    var total = results.reduce(function (sum, item) { return sum + (item.value || 0); }, 0);
+    if (total <= 0) { container.textContent = "Nothing to show: the values sum to zero."; return; }
+    var bar = results.map(function (item, index) {
+      var share = ((item.value || 0) / total) * 100;
+      return '<span style="width:' + share.toFixed(2) + "%;background:" + PALETTE[index % PALETTE.length] +
+        '" title="' + item.group + ": " + (item.value || 0) + '"></span>';
+    }).join("");
+    var legend = results.map(function (item, index) {
+      return '<span class="legend-item"><i style="background:' + PALETTE[index % PALETTE.length] +
+        '"></i>' + item.group + "</span>";
+    }).join("");
+    container.innerHTML = '<div class="stacked-bar">' + bar + '</div><div class="legend">' + legend + "</div>";
+  }
+
+  function renderHeatmap(container, payload) {
+    var heatmap = payload.heatmap;
+    if (!heatmap || !heatmap.rows.length) {
+      container.textContent = "Choose a second group to draw a heatmap.";
+      return;
+    }
+    var values = [];
+    heatmap.cells.forEach(function (row) {
+      row.forEach(function (value) { if (value !== null) values.push(Math.abs(value)); });
+    });
+    var max = values.length ? Math.max.apply(null, values) : 0;
+    var html = ['<table class="grid heatmap"><thead><tr><th></th>'];
+    heatmap.columns.forEach(function (column) { html.push("<th>" + column + "</th>"); });
+    html.push("</tr></thead><tbody>");
+    heatmap.rows.forEach(function (rowKey, rowIndex) {
+      html.push("<tr><th>" + rowKey + "</th>");
+      heatmap.columns.forEach(function (column, columnIndex) {
+        var value = heatmap.cells[rowIndex][columnIndex];
+        var intensity = value === null || max === 0 ? 0 : Math.abs(value) / max;
+        var background = value === null ? "transparent" : "rgba(37, 99, 235, " + (0.12 + intensity * 0.68).toFixed(2) + ")";
+        html.push('<td style="background:' + background + '" dir="ltr">' + (value === null ? "—" : value) + "</td>");
+      });
+      html.push("</tr>");
+    });
+    html.push("</tbody></table>");
+    container.innerHTML = html.join("");
+  }
+
   function renderResult(payload) {
     var table = document.getElementById("q-table");
     var body = document.getElementById("q-body");
-    var chart = document.getElementById("q-chart");
+    var chart = document.getElementById("q-chart-area");
     var evidence = document.getElementById("q-evidence");
     body.innerHTML = "";
     chart.innerHTML = "";
@@ -85,6 +158,11 @@
       if (window.DAHEMA_UI) window.DAHEMA_UI.empty("q-empty", "", true);
       return;
     }
+
+    var chartType = document.getElementById("q-chart").value;
+    if (chartType === "pie") renderPie(chart, payload.results);
+    if (chartType === "stacked") renderStacked(chart, payload.results);
+    if (chartType === "heatmap") renderHeatmap(chart, payload);
     table.classList.remove("hidden");
     if (window.DAHEMA_UI) window.DAHEMA_UI.empty("q-empty", "", false);
 
@@ -94,6 +172,24 @@
     });
 
     payload.results.forEach(function (item) {
+      if (chartType === "bars") {
+        var line = document.createElement("div");
+        line.className = "bar-row";
+        var label = document.createElement("span");
+        label.className = "bar-label";
+        label.textContent = item.group;
+        var bar = document.createElement("span");
+        bar.className = "bar";
+        var width = item.value === null || max === 0 ? 0 : Math.round((Math.abs(item.value) / max) * 100);
+        bar.style.width = width + "%";
+        var number = document.createElement("span");
+        number.className = "bar-value";
+        number.textContent = item.value === null ? "—" : item.value;
+        line.appendChild(label);
+        line.appendChild(bar);
+        line.appendChild(number);
+        chart.appendChild(line);
+      }
       var row = document.createElement("tr");
       var value = item.value === null ? "—" : item.value;
       row.innerHTML =
@@ -101,23 +197,6 @@
         '<td dir="ltr">' + value + "</td>" +
         '<td dir="ltr">' + item.rows + "</td>";
       body.appendChild(row);
-
-      var line = document.createElement("div");
-      line.className = "bar-row";
-      var label = document.createElement("span");
-      label.className = "bar-label";
-      label.textContent = item.group;
-      var bar = document.createElement("span");
-      bar.className = "bar";
-      var width = item.value === null || max === 0 ? 0 : Math.round((Math.abs(item.value) / max) * 100);
-      bar.style.width = width + "%";
-      var number = document.createElement("span");
-      number.className = "bar-value";
-      number.textContent = item.value === null ? "—" : item.value;
-      line.appendChild(label);
-      line.appendChild(bar);
-      line.appendChild(number);
-      chart.appendChild(line);
     });
   }
 
@@ -306,6 +385,7 @@
       .then(function (dataset) {
         columns = (dataset.column_profiles || []).map(function (column) { return column.name; });
         fill(document.getElementById("q-group"), columns, "No grouping (one total)");
+        fill(document.getElementById("q-group2"), columns, "No second group");
         fill(document.getElementById("q-metric"), columns, "No value (count rows)");
         fill(document.getElementById("q-filter-column"), columns, "No filter");
       })

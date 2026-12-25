@@ -19,6 +19,7 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 class QuerySpec(BaseModel):
     group_by: str | None = None
+    group_by_2: str | None = None
     metric: str | None = None
     aggregation: str = "sum"
     filters: list[dict[str, Any]] = Field(default_factory=list)

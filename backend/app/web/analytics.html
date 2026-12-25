@@ -27,6 +27,15 @@
       <select id="q-group" class="mini-input"></select>
       <label for="q-metric" data-i18n="builder.metric">Value</label>
       <select id="q-metric" class="mini-input"></select>
+      <label for="q-group2" data-i18n="builder.group2">Second group (heatmap)</label>
+      <select id="q-group2" class="mini-input"></select>
+      <label for="q-chart" data-i18n="builder.chart">Chart</label>
+      <select id="q-chart" class="mini-input">
+        <option value="bars" data-i18n="builder.chart.bars">Bars</option>
+        <option value="pie" data-i18n="builder.chart.pie">Pie</option>
+        <option value="stacked" data-i18n="builder.chart.stacked">Stacked share</option>
+        <option value="heatmap" data-i18n="builder.chart.heatmap">Heatmap</option>
+      </select>
       <label for="q-agg" data-i18n="builder.aggregation">Aggregation</label>
       <select id="q-agg" class="mini-input">
         <option value="sum">Sum</option>
@@ -59,7 +68,7 @@
       <h2 data-i18n="builder.result.title">Result</h2>
       <p id="q-evidence" data-i18n="builder.result.sub">Run a query to see its rows.</p>
     </div>
-    <div id="q-chart" class="bars"></div>
+    <div id="q-chart-area" class="bars"></div>
     <table class="grid hidden" id="q-table">
       <thead>
         <tr>
