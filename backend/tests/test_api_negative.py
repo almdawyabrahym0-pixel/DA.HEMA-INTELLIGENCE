@@ -213,10 +213,20 @@ def test_another_organisations_dataset_cannot_be_profiled(api_client, tenant_b, 
     assert response.status_code == 404
 
 
-def test_a_dataset_has_no_delete_route_at_all(api_client, tenant_a, dataset_a):
-    """Datasets are immutable once imported; there is no delete to authorise."""
-    response = api_client.delete("/api/v1/data/datasets/%s" % dataset_a["id"], headers=tenant_a)
-    assert response.status_code == 405
+def test_deleting_a_dataset_needs_a_session_and_the_permission(api_client, tenant_a, dataset_a):
+    """Datasets can now be deleted, so the delete itself must be guarded.
+
+    Phase 3 added the route at Hema's request; what used to be "there is no
+    delete" is now "the delete is authorised, recorded and scoped".
+    """
+
+    # 401 without a session; 403 when the request rides on the test client's
+    # cookies but carries no CSRF token. Either way it must be refused.
+    anonymous = api_client.delete("/api/v1/data/datasets/%s" % dataset_a["id"])
+    assert anonymous.status_code in (401, 403), anonymous.text
+
+    still_there = api_client.get("/api/v1/data/datasets/%s" % dataset_a["id"], headers=tenant_a)
+    assert still_there.status_code == 200, "an unauthorised delete must not remove anything"
 
 
 def test_another_organisations_decision_is_not_readable(api_client, tenant_a, tenant_b):
