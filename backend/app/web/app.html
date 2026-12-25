@@ -61,13 +61,10 @@
         </ol>
       </section>
 
-      <div class="kpis" id="kpis">
-        <div class="kpi"><div class="label" data-i18n="app.kpi.datasets">Datasets</div><div class="value" id="kpi-datasets" data-i18n="app.nodata">No data</div></div>
-        <div class="kpi"><div class="label" data-i18n="app.kpi.rows">Rows imported</div><div class="value" id="kpi-rows" data-i18n="app.nodata">No data</div></div>
-        <div class="kpi"><div class="label" data-i18n="app.kpi.quality">Data quality</div><div class="value" id="kpi-quality" data-i18n="app.nodata">No data</div></div>
-        <div class="kpi"><div class="label" data-i18n="app.kpi.measure">Total</div><div class="value" id="kpi-measure" data-i18n="app.nodata">No data</div></div>
-      </div>
-
+      <!-- One strip of organisation totals, and it lives in the overview panel
+           below. A second strip used to sit here reading the newest dataset
+           while the panel counted the whole organisation, so the same label
+           showed two different numbers on one screen (review item 3). -->
       <section class="panel" id="overview-panel">
         <div class="panel-head">
           <h2 data-i18n="ov.title">The organisation at a glance</h2>
@@ -75,8 +72,8 @@
         </div>
         <div class="kpis" id="ov-cards"></div>
         <div id="ov-health" class="muted" style="margin-block-start:14px"></div>
-        <h3 data-i18n="ov.activity">Recent activity</h3>
-        <div id="ov-activity"></div>
+        <!-- The events are listed once, in the audit trail section below; this
+             panel used to repeat the same five rows (review item 15). -->
       </section>
 
       <section class="panel" id="data">

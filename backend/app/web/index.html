@@ -33,10 +33,11 @@
           <h1 class="display" data-i18n="hero.title">Turn business data into smarter decisions.</h1>
           <p class="lede" data-i18n="hero.body">DA.HEMA Intelligence reads your operational data, forecasts what is coming, computes the best feasible action under your real constraints, and puts that decision in front of a named person to approve.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="/login" data-i18n="hero.primary">Sign in to the platform</a>
+            <a class="btn btn-primary" href="/signup" data-i18n="hero.primary">Create an account</a>
+            <a class="btn btn-ghost" href="/login" data-i18n="hero.signin">Sign in</a>
             <a class="btn btn-ghost" href="#product" data-i18n="hero.secondary">See the product</a>
           </div>
-          <p class="fineprint" data-i18n="hero.note">Zero budget, open source, runs locally. No paid API, no external model endpoint.</p>
+          <p class="fineprint" data-i18n="hero.note">Hosted and open source. Your files and figures live in your own organisation's database on the server, not in your browser. No paid API, no external model endpoint.</p>
         </div>
         <div class="preview-frame">
           <div class="preview-bar"><i></i><i></i><i></i></div>
@@ -58,7 +59,7 @@
       <div class="grid three">
         <article class="card"><h3 data-i18n="preview.p1.title">Real authentication</h3><p data-i18n="preview.p1.body">The session behind this screenshot came from the login endpoint, not from a fixture. Roles and permissions are enforced on the server.</p></article>
         <article class="card"><h3 data-i18n="preview.p2.title">Real audit trail</h3><p data-i18n="preview.p2.body">Every sign-in, membership change and refused action is recorded, and the records cannot be edited or deleted.</p></article>
-        <article class="card"><h3 data-i18n="preview.p3.title">Empty on purpose</h3><p data-i18n="preview.p3.body">The KPI cards say "No data" because the analytics module does not exist yet. We would rather show an empty state than a fake number.</p></article>
+        <article class="card"><h3 data-i18n="preview.p3.title">Empty until you import</h3><p data-i18n="preview.p3.body">Import a file and the figures appear. A number nobody measured says "Not available" instead of showing a zero, so an empty workspace can never look like a business with no sales.</p></article>
       </div>
     </div>
   </section>
@@ -116,7 +117,7 @@
     <div class="wrap band-inner">
       <p class="eyebrow" data-i18n="trust.eyebrow">Security and trust</p>
       <h2 class="section" data-i18n="trust.title">Nothing here is claimed before it runs.</h2>
-      <p class="section-body" data-i18n="trust.body">This is an early product and it says so. The foundation is tested; the business modules are not built yet. What exists is verified, and what does not exist is listed as missing.</p>
+      <p class="section-body" data-i18n="trust.body">Import, quality, analytics, forecasting, optimisation and decisions all work today, and each one shows the evidence behind its number. This is an early product, and where something is missing the interface says so instead of inventing a figure.</p>
       <div class="grid three">
         <article class="card"><h3 data-i18n="trust.p1.title">Tenant isolation in the database</h3><p data-i18n="trust.p1.body">Every tenant-owned row carries its organisation, enforced on the server and covered by tests that attempt cross-tenant reads.</p></article>
         <article class="card"><h3 data-i18n="trust.p2.title">Append-only audit trail</h3><p data-i18n="trust.p2.body">Sign-ins, changes and refused actions are recorded, and the records refuse to be updated or deleted.</p></article>
@@ -128,15 +129,15 @@
   <section class="band alt" id="pricing">
     <div class="wrap band-inner">
       <p class="eyebrow" data-i18n="pricing.eyebrow">Pricing plans</p>
-      <h2 class="section" data-i18n="pricing.title">Start on the free plan while the platform is being built.</h2>
-      <p class="section-body" data-i18n="pricing.body">There is no billing system yet, so nothing on this page can be bought. The plans below describe how the product is meant to be offered once the business modules exist.</p>
+      <h2 class="section" data-i18n="pricing.title">Free to use while it is in early access.</h2>
+      <p class="section-body" data-i18n="pricing.body">Everything on this site is free right now: create an account and use the whole product. There is no card, no trial clock and no billing system. The two paid plans are what we intend to offer later; they cannot be bought today.</p>
       <div class="plans">
         <div class="plan">
           <h3 data-i18n="pricing.p1.name">Starter</h3>
           <div class="price" data-i18n="pricing.p1.price">Free</div>
-          <p class="note" data-i18n="pricing.p1.note">Self-hosted, one organisation, everything that exists today.</p>
+          <p class="note" data-i18n="pricing.p1.note">Hosted for you, one organisation, the whole product as it exists today.</p>
           <ul>
-            <li data-i18n="pricing.p1.f1">Full platform, run locally</li>
+            <li data-i18n="pricing.p1.f1">Every module: import, quality, analytics, forecasting, optimisation, decisions</li>
             <li data-i18n="pricing.p1.f2">One organisation, unlimited users</li>
             <li data-i18n="pricing.p1.f3">Audit trail and role-based access</li>
           </ul>
@@ -151,7 +152,7 @@
             <li data-i18n="pricing.p2.f2">Forecasting and optimisation engines</li>
             <li data-i18n="pricing.p2.f3">Decision approvals with outcome tracking</li>
           </ul>
-          <a class="btn btn-ghost" href="#faq" data-i18n="pricing.soon">Not available yet</a>
+          <a class="btn btn-ghost" href="/signup" data-i18n="pricing.ctaFree">Use the free plan</a>
         </div>
         <div class="plan">
           <h3 data-i18n="pricing.p3.name">Enterprise</h3>
@@ -162,7 +163,7 @@
             <li data-i18n="pricing.p3.f2">Row-level security policies</li>
             <li data-i18n="pricing.p3.f3">Backup, restore and audit export</li>
           </ul>
-          <a class="btn btn-ghost" href="#faq" data-i18n="pricing.soon">Not available yet</a>
+          <a class="btn btn-ghost" href="/signup" data-i18n="pricing.ctaFree">Use the free plan</a>
         </div>
       </div>
       <p class="plans-note" data-i18n="pricing.note">No payment system exists. No price is being charged, and no trial or card is requested anywhere on this site.</p>
@@ -174,9 +175,9 @@
       <p class="eyebrow" data-i18n="faq.eyebrow">FAQ</p>
       <h2 class="section" data-i18n="faq.title">The questions this product should answer about itself.</h2>
       <div class="faq">
-        <details><summary data-i18n="faq.q1">Is this a finished product?</summary><p data-i18n="faq.a1">No. The identity, tenancy, roles and audit foundation is built and tested. Data ingestion, analytics, forecasting, optimisation and decision management are not built yet, and the site says so instead of pretending otherwise.</p></details>
-        <details><summary data-i18n="faq.q2">Where does my data go?</summary><p data-i18n="faq.a2">Nowhere. The platform runs on your machine with a local SQLite database. There is no external API call, no paid model endpoint and no telemetry.</p></details>
-        <details><summary data-i18n="faq.q3">Can I trust the numbers?</summary><p data-i18n="faq.a3">Only what has been measured. Every forecast must report its error on a holdout window next to a naive baseline, and every optimisation must report a real solver status. Where a module does not exist, the interface shows an empty state rather than a number.</p></details>
+        <details><summary data-i18n="faq.q1">Is this a finished product?</summary><p data-i18n="faq.a1">It is an early product with a working product inside it. You can create an account, import CSV or Excel files, read a data-quality report, build queries and KPIs, forecast, compute reorder points and purchase plans, propose a decision and approve it. What is still missing is listed openly in the documentation: branches and departments have no screen yet, and no third-party security audit has been run.</p></details>
+        <details><summary data-i18n="faq.q2">Where does my data go?</summary><p data-i18n="faq.a2">Into your own organisation's database on this server, and nowhere else. Each organisation is isolated: every row carries its organisation and the server enforces it, with tests that attempt cross-tenant reads. Your files are not sent to an external model, there is no paid API call and there is no telemetry. You can delete a file at any time and it goes with its rows.</p></details>
+        <details><summary data-i18n="faq.q3">Can I trust the numbers?</summary><p data-i18n="faq.a3">Only what has been measured. Every forecast reports its error on a holdout window next to a naive baseline, and every optimisation reports its solver status and objective value. A figure the data cannot support says "Not available" rather than showing a zero.</p></details>
         <details><summary data-i18n="faq.q4">Does it work in Arabic?</summary><p data-i18n="faq.a4">Yes. The interface is English by default and switches to Arabic with a genuine right-to-left layout, not just translated text.</p></details>
         <details><summary data-i18n="faq.q5">What does it cost?</summary><p data-i18n="faq.a5">Nothing today. There is no billing system, and the code is open source. The paid plans are described as planned, not as available.</p></details>
       </div>
@@ -187,8 +188,8 @@
     <div class="wrap band-inner">
       <div class="cta">
         <h2 data-i18n="cta.title">See what is actually built.</h2>
-        <p data-i18n="cta.body">The platform is running locally with a tested API. Sign in, or read the documentation before you trust a single number.</p>
-        <a class="btn btn-light" href="/login" data-i18n="cta.action">Sign in</a>
+        <p data-i18n="cta.body">Create an account and import your own file. Every number you see comes with the rows behind it, so you can check it before you trust it.</p>
+        <a class="btn btn-light" href="/signup" data-i18n="cta.action">Create an account</a>
       </div>
     </div>
   </section>
@@ -196,7 +197,7 @@
 
 <footer class="site">
   <div class="wrap footer-inner">
-    <span>© 2026 DA.HEMA Intelligence. <span data-i18n="footer.note">Open source, zero budget, local first.</span></span>
+    <span>© 2026 DA.HEMA Intelligence. <span data-i18n="footer.note">Open source, hosted, free while in early access.</span></span>
     <a href="/docs" data-i18n="footer.docs">API documentation</a>
   </div>
 </footer>

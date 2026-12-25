@@ -16,7 +16,8 @@ from __future__ import annotations
 import pathlib
 import re
 
-STYLES = pathlib.Path(__file__).resolve().parents[1] / "app" / "web" / "assets" / "styles.css"
+WEB = pathlib.Path(__file__).resolve().parents[1] / "app" / "web"
+STYLES = WEB / "assets" / "styles.css"
 
 
 def test_the_top_bar_wraps_below_a_narrow_width():
@@ -120,3 +121,35 @@ def test_no_page_repeats_an_element_id():
         ids = re.findall(r'\sid="([^"]+)"', page.read_text(encoding="utf-8"))
         dupes = sorted({i for i in ids if ids.count(i) > 1})
         assert not dupes, "%s repeats these ids: %s (BUG-QA-002)" % (page.name, dupes)
+
+
+def test_the_overview_page_counts_one_thing_one_way():
+    """Review item 3: the page showed "Rows imported 60" in a strip at the top
+    and "Records 120" in the panel below it.
+
+    The strip counted the newest dataset and the panel counted the whole
+    organisation, so two figures with the same meaning disagreed on one screen.
+    The strip is gone; the organisation totals are drawn once, from one
+    endpoint. This test fails if a second strip or a second source comes back.
+    """
+
+    page = (WEB / "app.html").read_text(encoding="utf-8")
+    for stale in ("kpi-datasets", "kpi-rows", "kpi-quality", "kpi-measure"):
+        assert 'id="%s"' % stale not in page, (
+            "%s is back on the overview page: a dataset-scoped figure sitting "
+            "next to the organisation totals" % stale
+        )
+    assert page.count('id="ov-cards"') == 1, "the organisation totals are drawn in one place"
+
+    script = (WEB / "assets" / "data.js").read_text(encoding="utf-8")
+    assert script.count('fetch("/api/v1/overview"') == 1, (
+        "every organisation figure must come from the one overview endpoint"
+    )
+
+
+def test_the_overview_lists_its_events_once():
+    """Review item 15: "Recent activity" repeated the audit trail's own rows."""
+
+    page = (WEB / "app.html").read_text(encoding="utf-8")
+    assert 'id="ov-activity"' not in page, "the event list is repeated on the overview page"
+    assert 'id="audit-wrap"' in page, "the audit trail is the one place events are listed"

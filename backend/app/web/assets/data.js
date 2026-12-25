@@ -311,6 +311,7 @@
             if (state.current && state.current.id === dataset.id) state.current = null;
             clearAfterDelete();
             loadDatasets();
+            loadOverview();  // the totals changed; recount instead of leaving the old ones
             alertBox(t("data.delete.done"), "good");
           }).catch(function () {
             alertBox(t("data.delete.failed"), "bad");
