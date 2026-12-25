@@ -87,3 +87,32 @@ def test_every_signed_in_page_uses_one_sidebar(api_client):
         assert 'class="nav-modules"' in html, "no module navigation on " + path
         # Every module link is still there: nothing was removed by unifying.
         assert len(re.findall(r'<a href="/(app|executive|analytics|planning|reports|quality|sources|sync|decisions|alerts|members|integrations|settings|docs)"', html)) >= 14
+
+
+def test_the_overview_offers_guidance_instead_of_empty_figures(api_client):
+    """A brand new organisation must see what to do next, not a wall of zeros."""
+
+    html = api_client.get("/app").text
+    assert 'class="welcome"' in html
+    assert 'class="quick"' in html
+    assert 'id="onboarding"' in html
+    assert html.count('class="onboard-steps"') == 1
+    # three steps, each with a real destination
+    for href in ('href="#data"', 'href="/sources"', 'href="/analytics"'):
+        assert href in html
+
+
+def test_the_onboarding_switch_is_wired_to_the_dataset_list(api_client):
+    """data.js decides, app.js shows: a page with data hides the guidance."""
+
+    data_js = api_client.get("/assets/data.js").text
+    app_js = api_client.get("/assets/app.js").text
+    assert "window.DAHEMA_ONBOARDING" in data_js
+    assert "window.DAHEMA_ONBOARDING =" in app_js
+
+
+def test_the_onboarding_text_is_translated(api_client):
+    body = api_client.get("/assets/i18n.js").text
+    for key in ("onboard.title", "onboard.sub", "onboard.step1.t", "onboard.step3.go", "welcome.quick.import"):
+        assert '"%s"' % key in body
+    assert "ابدأ من هنا" in body

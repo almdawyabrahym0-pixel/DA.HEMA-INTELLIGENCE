@@ -212,6 +212,7 @@
         var counter = document.getElementById("kpi-datasets");
         if (counter) counter.textContent = state.datasets.length ? number(state.datasets.length) : t("app.nodata");
         renderDatasets();
+        if (window.DAHEMA_ONBOARDING) window.DAHEMA_ONBOARDING(state.datasets.length);
         // Open the newest dataset straight away so the page shows real numbers
         // instead of an empty shell when data already exists.
         if (!state.current && state.datasets.length) openDataset(state.datasets[0].id);

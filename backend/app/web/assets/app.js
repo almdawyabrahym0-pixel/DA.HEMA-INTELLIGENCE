@@ -201,6 +201,15 @@
       });
   }
 
+  /* The overview shows guidance instead of a wall of "No data" while the
+     organisation has nothing in it. data.js calls this once it knows how many
+     datasets exist. */
+  window.DAHEMA_ONBOARDING = function (count) {
+    var box = document.getElementById("onboarding");
+    if (!box) return;
+    box.classList.toggle("hidden", count > 0);
+  };
+
   function loadAudit(principal) {
     var wrap = document.getElementById("audit-wrap");
     var note = document.getElementById("audit-note");

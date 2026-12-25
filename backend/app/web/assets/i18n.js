@@ -1488,3 +1488,39 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "builder.op.is_empty": "فاضي",
   "invite.submit": "اقبل وادخل"
 });
+
+Object.assign(window.DAHEMA_I18N["en"], {
+  "welcome.quick.import": "Import a file",
+  "welcome.quick.analytics": "Build a query",
+  "welcome.quick.planning": "Forecast",
+  "welcome.quick.reports": "Reports",
+  "onboard.title": "Start here",
+  "onboard.sub": "Nothing has been imported yet, so there is nothing to measure. Three steps and this page fills itself from your own data.",
+  "onboard.step1.t": "Import your first file",
+  "onboard.step1.d": "A CSV, Excel or JSON file. Drop it on the panel below; you see the quality report before anything is analysed.",
+  "onboard.step1.go": "Go to Import data",
+  "onboard.step2.t": "Connect a source, if you have one",
+  "onboard.step2.d": "Read straight from your own database on a schedule instead of uploading files by hand.",
+  "onboard.step2.go": "Open Data sources",
+  "onboard.step3.t": "Ask your first question",
+  "onboard.step3.d": "Group a dataset by a column and add up another. Every result says how many rows it read.",
+  "onboard.step3.go": "Open Analytics"
+});
+
+Object.assign(window.DAHEMA_I18N["ar"], {
+  "welcome.quick.import": "ارفع ملف",
+  "welcome.quick.analytics": "اعمل استعلام",
+  "welcome.quick.planning": "توقّع",
+  "welcome.quick.reports": "التقارير",
+  "onboard.title": "ابدأ من هنا",
+  "onboard.sub": "مافيش أي بيانات مرفوعة لسه، فمافيش حاجة تتقاس. تلات خطوات والصفحة دي هتتملى من بياناتك انت.",
+  "onboard.step1.t": "ارفع أول ملف",
+  "onboard.step1.d": "ملف CSV أو Excel أو JSON. اسحبه على اللوحة اللي تحت، وهتشوف تقرير الجودة قبل أي تحليل.",
+  "onboard.step1.go": "روح لاستيراد البيانات",
+  "onboard.step2.t": "وصّل مصدر لو عندك واحد",
+  "onboard.step2.d": "اقرا من قاعدة بياناتك على ميعاد بدل ما ترفع ملفات بإيدك كل مرة.",
+  "onboard.step2.go": "افتح مصادر البيانات",
+  "onboard.step3.t": "اسأل أول سؤال",
+  "onboard.step3.d": "جمّع الملف حسب عمود، واجمع عمود تاني. وكل نتيجة بتقولك قرا كام صف.",
+  "onboard.step3.go": "افتح التحليلات"
+});

@@ -26,8 +26,40 @@
     </div>
 
     <div class="content">
-      <h1 class="page" data-i18n="app.title">Overview</h1>
-      <p class="page-sub" data-i18n="app.sub">A summary of the business. Every figure below stays empty until the data modules exist.</p>
+      <section class="welcome">
+        <div class="welcome-copy">
+          <h1 class="page" data-i18n="app.title">Overview</h1>
+          <p class="page-sub" data-i18n="app.sub">A summary of the business. Every figure below stays empty until the data modules exist.</p>
+        </div>
+        <nav class="quick" aria-label="Quick actions">
+          <a class="btn btn-primary" href="#data" data-i18n="welcome.quick.import">Import a file</a>
+          <a class="btn btn-ghost" href="/analytics" data-i18n="welcome.quick.analytics">Build a query</a>
+          <a class="btn btn-ghost" href="/planning" data-i18n="welcome.quick.planning">Forecast</a>
+          <a class="btn btn-ghost" href="/reports" data-i18n="welcome.quick.reports">Reports</a>
+        </nav>
+      </section>
+
+      <section class="onboarding hidden" id="onboarding">
+        <h2 data-i18n="onboard.title">Start here</h2>
+        <p class="muted" data-i18n="onboard.sub">Nothing has been imported yet, so there is nothing to measure. Three steps and this page fills itself from your own data.</p>
+        <ol class="onboard-steps">
+          <li>
+            <strong data-i18n="onboard.step1.t">Import your first file</strong>
+            <span data-i18n="onboard.step1.d">A CSV, Excel or JSON file. Drop it on the panel below; you see the quality report before anything is analysed.</span>
+            <a class="link-quiet" href="#data" data-i18n="onboard.step1.go">Go to Import data</a>
+          </li>
+          <li>
+            <strong data-i18n="onboard.step2.t">Connect a source, if you have one</strong>
+            <span data-i18n="onboard.step2.d">Read straight from your own database on a schedule instead of uploading files by hand.</span>
+            <a class="link-quiet" href="/sources" data-i18n="onboard.step2.go">Open Data sources</a>
+          </li>
+          <li>
+            <strong data-i18n="onboard.step3.t">Ask your first question</strong>
+            <span data-i18n="onboard.step3.d">Group a dataset by a column and add up another. Every result says how many rows it read.</span>
+            <a class="link-quiet" href="/analytics" data-i18n="onboard.step3.go">Open Analytics</a>
+          </li>
+        </ol>
+      </section>
 
       <div class="kpis" id="kpis">
         <div class="kpi"><div class="label" data-i18n="app.kpi.datasets">Datasets</div><div class="value" id="kpi-datasets" data-i18n="app.nodata">No data</div></div>
