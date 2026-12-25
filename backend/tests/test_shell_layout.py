@@ -43,3 +43,33 @@ def test_the_identity_is_allowed_to_shrink():
         "the identity block must be allowed to shrink, or it will push the "
         "language switch off the edge (BUG-010)"
     )
+
+
+def test_the_design_tokens_are_defined(api_client):
+    """The palette lives in one place: :root. A page or rule that hardcodes a
+    brand colour drifts the moment the palette changes."""
+
+    css = api_client.get("/assets/styles.css")
+    assert css.status_code == 200
+    body = css.text
+    for token in (
+        "--ink-900: #07111F",
+        "--ink-800: #0B1728",
+        "--ink-700: #102238",
+        "--ink-600: #162B43",
+        "--blue-600: #2563EB",
+        "--blue-500: #3B82F6",
+        "--cyan-500: #06B6D4",
+        "--paper: #F8FAFC",
+        "--slate-400: #94A3B8",
+    ):
+        assert token in body, "missing design token: " + token
+
+
+def test_the_old_token_names_still_point_at_the_palette(api_client):
+    """Existing rules use --navy-900 and --electric; they must keep working."""
+
+    body = api_client.get("/assets/styles.css").text
+    assert "--navy-900: var(--ink-900)" in body
+    assert "--electric: var(--blue-600)" in body
+    assert "--cyan: var(--cyan-500)" in body

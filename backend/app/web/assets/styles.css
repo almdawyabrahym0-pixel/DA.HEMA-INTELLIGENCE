@@ -466,3 +466,164 @@ table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
   .topline { flex-wrap: wrap; row-gap: 8px; }
   .who { flex-wrap: wrap; row-gap: 6px; max-width: 100%; min-width: 0; }
 }
+
+/* ==========================================================================
+   Enterprise design system, layer 2
+   Additive only: new tokens, the old names mapped onto them, and refinements
+   to components that already exist. No selector here removes a page's
+   behaviour; every rule can be deleted to return to the previous look.
+   ========================================================================== */
+:root {
+  --ink-900: #07111F;
+  --ink-800: #0B1728;
+  --ink-700: #102238;
+  --ink-600: #162B43;
+  --blue-600: #2563EB;
+  --blue-500: #3B82F6;
+  --cyan-500: #06B6D4;
+  --paper: #F8FAFC;
+  --slate-400: #94A3B8;
+  --slate-300: #CBD5E1;
+  --line-strong: rgba(148, 163, 184, 0.22);
+  --shadow-sm: 0 1px 2px rgba(2, 8, 20, 0.40);
+  --shadow-md: 0 10px 30px rgba(2, 8, 20, 0.35);
+  --shadow-lg: 0 24px 60px rgba(2, 8, 20, 0.45);
+  --ring: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --radius-sm: 12px;
+  --radius-lg: 22px;
+
+  /* the previous names, pointed at the new palette */
+  --navy-900: var(--ink-900);
+  --navy-800: var(--ink-800);
+  --navy-700: var(--ink-700);
+  --electric: var(--blue-600);
+  --electric-soft: rgba(37, 99, 235, 0.18);
+  --cyan: var(--cyan-500);
+  --text: var(--paper);
+  --muted: var(--slate-400);
+  --faint: #64748B;
+  --line: rgba(148, 163, 184, 0.14);
+  --panel: linear-gradient(180deg, rgba(22, 43, 67, 0.55), rgba(11, 23, 40, 0.78));
+}
+
+body {
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(37, 99, 235, 0.10), transparent 55%),
+    var(--ink-900);
+  color: var(--paper);
+}
+
+::selection { background: rgba(37, 99, 235, 0.35); color: #fff; }
+
+/* Scrollbars that belong to the product rather than the operating system */
+* { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.35) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); background-clip: content-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* Focus: visible for keyboards, quiet for mice */
+:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--radius-sm); }
+
+/* ---------- surfaces ---------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius);
+}
+.panel-head h2 { color: var(--paper); letter-spacing: -0.01em; }
+.card {
+  background: linear-gradient(180deg, rgba(22, 43, 67, 0.70), rgba(11, 23, 40, 0.80));
+  border-color: var(--line-strong);
+  transition: transform .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.card:hover { transform: translateY(-2px); border-color: rgba(37, 99, 235, 0.45); box-shadow: var(--shadow-md); }
+
+/* ---------- buttons ---------- */
+.btn {
+  transition: background .18s var(--ease), border-color .18s var(--ease), transform .12s var(--ease), box-shadow .18s var(--ease), color .18s var(--ease);
+  font-weight: 550;
+}
+.btn:active { transform: translateY(0) scale(0.99); }
+.btn:disabled, .btn[disabled] { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-primary {
+  background: linear-gradient(180deg, var(--blue-500), var(--blue-600));
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.btn-primary:hover { background: linear-gradient(180deg, #4b8dfb, var(--blue-500)); box-shadow: 0 10px 26px rgba(37, 99, 235, 0.40); }
+.btn-ghost { border-color: var(--line-strong); color: var(--slate-300); }
+.btn-ghost:hover { border-color: rgba(148, 163, 184, 0.45); color: var(--paper); background: rgba(148, 163, 184, 0.06); }
+
+/* ---------- forms ---------- */
+.field > span, label.field > span { color: var(--slate-400); font-weight: 500; }
+.field input, .field select, .field textarea,
+.filters input, .filters select {
+  background: var(--ink-900);
+  border: 1px solid var(--line-strong);
+  color: var(--paper);
+  border-radius: var(--radius-sm);
+  transition: border-color .16s var(--ease), box-shadow .16s var(--ease), background .16s var(--ease);
+}
+.field input:hover, .field select:hover, .field textarea:hover,
+.filters input:hover, .filters select:hover { border-color: rgba(148, 163, 184, 0.38); }
+.field input:focus, .field select:focus, .field textarea:focus,
+.filters input:focus, .filters select:focus {
+  border-color: var(--blue-500);
+  box-shadow: var(--ring);
+  background: var(--ink-800);
+}
+input::placeholder, textarea::placeholder { color: rgba(148, 163, 184, 0.65); }
+
+/* ---------- tables ---------- */
+table.grid th {
+  color: var(--slate-400);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  background: rgba(148, 163, 184, 0.05);
+  border-block-end: 1px solid var(--line-strong);
+}
+table.grid td { border-block-end: 1px solid rgba(148, 163, 184, 0.10); color: var(--slate-300); }
+table.grid tbody tr { transition: background .14s var(--ease); }
+table.grid tbody tr:hover { background: rgba(37, 99, 235, 0.10); }
+table.grid td:first-child, table.grid th:first-child { padding-inline-start: 16px; }
+table.audit td { color: var(--slate-300); }
+
+/* ---------- KPI cards ---------- */
+.kpi {
+  background: linear-gradient(180deg, rgba(22, 43, 67, 0.72), rgba(11, 23, 40, 0.85));
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-sm);
+  transition: transform .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.kpi:hover { transform: translateY(-2px); border-color: rgba(37, 99, 235, 0.40); box-shadow: var(--shadow-md); }
+.kpi .label { color: var(--slate-400); letter-spacing: 0.01em; }
+.kpi .value { color: var(--paper); font-weight: 600; letter-spacing: -0.01em; }
+
+/* ---------- shell ---------- */
+.sidebar { background: rgba(11, 23, 40, 0.55); }
+.sidebar nav a { color: var(--slate-300); transition: background .16s var(--ease), color .16s var(--ease); }
+.sidebar nav a:hover { background: rgba(148, 163, 184, 0.08); color: var(--paper); }
+.sidebar nav a.active {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.22), rgba(37, 99, 235, 0.06));
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.40), inset 3px 0 0 var(--blue-500);
+}
+.topline { background: rgba(7, 17, 31, 0.72); backdrop-filter: blur(8px); border-block-end: 1px solid var(--line-strong); }
+.nav a { transition: color .16s var(--ease); }
+.nav a:hover { color: var(--paper); }
+
+/* ---------- empty states ---------- */
+.empty {
+  border: 1px dashed rgba(148, 163, 184, 0.28);
+  background: rgba(22, 43, 67, 0.30);
+  border-radius: var(--radius);
+  color: var(--slate-400);
+}
+
+/* ---------- motion, for people who want it ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
