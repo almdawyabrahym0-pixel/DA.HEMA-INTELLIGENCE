@@ -11,6 +11,16 @@ import pytest
 from app.modules.identity.auth import create_organization, create_user
 
 
+@pytest.fixture(autouse=True)
+def _signed_in_pages(api_client, session):
+    """These tests read pages, and pages now need a session (QA-011)."""
+
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+
+
+
 @pytest.fixture()
 def owner_headers(api_client, session, seeded):
     user = create_user(
@@ -81,6 +91,7 @@ def test_a_second_upload_is_its_own_dataset_until_a_reimport_exists(api_client, 
 
 
 def test_the_quality_endpoint_needs_a_token(api_client):
+    api_client.cookies.clear()
     assert api_client.get("/api/v1/data/quality").status_code == 401
 
 

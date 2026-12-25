@@ -29,6 +29,34 @@ def settings(tmp_path: Path) -> Settings:
     )
 
 
+def sign_in_for_pages(api_client, session):
+    """Give the test client a real session, for tests that read a signed-in page.
+
+    Internal pages are now refused by the server without a session (QA-011), so
+    a test that wants to read one has to sign in first, exactly like a person.
+    """
+
+    from app.modules.identity.auth import create_organization, create_user
+    from app.modules.identity.seed import seed_reference_data
+
+    # The roles have to exist before anybody can be made an owner of anything.
+    seed_reference_data(session)
+    user = create_user(
+        session,
+        email="page-reader@test.local",
+        full_name="Page Reader",
+        password="correct horse battery",
+    )
+    create_organization(session, name="Page Co", slug="page-co", owner=user)
+    session.commit()
+    response = api_client.post(
+        "/api/v1/auth/login",
+        json={"email": "page-reader@test.local", "password": "correct horse battery"},
+    )
+    assert response.status_code == 200, response.text
+    return api_client
+
+
 def _browser_like(client):
     """Make the test client behave like the page: echo the CSRF cookie.
 

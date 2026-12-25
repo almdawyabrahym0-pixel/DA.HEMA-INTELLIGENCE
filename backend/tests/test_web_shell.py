@@ -12,6 +12,16 @@ import pytest
 
 from app.web.shell import MODULES, NAV_PLACEHOLDER, SIDEBAR_PLACEHOLDER, sidebar, topbar
 
+
+@pytest.fixture(autouse=True)
+def _signed_in_pages(api_client, session):
+    """These tests read pages, and pages now need a session (QA-011)."""
+
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+
+
 PAGES = (
     ("/app", "overview"),
     ("/executive", "executive"),

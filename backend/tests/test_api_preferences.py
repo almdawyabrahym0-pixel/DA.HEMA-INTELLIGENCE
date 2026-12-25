@@ -7,6 +7,16 @@ import pytest
 from app.modules.identity.auth import create_organization, create_user
 
 
+@pytest.fixture(autouse=True)
+def _signed_in_pages(api_client, session):
+    """These tests read pages, and pages now need a session (QA-011)."""
+
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+
+
+
 def _login(api_client, email: str, password: str) -> dict[str, str]:
     response = api_client.post("/api/v1/auth/login", json={"email": email, "password": password})
     assert response.status_code == 200, response.text

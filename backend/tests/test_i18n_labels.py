@@ -12,6 +12,16 @@ import re
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def _signed_in_pages(api_client, session):
+    """These tests read pages, and pages now need a session (QA-011)."""
+
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+
+
+
 @pytest.fixture()
 def analytics_html(api_client):
     response = api_client.get("/analytics")

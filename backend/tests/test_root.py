@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+
+
 
 def test_root_serves_the_site(client):
     response = client.get("/")
@@ -24,10 +28,18 @@ def test_login_page_is_served(client):
     assert "login-form" in response.text
 
 
-def test_app_shell_is_served(client):
-    response = client.get("/app")
+def test_app_shell_is_served(client, api_client, session):
+    """An internal page is only served to somebody signed in (QA-011)."""
+
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+    response = api_client.get("/app")
     assert response.status_code == 200
     assert "audit-wrap" in response.text
+
+    refused = client.get("/app", follow_redirects=False)
+    assert refused.status_code == 303
 
 
 def test_static_assets_are_served(client):
@@ -54,8 +66,11 @@ def test_identity_advertises_health_docs_and_api(client, settings):
     assert body["api"] == settings.api_v1_prefix
 
 
-def test_executive_dashboard_page_is_served(client):
-    response = client.get("/executive")
+def test_executive_dashboard_page_is_served(api_client, session):
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+    response = api_client.get("/executive")
     assert response.status_code == 200
     assert "Executive dashboard" in response.text
     assert "/assets/executive.js" in response.text
