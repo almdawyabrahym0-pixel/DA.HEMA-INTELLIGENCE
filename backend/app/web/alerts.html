@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Alerts - DA.HEMA Intelligence</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+<!--SHELL_NAV-->
+  <main class="wrap" style="padding-block:34px 70px">
+    <header class="page-head">
+      <h1 class="page" data-i18n="alerts.title">Alerts</h1>
+      <p class="page-sub" data-i18n="alerts.subtitle">A KPI that measured at a level someone set. The sweep reads the KPI's own warning and critical levels, so an alert can never disagree with the number on the analytics page.</p>
+    </header>
+
+    <section class="panel">
+      <h2 data-i18n="alerts.sweep.title">Measure now</h2>
+      <div class="filters">
+        <button class="btn btn-primary" type="button" id="sweep" data-i18n="alerts.sweep.go">Sweep every KPI</button>
+        <label for="state" data-i18n="alerts.filter">Show</label>
+        <select id="state">
+          <option value="" data-i18n="alerts.filter.all">All</option>
+          <option value="open" data-i18n="alerts.filter.open">Open</option>
+          <option value="acknowledged" data-i18n="alerts.filter.ack">Acknowledged</option>
+        </select>
+      </div>
+      <div class="alert hidden" id="alerts-alert"></div>
+      <p class="muted" id="alerts-summary"></p>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="alerts.list.title">Raised alerts</h2>
+      <table class="grid" id="alerts-table">
+        <thead>
+          <tr>
+            <th data-i18n="alerts.col.kpi">KPI</th>
+            <th data-i18n="alerts.col.level">Level</th>
+            <th data-i18n="alerts.col.measured">Measured</th>
+            <th data-i18n="alerts.col.target">Target</th>
+            <th data-i18n="alerts.col.state">State</th>
+            <th data-i18n="alerts.col.when">Raised</th>
+            <th data-i18n="alerts.col.actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="alerts-body"></tbody>
+      </table>
+      <p class="muted hidden" id="alerts-empty" data-i18n="alerts.empty">Nothing has been raised.</p>
+    </section>
+  </main>
+  <!--SHELL_SIDEBAR-->
+  <script src="/assets/i18n.js"></script>
+  <script src="/assets/ui.js"></script>
+  <script src="/assets/alerts.js"></script>
+</body>
+</html>
