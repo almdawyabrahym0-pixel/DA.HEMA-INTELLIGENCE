@@ -25,8 +25,9 @@ breaching, because a second breach after someone looked is news.
 
 ## What is not built
 
-- A schedule that sweeps on its own. The sweep runs when it is called, from the
-  page or the API; wiring it to the worker belongs with scheduled delivery.
+- A schedule a person can set. The sweep runs from the page, from the API, and
+  from the worker's own pass for every organisation; the worker's cadence is
+  the worker interval, not a per-organisation schedule.
 - Alerting on anything other than a KPI level: no data-quality score rule, no
   plain threshold on an arbitrary query.
 - Escalation, silence windows, and per-person routing.

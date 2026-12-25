@@ -23,6 +23,7 @@ from app.api.routes import (
     auth,
     data,
     decisions,
+    delivery,
     health,
     invitations,
     members,
@@ -115,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(members.router, prefix=settings.api_v1_prefix)
     app.include_router(api_keys.router, prefix=settings.api_v1_prefix)
     app.include_router(webhooks.router, prefix=settings.api_v1_prefix)
+    app.include_router(delivery.router, prefix=settings.api_v1_prefix)
 
     # Refuse to start if a file-upload route exists without python-multipart,
     # with a message that names the fix instead of a bare import error.

@@ -63,6 +63,7 @@
         if (!body) return;
         body.textContent = "";
         var reports = payload.reports || [];
+        window.__reports = reports;
         if (!reports.length) {
           if (empty) empty.classList.remove("hidden");
           return;
@@ -211,6 +212,108 @@
       .catch(function (error) { alertBox(error.message, "error"); });
   }
 
+  function loadSchedules() {
+    return fetch("/api/v1/report-schedules", { headers: headers({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : []; })
+      .then(function (schedules) {
+        var body = document.getElementById("schedules-body");
+        var empty = document.getElementById("schedules-empty");
+        var select = document.getElementById("schedule-report");
+        if (!body) return;
+        body.textContent = "";
+        if (select) {
+          var current = select.value;
+          select.textContent = "";
+          (window.__reports || []).forEach(function (report) {
+            var option = node("option", null, report.name);
+            option.value = report.id;
+            select.appendChild(option);
+          });
+          if (current) select.value = current;
+        }
+        if (!schedules.length) { if (empty) empty.classList.remove("hidden"); return; }
+        if (empty) empty.classList.add("hidden");
+        schedules.forEach(function (schedule) {
+          var row = node("tr");
+          row.appendChild(node("td", null, schedule.name));
+          row.appendChild(node("td", null, schedule.recipients.join(", ")));
+          row.appendChild(node("td", "mono nowrap", (schedule.next_run_at || "").replace("T", " ").slice(0, 16)));
+          row.appendChild(node("td", "mono nowrap", schedule.last_run_at ? schedule.last_run_at.replace("T", " ").slice(0, 16) : "—"));
+          row.appendChild(node("td", null, schedule.last_status || "—"));
+          var actions = node("td", "row-actions");
+          var now = node("button", "btn btn-ghost", t("delivery.runNow"));
+          now.type = "button";
+          now.addEventListener("click", function () {
+            fetch("/api/v1/report-schedules/" + schedule.id + "/run-now", {
+              method: "POST",
+              headers: headers({ "Content-Type": "application/json" }),
+              credentials: "same-origin",
+              body: "{}"
+            })
+              .then(function (response) { return response.json(); })
+              .then(function (result) {
+                alertBox(
+                  result.status === "sent"
+                    ? t("delivery.sent")
+                    : (result.error || t("delivery.notSent")),
+                  result.status === "sent" ? "ok" : "info"
+                );
+                loadSchedules();
+              })
+              .catch(function () {});
+          });
+          actions.appendChild(now);
+          var remove = node("button", "btn btn-ghost", t("delivery.remove"));
+          remove.type = "button";
+          remove.addEventListener("click", function () {
+            fetch("/api/v1/report-schedules/" + schedule.id, {
+              method: "DELETE",
+              headers: headers({}),
+              credentials: "same-origin"
+            }).then(function () { loadSchedules(); }).catch(function () {});
+          });
+          actions.appendChild(remove);
+          row.appendChild(actions);
+          body.appendChild(row);
+        });
+      })
+      .catch(function () {});
+  }
+
+  function createSchedule() {
+    var select = document.getElementById("schedule-report");
+    var to = document.getElementById("schedule-to");
+    var hours = document.getElementById("schedule-hours");
+    if (!select || !select.value) { alertBox(t("delivery.needReport"), "error"); return; }
+    if (!to || !to.value) { alertBox(t("delivery.needAddress"), "error"); return; }
+    fetch("/api/v1/report-schedules", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      credentials: "same-origin",
+      body: JSON.stringify({
+        report_id: select.value,
+        name: select.options[select.selectedIndex].textContent,
+        recipients: to.value.split(",").map(function (item) { return item.trim(); }),
+        interval_hours: parseInt(hours && hours.value ? hours.value : "24", 10)
+      })
+    })
+      .then(function (response) {
+        return response.json().then(function (payload) {
+          if (!response.ok) {
+            var message = (payload.error && payload.error.message) || (typeof payload.detail === "string" ? payload.detail : "");
+            throw new Error(message || t("delivery.refused"));
+          }
+          return payload;
+        });
+      })
+      .then(function () {
+        if (to) to.value = "";
+        alertBox(t("delivery.created"), "ok");
+        loadSchedules();
+      })
+      .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
   function init() {
     if (!token()) { window.location.replace("/login"); return; }
     var button = document.getElementById("generate");
@@ -221,7 +324,9 @@
         var who = document.getElementById("who");
         if (who && principal) who.textContent = principal.email + " · " + principal.role;
       });
-    loadDatasets().then(loadReports);
+    var scheduleButton = document.getElementById("schedule-create");
+    if (scheduleButton) scheduleButton.addEventListener("click", createSchedule);
+    loadDatasets().then(loadReports).then(loadSchedules);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

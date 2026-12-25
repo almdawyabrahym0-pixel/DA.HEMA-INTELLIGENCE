@@ -84,6 +84,27 @@ def _notify(session: Session, principal: Principal, event: AlertEvent) -> int:
 def sweep(session: Session, principal: Principal) -> dict[str, Any]:
     """Measure every KPI and raise one alert per open breach."""
     enforce_permission(session, principal, "analytics.read", entity_type="alert")
+    return _sweep(session, principal)
+
+
+def sweep_organization(session: Session, organization_id: uuid.UUID) -> dict[str, Any]:
+    """The same sweep, for the worker: no person is acting, so no permission is checked.
+
+    The worker only ever runs this for organisations that exist and only reads
+    their own KPIs; it is the same code path as the page, with the permission
+    check done once at the door rather than per row.
+    """
+    system = Principal(
+        user_id=uuid.UUID(int=0),
+        email="worker@dahema.local",
+        organization_id=organization_id,
+        role_slug="system",
+        permissions=frozenset({"analytics.read", "decision.read"}),
+    )
+    return _sweep(session, system)
+
+
+def _sweep(session: Session, principal: Principal) -> dict[str, Any]:
     raised: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     checked = 0

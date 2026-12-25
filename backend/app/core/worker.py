@@ -26,7 +26,13 @@ _thread: threading.Thread | None = None
 
 
 def run_once(session_factory: sessionmaker) -> list[dict[str, Any]]:
-    """Run every schedule that is due, in its own transaction."""
+    """Run every schedule that is due, in its own transaction.
+
+    Three kinds of work share this one thread because they are all "something
+    whose time has come": a data source to synchronise, a report to deliver,
+    and the KPI sweep that raises alerts. Each runs in its own transaction, so
+    one failing never takes the others with it.
+    """
 
     from app.modules.data.sync import run_due
 
@@ -34,6 +40,8 @@ def run_once(session_factory: sessionmaker) -> list[dict[str, Any]]:
     try:
         results = run_due(session)
         session.commit()
+        results.extend(_deliver_reports(session))
+        results.extend(_sweep_alerts(session))
         return results
     except Exception as error:  # noqa: BLE001 - the worker must not die on one bad run
         session.rollback()
@@ -41,6 +49,45 @@ def run_once(session_factory: sessionmaker) -> list[dict[str, Any]]:
         return []
     finally:
         session.close()
+
+
+def _deliver_reports(session) -> list[dict[str, Any]]:
+    from app.modules.delivery.service import run_due as run_due_reports
+
+    try:
+        results = run_due_reports(session)
+        session.commit()
+        return results
+    except Exception as error:  # noqa: BLE001 - one bad schedule must not stop the pass
+        session.rollback()
+        logger.warning("report delivery pass failed: %s", str(error).splitlines()[0][:300])
+        return []
+
+
+def _sweep_alerts(session) -> list[dict[str, Any]]:
+    from sqlalchemy import select
+
+    from app.modules.alerts.service import sweep_organization
+    from app.modules.identity.models import Organization
+
+    results: list[dict[str, Any]] = []
+    try:
+        for organization_id in list(session.scalars(select(Organization.id))):
+            outcome = sweep_organization(session, organization_id)
+            if outcome["raised"]:
+                results.append(
+                    {
+                        "organization_id": str(organization_id),
+                        "alerts_raised": len(outcome["raised"]),
+                        "checked": outcome["checked"],
+                    }
+                )
+        session.commit()
+    except Exception as error:  # noqa: BLE001
+        session.rollback()
+        logger.warning("alert sweep failed: %s", str(error).splitlines()[0][:300])
+        return results
+    return results
 
 
 def _loop(session_factory: sessionmaker, interval_seconds: int) -> None:

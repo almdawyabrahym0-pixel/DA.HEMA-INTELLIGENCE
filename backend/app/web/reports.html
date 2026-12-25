@@ -29,6 +29,34 @@
     <p class="muted" data-i18n="reports.note">The report freezes the KPIs, the period comparison, the quality summary and the forecast at the moment you generate it.</p>
   </section>
 
+  <section class="panel">
+    <h2 data-i18n="delivery.title">Scheduled delivery</h2>
+    <p class="muted" data-i18n="delivery.note">A schedule sends the stored report, not a fresh query, so the figures cannot drift between the person who read it and the person who receives it. With no mail transport configured the run is still recorded and says so, and the report can be downloaded and sent by hand.</p>
+    <div class="filters">
+      <label for="schedule-report" data-i18n="delivery.report">Report</label>
+      <select id="schedule-report"></select>
+      <label for="schedule-to" data-i18n="delivery.to">To</label>
+      <input type="email" id="schedule-to" class="mini-input" placeholder="name@example.com" />
+      <label for="schedule-hours" data-i18n="delivery.every">Every (hours)</label>
+      <input type="number" id="schedule-hours" class="mini-input" value="24" min="1" max="720" />
+      <button class="btn btn-primary" type="button" id="schedule-create" data-i18n="delivery.create">Schedule</button>
+    </div>
+    <table class="grid" id="schedules-table">
+      <thead>
+        <tr>
+          <th data-i18n="delivery.col.name">Schedule</th>
+          <th data-i18n="delivery.col.recipients">Recipients</th>
+          <th data-i18n="delivery.col.next">Next run</th>
+          <th data-i18n="delivery.col.last">Last run</th>
+          <th data-i18n="delivery.col.status">Status</th>
+          <th data-i18n="delivery.col.actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="schedules-body"></tbody>
+    </table>
+    <p class="muted hidden" id="schedules-empty" data-i18n="delivery.empty">Nothing is scheduled yet.</p>
+  </section>
+
   <div class="alert hidden" id="reports-alert"></div>
 
   <section class="panel">
