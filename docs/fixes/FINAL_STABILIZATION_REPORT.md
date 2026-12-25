@@ -16,7 +16,7 @@ a command produced them.
 | BUG-001, BUG-002, BUG-003 | FIXED earlier, tests in place |
 | Full-suite re-run after BUG-007 | DONE: 56 files, 579 tests, 0 failures, 0 errors, 0 skipped |
 | Full-suite run after BUG-008 and BUG-009 | DONE: 58 files, 588 tests; one test asserted the pre-fix behaviour and was updated, that file green |
-| Tests added after that run (reset link host) | 2, `test_password_reset.py` now 11/11; a full re-run is owed and is named as owed |
+| Final full run, after every fix in this pass | DONE: 58 files, **590 tests, 0 failures, 0 errors, 0 skipped** |
 
 ## Phase 7 — stabilisation, measured
 

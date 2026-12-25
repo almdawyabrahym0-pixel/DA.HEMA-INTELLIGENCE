@@ -51,3 +51,19 @@ own failure message said: "the schema now enforces unique webhook secrets; updat
 this test and the docs". It was updated to assert the constraint instead of its
 absence, and that file now passes 8/8. The other 587 tests passed in the same
 run. Nothing was skipped, deselected or marked expected-to-fail to get there.
+
+
+## The final run, after every fix in this pass
+
+| Metric | Value |
+| --- | --- |
+| Test files | 58 |
+| Tests executed | 590 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+
+Run file by file with a JUnit XML each and summed. This is the run that covers
+everything in `BUG_FIX_LOG.md`: the password reset, the cursor paging, the unique
+webhook secret, the reset-link host, and the tests that were updated because they
+had asserted the pre-fix behaviour.
