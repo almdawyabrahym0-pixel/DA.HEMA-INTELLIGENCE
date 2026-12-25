@@ -131,3 +131,11 @@ def test_the_signup_page_is_translated_into_arabic(api_client):
     for key in ("signup.title", "signup.name", "signup.password", "signup.submit", "signup.have"):
         assert '"%s"' % key in body
     assert "اعمل حساب" in body
+
+
+def test_the_signup_name_field_is_styled_like_the_other_fields(api_client):
+    """A text input in the auth card must not fall back to the browser's white box."""
+
+    css = api_client.get("/assets/styles.css")
+    assert css.status_code == 200
+    assert '.auth-card input[type="text"]' in css.text
