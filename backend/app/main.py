@@ -178,7 +178,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/site.webmanifest", include_in_schema=False)
     def site_webmanifest() -> FileResponse:
-        return _icon("site.webmanifest", "application/manifest+json")
+        # The manifest sits beside the pages, not with the icons: it describes
+        # the site, and only its icon entries point at the files above.
+        return FileResponse(WEB_DIR / "site.webmanifest", media_type="application/manifest+json")
 
     # The API documentation is served from files that ship with the app, not
     # from a CDN: a page that needs the internet to explain the API is no use
