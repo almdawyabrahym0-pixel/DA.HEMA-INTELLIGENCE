@@ -364,7 +364,7 @@ window.DAHEMA_I18N = {
       "faq.q3": "Can I trust the numbers?",
       "faq.a3": "Only what has been measured. Every forecast reports its error on a holdout window next to a naive baseline, and every optimisation reports its solver status and objective value. A figure the data cannot support says \"Not available\" rather than showing a zero.",
       "faq.q4": "Does it work in Arabic?",
-      "faq.a4": "Yes. The interface is English by default and switches to Arabic with a genuine right-to-left layout, not just translated text.",
+      "faq.a4": "Yes. The interface opens in the language you were reading the site in, you can change it in Settings at any time, and Arabic is a genuine right-to-left layout, not just translated text.",
       "faq.q5": "What does it cost?",
       "faq.a5": "Nothing today. There is no billing system, and the code is open source. The paid plans are described as planned, not as available."
     },
@@ -424,7 +424,7 @@ window.DAHEMA_I18N = {
       "faq.q3": "أثق في الأرقام إزاي؟",
       "faq.a3": "اللي اتقاس بس. كل تنبؤ بيقول خطأه على فترة اتحفظت جنب خط الأساس البسيط، وكل تحسين بيقول حالة الحل وقيمة الهدف. وأي رقم البيانات مش بتدعمه بيقول «غير متاح» بدل ما يعرض صفر.",
       "faq.q4": "بيشتغل بالعربي؟",
-      "faq.a4": "أيوه. الواجهة إنجليزي افتراضيًا وبتتحول عربي بتخطيط من اليمين للشمال فعلًا، مش ترجمة نصوص بس.",
+      "faq.a4": "أيوه. الواجهة بتفتح باللغة اللي كنت بتقرا بيها الموقع، وتقدر تغيّرها من الإعدادات في أي وقت، والعربي بتخطيط من اليمين للشمال فعلًا، مش ترجمة نصوص بس.",
       "faq.q5": "بيكلّف كام؟",
       "faq.a5": "مفيش تكلفة النهاردة. مفيش نظام دفع، والكود مفتوح المصدر. الخطط المدفوعة موصوفة كخطط مستقبلية مش كحاجة متاحة."
     }
