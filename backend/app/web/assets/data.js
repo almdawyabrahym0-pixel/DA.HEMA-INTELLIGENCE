@@ -672,6 +672,10 @@
           card.appendChild(trend);
         }
       }
+      if (kpi.warning) {
+        var caution = node("div", "kpi-warning", kpi.warning);
+        card.appendChild(caution);
+      }
       card.appendChild(node("div", "kpi-def", kpi.definition));
       card.appendChild(node("div", "kpi-formula", t("analytics.formula") + ": " + kpi.formula));
       if (kpi.columns_used && kpi.columns_used.length) {
@@ -769,6 +773,13 @@
   /* How a money column is read. The same rule the server applies: an explicit
      word in the name decides, and anything else is a line total. Shown beside
      the mapping so nobody has to guess which reading the figures used. */
+  function basisOverride(spec) {
+    var lowered = String(spec || "").toLowerCase();
+    if (lowered.indexOf("unit:") === 0) return "per_unit";
+    if (lowered.indexOf("total:") === 0) return "total";
+    return null;
+  }
+
   function basisOf(name) {
     var lowered = String(name || "").toLowerCase();
     var total = ["total", "cogs", "line", "amount", "sum", "اجمالي", "إجمالي", "مجموع"];
@@ -825,10 +836,22 @@
       });
       cell.appendChild(select);
       if (role === "revenue" || role === "cost") {
-        var hint = node("span", "map-hint muted",
-          t(basisOf(current[role] || "") === "per_unit" ? "data.map.perUnit" : "data.map.lineTotal"));
-        hint.setAttribute("data-basis-for", role);
-        cell.appendChild(hint);
+        /* Whether a money column is one unit or a whole line decides profit:
+           reading a unit cost as a line total reported a 99.9% margin on the
+           live site. It used to be a read-only hint; it is now a choice that
+           is saved with the mapping (smoke test, item 1). */
+        var basisSelect = document.createElement("select");
+        basisSelect.className = "mini-input map-basis";
+        basisSelect.setAttribute("data-basis-role", role);
+        var unitOption = node("option", null, t("data.map.perUnit"));
+        unitOption.value = "unit";
+        var totalOption = node("option", null, t("data.map.lineTotal"));
+        totalOption.value = "total";
+        basisSelect.appendChild(unitOption);
+        basisSelect.appendChild(totalOption);
+        var chosen = basisOverride(current[role]) || basisOf(current[role] || detected[role] || "");
+        basisSelect.value = chosen === "per_unit" ? "unit" : "total";
+        cell.appendChild(basisSelect);
       }
       grid.appendChild(cell);
     });
@@ -856,17 +879,7 @@
   }
 
   function refreshBasisHints() {
-    var grid = document.getElementById("map-grid");
-    if (!grid) return;
-    var selects = grid.querySelectorAll("select[data-role]");
-    for (var index = 0; index < selects.length; index += 1) {
-      var role = selects[index].getAttribute("data-role");
-      if (role !== "revenue" && role !== "cost") continue;
-      var hint = grid.querySelector('[data-basis-for="' + role + '"]');
-      if (hint) {
-        hint.textContent = t(basisOf(selects[index].value) === "per_unit" ? "data.map.perUnit" : "data.map.lineTotal");
-      }
-    }
+    /* Kept for the callers that still ask; the basis is a choice now. */
   }
 
   function applyFill() {
@@ -905,7 +918,14 @@
     var selects = document.querySelectorAll("#map-grid select[data-role]");
     for (var index = 0; index < selects.length; index += 1) {
       var role = selects[index].getAttribute("data-role");
-      if (selects[index].value) mapping[role] = selects[index].value;
+      if (!selects[index].value) continue;
+      mapping[role] = selects[index].value;
+      if (role === "revenue" || role === "cost") {
+        var basis = document.querySelector('#map-grid select[data-basis-role="' + role + '"]');
+        if (basis && selects[index].value.indexOf("*") === -1) {
+          mapping[role] = (basis.value === "unit" ? "unit:" : "total:") + selects[index].value;
+        }
+      }
     }
     /* A computed revenue replaces whatever column was chosen for it: the file
        has no revenue column, so quantity times price is the revenue. */

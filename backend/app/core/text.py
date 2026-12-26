@@ -80,6 +80,10 @@ ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
                 r"in every one\.$"),
      "الملف ده مفيهوش عمود فترة ينفع، فـ sigma هي الفرق بين سطور الصنف نفسه مش بين الفترات. "
      "مستوى الخدمة {0} معناه إن المخزون المفروض يغطي الطلب في {0} من دورات مدة التوريد، مش في كل مرة."),
+    # reorder: the columns the calculation needs and the dataset does not have
+    (re.compile(r"^This dataset has no (item|quantity)( and no (item|quantity))? column, "
+                r"so a reorder point cannot be computed\.$"),
+     "الملف ده مفيهوش عمود {0}، فمش هنقدر نحسب نقطة إعادة طلب."),
     # optimisation: a role the plan needs and the dataset does not have
     (re.compile(r"^This model needs a (\w+) column\. Map one on the dataset page first\.$"),
      "الموديل ده محتاج عمود {0}. حدده من صفحة الملف الأول."),
@@ -90,6 +94,7 @@ ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 # column names, so the Arabic sentence names them in Arabic. A column the
 # reader named themselves is left exactly as they named it.
 ROLE_WORDS: dict[str, str] = {
+    "item": "الصنف",
     "revenue": "الإيرادات",
     "sales": "المبيعات",
     "cost": "التكلفة",
@@ -229,6 +234,10 @@ ARABIC.update({
     "date, and no column repeats a value. Check that it is the file you meant to import.":
         "الملف ده مش باين عليه إنه بيانات أعمال: مفيش عمود فيه أرقام ولا تواريخ، ومفيش عمود "
         "بتتكرر فيه نفس القيمة. اتأكد إنه الملف اللي كنت عايز ترفعه.",
+    "The cost looks misread: it is under 1% of revenue. Check whether the cost column is the cost of one unit or the whole line, and set it in the column mapping.":
+        "التكلفة شكلها متقروة غلط: أقل من ١٪ من الإيراد. اتأكد إن عمود التكلفة بتاع الوحدة الواحدة ولا بتاع السطر كله، وظبطها من ربط الأعمدة.",
+    "The cost looks misread: it is over 90% margin. Check whether the cost column is the cost of one unit or the whole line, and set it in the column mapping.":
+        "التكلفة شكلها متقروة غلط: الهامش فوق ٩٠٪. اتأكد إن عمود التكلفة بتاع الوحدة الواحدة ولا بتاع السطر كله، وظبطها من ربط الأعمدة.",
     "That email address is not valid.": "الإيميل ده مش صحيح. اتأكد منه وجرب تاني.",
     "The supplier email address is not valid. Check it and try again.":
         "إيميل المورد مش صحيح. اتأكد منه وجرب تاني.",

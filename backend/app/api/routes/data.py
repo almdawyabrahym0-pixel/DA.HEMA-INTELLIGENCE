@@ -881,6 +881,9 @@ class KpiBody(BaseModel):
     available: bool
     previous_value: float | None = None
     change_percent: float | None = None
+    # A sentence when the figure looks like a reading mistake rather than a
+    # result (a 99.9% margin means the cost was summed, not multiplied).
+    warning: str | None = None
 
 
 class SeriesPoint(BaseModel):

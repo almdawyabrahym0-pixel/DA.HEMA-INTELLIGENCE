@@ -169,7 +169,10 @@
             var code = (detail && typeof detail === "object" && detail.code) || error.code || "";
             var text = (detail && typeof detail === "object" && detail.message) || error.message ||
               (typeof detail === "string" ? detail : "") || t("opt.failed");
-            if (code === "missing_role") text = t("opt.needsColumn");
+            /* The server names the column that is missing ("this model needs a
+               stock column"); replacing it with the whole list of roles told a
+               person nothing about which one to map (smoke test, item 3). */
+            if (code === "missing_role") text = text + " " + t("opt.saveMappingHint");
             var failure = new Error(text);
             failure.code = code;
             throw failure;

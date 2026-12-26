@@ -167,9 +167,14 @@ def _kind(character: str) -> str:
     """
 
     character = character[:1] if character else character
+    # Digits first: Arabic-Indic digits (٠-٩) live inside the Arabic ranges, so
+    # checking the script first made a year in a title print backwards
+    # ("١٢٢٧" came out "٧٢٢١") — smoke test, item 5.
+    if character.isdigit():
+        return "ltr"
     if is_arabic(character):
         return "rtl"
-    if character.isdigit() or ("a" <= character.lower() <= "z"):
+    if "a" <= character.lower() <= "z":
         return "ltr"
     return "neutral"
 

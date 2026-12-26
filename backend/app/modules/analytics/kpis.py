@@ -23,6 +23,7 @@ from app.core.text import role_words
 from app.modules.analytics.measures import (
     MONEY_ROLES,
     basis,
+    is_unit_name,
     line_total,
     parse_derived,
     product,
@@ -288,6 +289,7 @@ def compute_kpis(
         used: list[str],
         available: bool = True,
         unit: str = "number",
+        warning: str | None = None,
     ) -> None:
         kpis.append(
             {
@@ -299,6 +301,7 @@ def compute_kpis(
                 "unit": unit,
                 "columns_used": used,
                 "available": available and value is not None,
+                "warning": localise(warning, lang) if warning else None,
             }
         )
 
@@ -350,6 +353,39 @@ def compute_kpis(
         # 1,076,743.41).
         forced, _cost_name = split_override((override or {}).get("cost"))
         per_unit = (forced or basis(cost.name)) == "per_unit"
+        # The name is not always a name we can read: a column called "cost" or
+        # "تكلفة" beside a unit price is the cost of one unit, and summing it
+        # raw reported a 99.9% margin on the live site. When the name does not
+        # decide, the file's own numbers do: a cost far below what one unit
+        # sells for is a per-unit cost.
+        if forced is None and not is_unit_name(cost.name) and units is not None:
+            # Read both ways and keep the one that gives a margin a business can
+            # have. A cost column that is the cost of one unit summed raw
+            # reports a 92% or 99.9% margin on a file that is really at 20%
+            # (smoke test, item 1). When both readings are plausible the shape
+            # of the file decides: a cost below the price of one unit is a
+            # per-unit cost.
+            revenue_for_basis = sum(values(revenue))
+            if revenue_for_basis > 0:
+                raw_cost = sum(values(cost))
+                scaled_cost = cost_of_rows(cost, True)
+                raw_margin = (revenue_for_basis - raw_cost) / revenue_for_basis * 100
+                scaled_margin = (revenue_for_basis - scaled_cost) / revenue_for_basis * 100
+
+                def plausible(margin: float) -> bool:
+                    return 5.0 <= margin <= 90.0
+
+                if plausible(scaled_margin) and not plausible(raw_margin):
+                    per_unit = True
+                elif plausible(raw_margin) and plausible(scaled_margin):
+                    prices = sorted(values(revenue))
+                    costs = sorted(values(cost))
+                    units_values = values(units)
+                    if prices and costs and units_values:
+                        price_median = prices[len(prices) // 2] / max(
+                            1.0, units_values[len(units_values) // 2]
+                        )
+                        per_unit = costs[len(costs) // 2] <= price_median
         cost_total = cost_of_rows(cost, per_unit)
         used_columns = [revenue.name, cost.name] + (
             [units.name] if per_unit and units is not None else []
@@ -369,14 +405,26 @@ def compute_kpis(
             unit="money",
         )
         if revenue_total:
+            margin = ((revenue_total - cost_total) / revenue_total) * 100
+            # A margin nobody can believe is a reading mistake, not a result:
+            # say so on the card instead of letting the figure stand alone.
+            implausible = margin > 90 or (cost_total / revenue_total) < 0.01
             add(
                 "gross_margin",
                 "Gross margin",
                 "Gross profit as a share of revenue in the period.",
                 "Gross profit divided by revenue, multiplied by 100.",
-                ((revenue_total - cost_total) / revenue_total) * 100,
+                margin,
                 used_columns,
                 unit="percent",
+                warning=(
+                    "The cost looks misread: it is "
+                    + ("under 1% of revenue" if (cost_total / revenue_total) < 0.01 else "over 90% margin")
+                    + ". Check whether the cost column is the cost of one unit or the whole line, "
+                    "and set it in the column mapping."
+                )
+                if implausible
+                else None,
             )
     else:
         add(

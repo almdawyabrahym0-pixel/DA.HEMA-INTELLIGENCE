@@ -1496,6 +1496,8 @@ Object.assign(window.DAHEMA_I18N["en"], {
   "opt.capacity_plus_10_percent": "With 10% more storage",
   "opt.propose": "Propose as a decision",
   "opt.proposed": "Proposed. It waits for someone with approval rights.",
+  "opt.saveMappingHint": "After you map it on the import page, press Save mapping, then run the plan again.",
+  "opt.saveMappingHint": "بعد ما تربطه من صفحة الاستيراد، دوس «احفظ الربط»، وبعدين شغّل الخطة تاني.",
   "opt.needsColumn": "This plan needs a column your file does not have mapped yet: stock, cost, units or revenue. On the import page set the column mapping and press Save mapping, then run the plan again.",
   "opt.mapColumns": "Open the dataset and map the column",
   "opt.pickDataset": "Choose a dataset first.",

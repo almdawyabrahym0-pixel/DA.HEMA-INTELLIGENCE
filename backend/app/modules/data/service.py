@@ -327,6 +327,14 @@ def delete_dataset(session: Session, principal: Principal, dataset_id: uuid.UUID
     kpi_ids = select(KpiDefinition.id).where(KpiDefinition.dataset_id == dataset.id)
     session.execute(sql_delete(ImportIssue).where(ImportIssue.import_run_id.in_(run_ids)))
     session.execute(sql_delete(KpiVersion).where(KpiVersion.kpi_id.in_(kpi_ids)))
+    # A decision is evidence about one dataset: once the rows are gone it can
+    # never be recomputed or re-read, and the delete dialog counts it as
+    # affected. It used to survive with its dataset_id set to NULL, so the
+    # dashboard kept offering a decision about a file that no longer existed
+    # (smoke test, item 4). The audit trail still records the deletion.
+    from app.modules.decisions.models import Decision
+
+    session.execute(sql_delete(Decision).where(Decision.dataset_id == dataset.id))
     for model in (KpiDefinition, ForecastFit, Scenario, SyncSchedule, SavedQuery, SavedView,
                   Report, ImportRun, DatasetRow, DatasetColumn):
         session.execute(sql_delete(model).where(model.dataset_id == dataset.id))
