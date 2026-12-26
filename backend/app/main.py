@@ -135,6 +135,51 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
+    # The tab icon and the icons a phone uses when the site is saved to a home
+    # screen. Browsers ask for /favicon.ico whether or not a page links it, and
+    # the rest are requested at the paths the pages name, so each file gets its
+    # own route rather than living under /assets.
+    ICONS_DIR = WEB_DIR / "icons"
+
+    def _icon(name: str, media_type: str) -> FileResponse:
+        return FileResponse(ICONS_DIR / name, media_type=media_type)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon_ico() -> FileResponse:
+        return _icon("favicon.ico", "image/x-icon")
+
+    @app.get("/favicon-16x16.png", include_in_schema=False)
+    def favicon_16x16() -> FileResponse:
+        return _icon("favicon-16x16.png", "image/png")
+
+    @app.get("/favicon-32x32.png", include_in_schema=False)
+    def favicon_32x32() -> FileResponse:
+        return _icon("favicon-32x32.png", "image/png")
+
+    @app.get("/favicon-48x48.png", include_in_schema=False)
+    def favicon_48x48() -> FileResponse:
+        return _icon("favicon-48x48.png", "image/png")
+
+    @app.get("/favicon-192x192.png", include_in_schema=False)
+    def favicon_192x192() -> FileResponse:
+        return _icon("favicon-192x192.png", "image/png")
+
+    @app.get("/favicon-512x512.png", include_in_schema=False)
+    def favicon_512x512() -> FileResponse:
+        return _icon("favicon-512x512.png", "image/png")
+
+    @app.get("/favicon-maskable-512x512.png", include_in_schema=False)
+    def favicon_maskable_512x512() -> FileResponse:
+        return _icon("favicon-maskable-512x512.png", "image/png")
+
+    @app.get("/apple-touch-icon.png", include_in_schema=False)
+    def apple_touch_icon() -> FileResponse:
+        return _icon("apple-touch-icon.png", "image/png")
+
+    @app.get("/site.webmanifest", include_in_schema=False)
+    def site_webmanifest() -> FileResponse:
+        return _icon("site.webmanifest", "application/manifest+json")
+
     # The API documentation is served from files that ship with the app, not
     # from a CDN: a page that needs the internet to explain the API is no use
     # on a machine that has none (QA-010).

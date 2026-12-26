@@ -1,0 +1,13 @@
+{
+  "name": "DA.HEMA Intelligence",
+  "short_name": "DA.HEMA",
+  "icons": [
+    { "src": "/favicon-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/favicon-512x512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/favicon-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "theme_color": "#08080a",
+  "background_color": "#08080a",
+  "start_url": "/",
+  "display": "browser"
+}
