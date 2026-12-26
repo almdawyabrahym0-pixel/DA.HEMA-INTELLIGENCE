@@ -244,6 +244,12 @@ ARABIC.update({
     "changed since it was saved; save the source again.":
         "الباسورد المحفوظ مش مقروء بالمفتاح الحالي، لأن المفتاح اتغير بعد ما اتحفظ. "
         "احفظ المصدر تاني.",
+    "You cannot change your own role.": "مش ممكن تغيّر دورك انت.",
+    "The last active owner cannot be demoted.": "آخر مالك نشط مش ممكن يتنزّل من دوره.",
+    "You cannot suspend yourself.": "مش ممكن توقف حسابك انت.",
+    "The last active owner cannot be suspended.": "آخر مالك نشط مش ممكن يتوقف.",
+    "Nothing to propose.": "مفيش حاجة تتقترح.",
+    "This decision carries no purchase lines to order.": "القرار ده مفيهوش بنود شراء تتعمل طلب.",
     "Give both a warning level and a critical level, or neither.":
         "حدد مستوى التحذير ومستوى الخطر مع بعض، أو سيبهم الاتنين فاضيين.",
     "The interval must be between 1 hour and 30 days.":
