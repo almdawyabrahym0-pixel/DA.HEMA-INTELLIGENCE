@@ -333,6 +333,16 @@ def test_destructive_row_buttons_ask_in_page_and_are_translated(api_client):
     assert 't("kpi.delete")' in body and 't("kpi.history")' in body
 
 
+def test_a_big_file_is_counted_before_it_is_sent(api_client):
+    """A 250,000-row upload ran for forty seconds and answered nothing."""
+
+    body = _asset(api_client, "data.js")
+    assert "function countRows" in body
+    assert "220000" in body, "ten per cent of slack over the 200,000-row limit"
+    assert 't("data.tooManyRows")' in body
+    assert body.index("countRows(file)") < body.index("sendUpload(file")
+
+
 def test_the_source_row_uses_the_one_date_format(api_client):
     body = _asset(api_client, "sources.js")
     assert "DAHEMA_DATE.format" in body
