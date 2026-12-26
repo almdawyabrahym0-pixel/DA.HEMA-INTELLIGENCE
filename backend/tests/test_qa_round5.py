@@ -177,6 +177,8 @@ def test_a_source_that_cannot_be_reached_gets_a_sentence_not_a_traceback(
             "password": "not-a-real-password",
         },
     )
+    if created.status_code == 422 and "secret key" in created.text:
+        pytest.skip("this deployment has no secret key, so a source password cannot be stored")
     assert created.status_code == 201, created.text
     source_id = created.json()["id"]
 
