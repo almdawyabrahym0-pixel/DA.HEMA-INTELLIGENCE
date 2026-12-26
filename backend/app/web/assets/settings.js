@@ -24,12 +24,26 @@
     return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
   }
 
+  /* The zone list carries an Arabic name and the IANA name; an English page
+     shows the IANA name only (final review, item 9). */
+  function applyZoneLabels() {
+    var select = document.getElementById("timezone");
+    if (!select) return;
+    var arabic = lang() === "ar";
+    Array.prototype.forEach.call(select.options, function (option) {
+      var ar = option.getAttribute("data-ar");
+      if (!ar) return;
+      option.textContent = arabic ? ar + " (" + option.value + ")" : option.value;
+    });
+  }
+
   function load() {
     fetch("/api/v1/me/preferences", { headers: headers({}), credentials: "same-origin", cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (prefs) {
         if (!prefs) return;
         document.getElementById("language").value = prefs.language || "en";
+        applyZoneLabels();
         var zone = document.getElementById("timezone");
         zone.value = prefs.timezone || "UTC";
         if (zone.value !== (prefs.timezone || "UTC")) {

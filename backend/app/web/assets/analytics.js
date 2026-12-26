@@ -556,7 +556,10 @@
     };
     api("/api/v1/analytics/kpis", { method: "POST", body: JSON.stringify(body) })
       .then(function (kpi) {
-        alertBox("Defined " + kpi.name + " at version " + kpi.version + ".", "ok");
+        alertBox(
+          t("kpi.defined").replace("{name}", kpi.name).replace("{version}", kpi.version),
+          "ok"
+        );
         loadKpis();
       })
       .catch(function (error) { alertBox(error.message, "error"); });

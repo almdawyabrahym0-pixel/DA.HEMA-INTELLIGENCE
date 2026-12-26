@@ -72,7 +72,7 @@
     var close = document.createElement("button");
     close.type = "button";
     close.className = "toast-close";
-    close.setAttribute("aria-label", "Dismiss");
+    close.setAttribute("aria-label", word("ui.dismiss", "Dismiss"));
     close.textContent = "\u00d7";
     box.appendChild(close);
     var timer = null;

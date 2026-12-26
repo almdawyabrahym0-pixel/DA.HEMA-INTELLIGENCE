@@ -91,10 +91,17 @@
         '<td dir="ltr">' + source.database + "</td>" +
         '<td dir="ltr">' +
         (source.last_test_at
-          ? (source.last_test_ok ? "ok · " : "failed · ") + formatWhen(source.last_test_at)
+          ? (source.last_test_ok ? t("sources.state.ok") : t("sources.state.failed")) +
+            " · " + formatWhen(source.last_test_at)
           : "—") +
         "</td>" +
         '<td class="row-actions"></td>';
+      if (!source.last_test_ok && source.last_test_message) {
+        var reason = document.createElement("div");
+        reason.className = "muted";
+        reason.textContent = source.last_test_message;
+        row.children[3].appendChild(reason);
+      }
       var actions = row.querySelector(".row-actions");
 
       var test = document.createElement("button");

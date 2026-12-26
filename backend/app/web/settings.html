@@ -10,8 +10,8 @@
 <meta name="theme-color" content="#08080a" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title data-i18n="title.settings">Settings - DA.HEMA Intelligence</title>
-<link rel="stylesheet" href="/assets/styles.css?v=5" />
-<link rel="stylesheet" href="/assets/theme.css?v=5" />
+<link rel="stylesheet" href="/assets/styles.css?v=6" />
+<link rel="stylesheet" href="/assets/theme.css?v=6" />
 </head>
 <body>
 <!--SHELL_NAV-->
@@ -20,7 +20,7 @@
   <h1 class="page" data-i18n="settings.title">Settings</h1>
   <p class="page-sub" data-i18n="settings.sub">How the interface reads numbers and dates for you. These are your own settings, not the organisation's.</p>
   <div class="alert hidden" id="settings-alert"></div>
-  <form class="panel settings-form" id="settings-form">
+  <form novalidate class="panel settings-form" id="settings-form">
     <label class="field" for="language">
       <span data-i18n="settings.language">Language</span>
       <select id="language">
@@ -33,34 +33,34 @@
       <span data-i18n="settings.timezone">Timezone</span>
       <!-- A list, not a free text box: a mistyped zone silently fell back to UTC. -->
       <select id="timezone" dir="ltr">
-        <option value="Africa/Cairo">القاهرة (Africa/Cairo)</option>
-        <option value="Africa/Alexandria">الإسكندرية (Africa/Alexandria)</option>
-        <option value="Asia/Riyadh">الرياض (Asia/Riyadh)</option>
-        <option value="Asia/Dubai">دبي (Asia/Dubai)</option>
-        <option value="Asia/Kuwait">الكويت (Asia/Kuwait)</option>
-        <option value="Asia/Qatar">الدوحة (Asia/Qatar)</option>
-        <option value="Asia/Bahrain">البحرين (Asia/Bahrain)</option>
-        <option value="Asia/Muscat">مسقط (Asia/Muscat)</option>
-        <option value="Asia/Amman">عمّان (Asia/Amman)</option>
-        <option value="Asia/Beirut">بيروت (Asia/Beirut)</option>
-        <option value="Asia/Baghdad">بغداد (Asia/Baghdad)</option>
-        <option value="Africa/Khartoum">الخرطوم (Africa/Khartoum)</option>
-        <option value="Africa/Tripoli">طرابلس (Africa/Tripoli)</option>
-        <option value="Africa/Tunis">تونس (Africa/Tunis)</option>
-        <option value="Africa/Casablanca">الدار البيضاء (Africa/Casablanca)</option>
-        <option value="Africa/Algiers">الجزائر (Africa/Algiers)</option>
-        <option value="Europe/Istanbul">إستانبول (Europe/Istanbul)</option>
-        <option value="Europe/London">لندن (Europe/London)</option>
-        <option value="Europe/Paris">باريس (Europe/Paris)</option>
-        <option value="Europe/Berlin">برلين (Europe/Berlin)</option>
-        <option value="Europe/Moscow">موسكو (Europe/Moscow)</option>
-        <option value="America/New_York">نيويورك (America/New_York)</option>
-        <option value="America/Chicago">شيكاغو (America/Chicago)</option>
-        <option value="America/Los_Angeles">لوس أنجلوس (America/Los_Angeles)</option>
-        <option value="Asia/Karachi">كراتشي (Asia/Karachi)</option>
-        <option value="Asia/Kolkata">دلهي (Asia/Kolkata)</option>
-        <option value="Asia/Jakarta">جاكرتا (Asia/Jakarta)</option>
-        <option value="UTC">UTC (UTC)</option>
+        <option value="Africa/Cairo" data-ar="القاهرة">القاهرة (Africa/Cairo)</option>
+        <option value="Africa/Alexandria" data-ar="الإسكندرية">الإسكندرية (Africa/Alexandria)</option>
+        <option value="Asia/Riyadh" data-ar="الرياض">الرياض (Asia/Riyadh)</option>
+        <option value="Asia/Dubai" data-ar="دبي">دبي (Asia/Dubai)</option>
+        <option value="Asia/Kuwait" data-ar="الكويت">الكويت (Asia/Kuwait)</option>
+        <option value="Asia/Qatar" data-ar="الدوحة">الدوحة (Asia/Qatar)</option>
+        <option value="Asia/Bahrain" data-ar="البحرين">البحرين (Asia/Bahrain)</option>
+        <option value="Asia/Muscat" data-ar="مسقط">مسقط (Asia/Muscat)</option>
+        <option value="Asia/Amman" data-ar="عمّان">عمّان (Asia/Amman)</option>
+        <option value="Asia/Beirut" data-ar="بيروت">بيروت (Asia/Beirut)</option>
+        <option value="Asia/Baghdad" data-ar="بغداد">بغداد (Asia/Baghdad)</option>
+        <option value="Africa/Khartoum" data-ar="الخرطوم">الخرطوم (Africa/Khartoum)</option>
+        <option value="Africa/Tripoli" data-ar="طرابلس">طرابلس (Africa/Tripoli)</option>
+        <option value="Africa/Tunis" data-ar="تونس">تونس (Africa/Tunis)</option>
+        <option value="Africa/Casablanca" data-ar="الدار البيضاء">الدار البيضاء (Africa/Casablanca)</option>
+        <option value="Africa/Algiers" data-ar="الجزائر">الجزائر (Africa/Algiers)</option>
+        <option value="Europe/Istanbul" data-ar="إستانبول">إستانبول (Europe/Istanbul)</option>
+        <option value="Europe/London" data-ar="لندن">لندن (Europe/London)</option>
+        <option value="Europe/Paris" data-ar="باريس">باريس (Europe/Paris)</option>
+        <option value="Europe/Berlin" data-ar="برلين">برلين (Europe/Berlin)</option>
+        <option value="Europe/Moscow" data-ar="موسكو">موسكو (Europe/Moscow)</option>
+        <option value="America/New_York" data-ar="نيويورك">نيويورك (America/New_York)</option>
+        <option value="America/Chicago" data-ar="شيكاغو">شيكاغو (America/Chicago)</option>
+        <option value="America/Los_Angeles" data-ar="لوس أنجلوس">لوس أنجلوس (America/Los_Angeles)</option>
+        <option value="Asia/Karachi" data-ar="كراتشي">كراتشي (Asia/Karachi)</option>
+        <option value="Asia/Kolkata" data-ar="دلهي">دلهي (Asia/Kolkata)</option>
+        <option value="Asia/Jakarta" data-ar="جاكرتا">جاكرتا (Asia/Jakarta)</option>
+        <option value="UTC" data-ar="UTC">UTC (UTC)</option>
       </select>
     </label>
 
@@ -84,10 +84,10 @@
   </form>
 </main>
 
-<script src="/assets/i18n.js?v=5"></script>
-<script src="/assets/ui.js?v=5"></script>
+<script src="/assets/i18n.js?v=6"></script>
+<script src="/assets/ui.js?v=6"></script>
 <script>window.DAHEMA_PAGE = "settings";</script>
-<script src="/assets/app.js?v=5"></script>
-<script src="/assets/settings.js?v=5"></script>
+<script src="/assets/app.js?v=6"></script>
+<script src="/assets/settings.js?v=6"></script>
 </body>
 </html>

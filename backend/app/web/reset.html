@@ -10,9 +10,9 @@
 <meta name="theme-color" content="#08080a" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title data-i18n="title.reset">Password reset - DA.HEMA Intelligence</title>
-<link rel="stylesheet" href="/assets/styles.css?v=5" />
-<link rel="stylesheet" href="/assets/theme.css?v=5" />
-<link rel="stylesheet" href="/assets/auth.css?v=5" />
+<link rel="stylesheet" href="/assets/styles.css?v=6" />
+<link rel="stylesheet" href="/assets/theme.css?v=6" />
+<link rel="stylesheet" href="/assets/auth.css?v=6" />
 </head>
 <body>
 <div class="auth-shell">
@@ -27,7 +27,7 @@
         <p class="alert error hidden" id="request-nomail" data-i18n="reset.nomail">A reset link cannot be sent from this workspace right now. Ask the owner of the workspace to set a new password for you, or to finish the email settings on the server.</p>
         <div class="alert ok hidden" id="request-ok"></div>
         <div class="alert error hidden" id="request-error"></div>
-        <form id="request-form" autocomplete="on">
+        <form novalidate id="request-form" autocomplete="on">
           <label class="auth-field">
             <span data-i18n="reset.email">Email</span>
             <span class="auth-input">
@@ -43,7 +43,7 @@
         <h1 data-i18n="reset.title">Set a new password</h1>
         <div class="alert ok hidden" id="confirm-ok"></div>
         <div class="alert error hidden" id="confirm-error"></div>
-        <form id="confirm-form" autocomplete="off">
+        <form novalidate id="confirm-form" autocomplete="off">
           <label class="auth-field">
             <span data-i18n="reset.newpass">New password</span>
             <span class="auth-input">
@@ -76,9 +76,9 @@
 
   </div>
 </div>
-<script src="/assets/lang.js?v=5"></script>
-<script src="/assets/i18n.js?v=5"></script>
-<script src="/assets/ui.js?v=5"></script>
-<script src="/assets/reset.js?v=5"></script>
+<script src="/assets/lang.js?v=6"></script>
+<script src="/assets/i18n.js?v=6"></script>
+<script src="/assets/ui.js?v=6"></script>
+<script src="/assets/reset.js?v=6"></script>
 </body>
 </html>

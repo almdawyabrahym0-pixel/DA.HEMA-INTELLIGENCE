@@ -24,7 +24,22 @@
      still wins, so a visitor who flipped the switch on the public site keeps
      their choice. */
   function adoptSavedLanguage() {
-    if (hasExplicitLang()) return;
+    /* The saved preference wins over a browser that has no cookie yet: a new
+       browser used to come back in Arabic while the account said English
+       (final review, item 12). One reload settles it, and after that the two
+       agree, so this cannot loop. */
+    if (page === "login" || page === "signup" || page === "reset" || page === "home") return;
+    if (!token()) return;
+    fetch("/api/v1/me/preferences", { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (prefs) {
+        if (!prefs || (prefs.language !== "ar" && prefs.language !== "en")) return;
+        if (prefs.language === lang()) return;
+        document.cookie = "dahema_lang=" + prefs.language + "; path=/; max-age=31536000; samesite=lax";
+        window.location.reload();
+      })
+      .catch(function () {});
+    return;
     // Only a signed-in visitor has saved preferences. Asking on the public site
     // sent an unauthenticated request that answered 401 on every visit, which
     // showed up as an error in the browser console of a page nobody is signed
@@ -286,6 +301,17 @@
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       errorBox.classList.add("hidden");
+      /* The browser's own "Please fill out this field" bubble is English
+         whatever the page says, so the form is novalidate and this is the
+         check (final review, item 11). */
+      var emailField = document.getElementById("email");
+      var passwordField = document.getElementById("password");
+      if (!emailField.value.trim() || !passwordField.value) {
+        var missing = t("login.needBoth");
+        if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", missing, "error");
+        else { errorBox.textContent = missing; errorBox.classList.remove("hidden"); }
+        return;
+      }
       submit.disabled = true;
       submit.textContent = t("login.busy");
 

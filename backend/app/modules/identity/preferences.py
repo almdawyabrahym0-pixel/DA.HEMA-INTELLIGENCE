@@ -16,7 +16,9 @@ DATE_FORMATS = ("YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY", "DD-MM-YYYY")
 
 DEFAULTS = {
     "language": "en",
-    "timezone": "UTC",
+    # A new account starts in the operator's own timezone: UTC made every
+    # export print two hours behind the page (final review, item 2).
+    "timezone": "Africa/Cairo",
     "date_format": "YYYY-MM-DD",
     "currency": "",
 }

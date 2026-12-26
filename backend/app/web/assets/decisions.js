@@ -37,7 +37,9 @@
   }
   function number(value) {
     if (value === null || value === undefined || value === "") return "-";
-    return Number(value).toLocaleString(lang() === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 2 });
+    /* One format for the whole site: Latin digits with grouping, the same as
+       the dashboard (final review, item 10). */
+    return Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
   }
   function node(tag, cls, text) {
     var element = document.createElement(tag);
@@ -246,7 +248,7 @@
         chooseDefaultOrderTarget(decisions);
         decisions.forEach(function (decision) {
           var row = node("tr");
-          row.appendChild(node("td", null, decision.title));
+          row.appendChild(node("td", null, decisionTitle(decision.title)));
           row.appendChild(node("td", null, statusLabel(decision.status)));
           var ownerCell = node("td", null, decision.assigned_to_name || "—");
           row.appendChild(ownerCell);
@@ -475,7 +477,8 @@
     var order = state.order;
     if (!order) return;
     var summary = node("p", "muted");
-    summary.textContent = t("decisions.order.state") + " " + order.status + " · " + t("decisions.order.total") + " " + number(order.total_cost);
+    summary.textContent = t("decisions.order.state") + " " + orderState(order.status) +
+      " · " + t("decisions.order.total") + " " + number(order.total_cost);
     body.appendChild(summary);
     var table = node("table", "grid");
     var head = node("tr");
@@ -557,6 +560,21 @@
     var key = "decisions.notif.status." + status;
     var text = t(key);
     return text === key ? String(status || "—") : text;
+  }
+
+  function orderState(status) {
+    var key = "order.status." + status;
+    var text = t(key);
+    return text === key ? String(status || "—") : text;
+  }
+
+  /* A generated title is stored in the language it was made in; the prefix is
+     ours, so it follows the page (final review, item 9). */
+  function decisionTitle(title) {
+    var text = String(title || "");
+    var mine = t("opt.proposalTitle") + " · ";
+    var other = (lang() === "ar" ? "Purchase plan" : "خطة شراء") + " · ";
+    return text.indexOf(other) === 0 ? mine + text.slice(other.length) : text;
   }
 
   function loadNotifications() {

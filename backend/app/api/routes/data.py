@@ -655,8 +655,13 @@ def test_source(
     except service.DataError as error:
         raise HTTPException(status_code=error.status_code, detail=error.message) from error
     session.commit()
-    # The sentence is written on the server, so it follows the page's language.
+    # The sentence is written on the server, so it follows the page's language,
+    # and it is stored: the row kept saying "failed" with no reason (final
+    # review, item 3).
     result["message"] = localise_error(result.get("message"), lang_from(request.cookies))
+    source = sources.get_source(session, principal, source_id)
+    source.last_test_message = result["message"]
+    session.commit()
     return SourceTestResult(**result)
 
 

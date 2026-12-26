@@ -451,3 +451,80 @@ def test_a_scenario_delete_asks_first(api_client):
     body = _asset(api_client, "planning.js")
     assert "DAHEMA_UI.confirm" in body
     assert "plan.delete.title" in body
+
+
+# --- the final review's twelve items ----------------------------------------
+
+
+def test_the_language_switch_is_wired_only_once_on_signup(api_client):
+    body = _asset(api_client, "signup.js")
+    assert 'addEventListener("click"' not in body, "lang.js owns the switch"
+    assert "DAHEMA_LANG_WIRED" in _asset(api_client, "lang.js")
+
+
+def test_a_new_account_starts_in_cairo_time():
+    from app.modules.identity.preferences import DEFAULTS
+
+    assert DEFAULTS["timezone"] == "Africa/Cairo", (
+        "UTC made every export print two hours behind the page"
+    )
+
+
+def test_a_source_keeps_the_reason_it_failed(api_client, owner_headers):
+    created = api_client.post(
+        "/api/v1/data/sources",
+        headers=owner_headers,
+        json={
+            "name": "Bad host again",
+            "kind": "postgresql",
+            "host": "db.invalid",
+            "port": 5432,
+            "database": "qadb",
+            "username": "qa",
+            "password": "not-a-real-password",
+        },
+    )
+    if created.status_code == 422 and "secret key" in created.text:
+        pytest.skip("this deployment has no secret key, so a source password cannot be stored")
+    assert created.status_code == 201, created.text
+    source_id = created.json()["id"]
+    api_client.post(
+        "/api/v1/data/sources/%s/test" % source_id,
+        headers=owner_headers,
+        cookies={"dahema_lang": "ar"},
+    )
+    listed = api_client.get("/api/v1/data/sources", headers=owner_headers).json()
+    row = [item for item in listed["sources"] if item["id"] == source_id][0]
+    assert row["last_test_ok"] is False
+    assert row["last_test_message"], "the row must keep the reason it failed"
+    assert "قاعدة البيانات" in row["last_test_message"]
+
+
+def test_the_number_format_is_one_format_everywhere(api_client):
+    for name in ("decisions.js", "alerts.js", "executive.js"):
+        body = _asset(api_client, name)
+        assert '"ar-EG"' not in body, name
+
+
+def test_forms_do_not_show_the_browser_s_english_bubbles(api_client):
+    page = api_client.get("/login").text
+    assert "novalidate" in page
+    login_script = _asset(api_client, "app.js")
+    assert "login.needBoth" in login_script
+
+
+def test_the_zone_list_follows_the_page_language(api_client, session):
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+    page = api_client.get("/settings").text
+    assert 'data-ar="القاهرة"' in page
+    assert "applyZoneLabels" in _asset(api_client, "settings.js")
+
+
+def test_the_order_state_and_the_model_names_are_words(api_client):
+    decisions = _asset(api_client, "decisions.js")
+    assert "orderState(" in decisions
+    assert "decisionTitle(" in decisions
+    planning = _asset(api_client, "planning.js")
+    assert "modelLabel(" in planning

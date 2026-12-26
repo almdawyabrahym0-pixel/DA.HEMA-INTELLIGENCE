@@ -34,14 +34,8 @@
   document.addEventListener("DOMContentLoaded", function () {
     translate();
 
-    var langButton = document.getElementById("lang");
-    if (langButton) {
-      langButton.addEventListener("click", function () {
-        var next = lang() === "ar" ? "en" : "ar";
-            document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
-        translate();
-      });
-    }
+    /* The language switch is wired once, in lang.js: a second handler here
+       flipped the cookie back on the same click (final review, item 1). */
 
     var form = document.getElementById("signup-form");
     if (!form) return;
@@ -54,6 +48,10 @@
       var claimToken = claimField ? claimField.value.trim() : "";
       var button = document.getElementById("submit");
       if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", "");
+      if (!name || !email) {
+        if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", t("signup.needFields"), "error");
+        return;
+      }
       if (password.length < 10) {
         if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", t("signup.short"), "error");
         return;

@@ -28,6 +28,12 @@
   /* Review item 6: the parameters column printed {} for every model, which
      reads as a bug rather than as "this model has no settings". A model with
      settings gets them named; one without says so in words. */
+  function modelLabel(name) {
+    var key = "forecast.model." + name;
+    var text = label(key, name);
+    return text === key ? name : text;
+  }
+
   function describeParameters(parameters) {
     var keys = Object.keys(parameters || {});
     if (!keys.length) return label("plan.noParameters", "No parameters");
@@ -129,7 +135,7 @@
           payload.models.forEach(function (model) {
             var row = document.createElement("tr");
             row.innerHTML =
-              "<td>" + model.name + "</td>" +
+              "<td>" + modelLabel(model.name) + "</td>" +
               '<td dir="ltr">' + model.mae + "</td>" +
               '<td dir="ltr">' + (model.mape === null ? "—" : model.mape) + "</td>" +
               '<td dir="ltr">' + describeParameters(model.parameters) + "</td>" +

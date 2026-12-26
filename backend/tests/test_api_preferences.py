@@ -33,7 +33,14 @@ def user_headers(api_client, session, seeded):
 
 def test_defaults_are_returned_before_anything_is_saved(api_client, user_headers):
     body = api_client.get("/api/v1/me/preferences", headers=user_headers).json()
-    assert body == {"language": "en", "timezone": "UTC", "date_format": "YYYY-MM-DD", "currency": ""}
+    # A new account starts in the operator's own timezone: UTC made every
+    # export print two hours behind the page (final review, item 2).
+    assert body == {
+        "language": "en",
+        "timezone": "Africa/Cairo",
+        "date_format": "YYYY-MM-DD",
+        "currency": "",
+    }
 
 
 def test_saving_then_reading_back(api_client, user_headers):

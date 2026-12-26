@@ -71,8 +71,25 @@
   }
 
   window.DAHEMA_APPLY_LANG = translate;
+  /* The account's saved language wins over a browser with no cookie: a fresh
+     browser used to come back in Arabic while the account said English
+     (final review, item 12). */
+  function adoptSaved() {
+    if (!/(?:^|;\s*)dahema_csrf=/.test(document.cookie)) return;
+    fetch("/api/v1/me/preferences", { headers: { Accept: "application/json" }, credentials: "same-origin", cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (prefs) {
+        if (!prefs || (prefs.language !== "ar" && prefs.language !== "en")) return;
+        if (prefs.language === lang()) return;
+        document.cookie = "dahema_lang=" + prefs.language + "; path=/; max-age=31536000; samesite=lax";
+        window.location.reload();
+      })
+      .catch(function () {});
+  }
+
   function start() {
     translate();
+    adoptSaved();
     /* Three files can be on the same page and each used to bind this button:
        two handlers flipped the language twice, so the cookie ended where it
        started and the page reloaded in the same language - the switch looked
