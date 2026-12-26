@@ -88,7 +88,7 @@ ARABIC: dict[str, str] = {
 
 # Formulas that carry a column name cannot be a plain dictionary lookup.
 ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"^Sum of '(.+)' over the rows in the period\.$"),
+    (re.compile(r"^Sum of '([^']+)' over the rows in the period\.$"),
      "مجموع '{0}' على صفوف الفترة."),
     (re.compile(r"^Sum of '(.+)' minus the sum of '(.+)' over the rows in the period\.$"),
      "مجموع '{0}' ناقص مجموع '{1}' على صفوف الفترة."),
