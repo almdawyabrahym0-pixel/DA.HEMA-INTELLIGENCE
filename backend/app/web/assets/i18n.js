@@ -2,6 +2,10 @@ window.DAHEMA_I18N = {
   en: {
     "login.welcome": "Welcome back",
     "login.welcomeSub": "Your workspace, your files and the decisions waiting for you are where you left them.",
+    "signup.welcome": "Start with a clean workspace",
+    "signup.welcomeSub": "Nothing carries over from anyone else's work. What you put here is yours.",
+    "reset.welcome": "Back into your workspace",
+    "reset.welcomeSub": "Set a new password and everything stays where you left it.",
     "nav.platform": "Platform",
     "nav.industries": "Industries",
     "nav.how": "How we build",
@@ -144,6 +148,10 @@ window.DAHEMA_I18N = {
   ar: {
   "login.welcome": "أهلاً بعودتك",
   "login.welcomeSub": "مساحتك وملفاتك والقرارات اللي مستنياك زي ما سيبتهم.",
+  "signup.welcome": "ابدأ بمساحة عمل جديدة",
+  "signup.welcomeSub": "مفيش حاجة بتنتقل من شغل حد تاني. اللي بتحطه هنا بتاعك.",
+  "reset.welcome": "رجوع لمساحة عملك",
+  "reset.welcomeSub": "حدد كلمة سر جديدة وكل حاجة تفضل زي ما سيبتها.",
 
   "quality.replaceFile": "استبدل الملف",
   "exec.dateHint": "التاريخ بصيغة يوم/شهر/سنة",
