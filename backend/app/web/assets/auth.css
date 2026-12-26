@@ -145,6 +145,12 @@
   color: #8b8b94;
 }
 .auth-links a { color: #ffa53d; text-decoration: none; }
+.auth-links a.auth-cta {
+  border: 1px solid rgba(255, 122, 0, 0.5);
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: #ffb266;
+}
 .auth-links a:hover { text-decoration: underline; }
 
 .auth-foot {
@@ -202,10 +208,10 @@
 }
 
 /* ---------- the optional claim token ---------- */
-.auth-claim {
-  margin-top: 18px;
+.auth-claim-field {
+  margin-top: 4px;
+  padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
-  padding-top: 14px;
 }
 .auth-claim summary {
   cursor: pointer;
