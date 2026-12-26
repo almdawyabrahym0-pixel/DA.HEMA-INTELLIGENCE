@@ -393,6 +393,23 @@ def test_the_report_name_placeholder_follows_the_language(api_client, session):
     assert 'data-i18n-placeholder="reports.namePlaceholder"' in page.text
 
 
+def test_the_timezone_is_a_list_not_a_free_text_box(api_client, session):
+    from conftest import sign_in_for_pages
+
+    sign_in_for_pages(api_client, session)
+    page = api_client.get("/settings").text
+    start = page.index('id="timezone"')
+    block = page[max(0, start - 60):start + 400]
+    assert "<select" in block, "a mistyped zone used to fall back to UTC without a word"
+    assert "Africa/Cairo" in block
+
+
+def test_the_sweep_summary_uses_latin_digits_and_translated_words(api_client):
+    body = _asset(api_client, "alerts.js")
+    assert 'word("alerts.level"' in body
+    assert "number(item.observed_value)" in body
+
+
 def test_a_scenario_delete_asks_first(api_client):
     body = _asset(api_client, "planning.js")
     assert "DAHEMA_UI.confirm" in body

@@ -119,8 +119,13 @@
         alertBox(message, result.raised.length ? "ok" : "info");
         var summary = document.getElementById("alerts-summary");
         if (summary) {
+          /* Latin digits and translated words, like the table beside it
+             (sweep item 9): the line used to read "KPI: critical (964 vs 1000)". */
           summary.textContent = result.raised
-            .map(function (item) { return item.kpi + ": " + item.level + " (" + item.observed_value + " vs " + item.target + ")"; })
+            .map(function (item) {
+              return item.kpi + ": " + word("alerts.level", item.level) +
+                " (" + number(item.observed_value) + " / " + number(item.target) + ")";
+            })
             .join(" · ");
         }
         return loadEvents();

@@ -30,7 +30,17 @@
       .then(function (prefs) {
         if (!prefs) return;
         document.getElementById("language").value = prefs.language || "en";
-        document.getElementById("timezone").value = prefs.timezone || "UTC";
+        var zone = document.getElementById("timezone");
+        zone.value = prefs.timezone || "UTC";
+        if (zone.value !== (prefs.timezone || "UTC")) {
+          /* A zone saved before this was a list: keep it, do not overwrite it
+             with the first option. */
+          var extra = document.createElement("option");
+          extra.value = prefs.timezone;
+          extra.textContent = prefs.timezone;
+          zone.appendChild(extra);
+          zone.value = prefs.timezone;
+        }
         document.getElementById("date_format").value = prefs.date_format || "YYYY-MM-DD";
         document.getElementById("currency").value = prefs.currency || "";
       });

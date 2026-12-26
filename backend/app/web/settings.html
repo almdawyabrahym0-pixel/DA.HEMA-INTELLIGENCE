@@ -31,7 +31,37 @@
 
     <label class="field" for="timezone">
       <span data-i18n="settings.timezone">Timezone</span>
-      <input type="text" id="timezone" dir="ltr" placeholder="Africa/Cairo" />
+      <!-- A list, not a free text box: a mistyped zone silently fell back to UTC. -->
+      <select id="timezone" dir="ltr">
+        <option value="Africa/Cairo">القاهرة (Africa/Cairo)</option>
+        <option value="Africa/Alexandria">الإسكندرية (Africa/Alexandria)</option>
+        <option value="Asia/Riyadh">الرياض (Asia/Riyadh)</option>
+        <option value="Asia/Dubai">دبي (Asia/Dubai)</option>
+        <option value="Asia/Kuwait">الكويت (Asia/Kuwait)</option>
+        <option value="Asia/Qatar">الدوحة (Asia/Qatar)</option>
+        <option value="Asia/Bahrain">البحرين (Asia/Bahrain)</option>
+        <option value="Asia/Muscat">مسقط (Asia/Muscat)</option>
+        <option value="Asia/Amman">عمّان (Asia/Amman)</option>
+        <option value="Asia/Beirut">بيروت (Asia/Beirut)</option>
+        <option value="Asia/Baghdad">بغداد (Asia/Baghdad)</option>
+        <option value="Africa/Khartoum">الخرطوم (Africa/Khartoum)</option>
+        <option value="Africa/Tripoli">طرابلس (Africa/Tripoli)</option>
+        <option value="Africa/Tunis">تونس (Africa/Tunis)</option>
+        <option value="Africa/Casablanca">الدار البيضاء (Africa/Casablanca)</option>
+        <option value="Africa/Algiers">الجزائر (Africa/Algiers)</option>
+        <option value="Europe/Istanbul">إستانبول (Europe/Istanbul)</option>
+        <option value="Europe/London">لندن (Europe/London)</option>
+        <option value="Europe/Paris">باريس (Europe/Paris)</option>
+        <option value="Europe/Berlin">برلين (Europe/Berlin)</option>
+        <option value="Europe/Moscow">موسكو (Europe/Moscow)</option>
+        <option value="America/New_York">نيويورك (America/New_York)</option>
+        <option value="America/Chicago">شيكاغو (America/Chicago)</option>
+        <option value="America/Los_Angeles">لوس أنجلوس (America/Los_Angeles)</option>
+        <option value="Asia/Karachi">كراتشي (Asia/Karachi)</option>
+        <option value="Asia/Kolkata">دلهي (Asia/Kolkata)</option>
+        <option value="Asia/Jakarta">جاكرتا (Asia/Jakarta)</option>
+        <option value="UTC">UTC (UTC)</option>
+      </select>
     </label>
 
     <label class="field" for="date_format">
