@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import asyncore
-import smtpd
+import socketserver
 import threading
 
 import pytest
@@ -71,21 +70,75 @@ def test_without_settings_the_send_says_it_is_not_configured(api_client, owner_h
     assert "not configured" in body.lower()
 
 
-class _Sink(smtpd.SMTPServer):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.messages: list[tuple] = []
+class _SinkHandler(socketserver.StreamRequestHandler):
+    """Speak the part of SMTP that smtplib uses, and keep what arrives.
 
-    def process_message(self, peer, mailfrom, rcpttos, data, **kwargs):  # noqa: D401
-        self.messages.append((mailfrom, rcpttos, data))
-        return None
+    The standard library's ``smtpd`` module was removed in Python 3.12 (it sat
+    on ``asyncore``, also removed), so the sink is built on ``socketserver``,
+    which every supported version still ships.
+    """
+
+    def reply(self, line: bytes) -> None:
+        self.wfile.write(line)
+        self.wfile.flush()
+
+    def handle(self) -> None:
+        self.reply(b"220 sink ready\r\n")
+        mailfrom = ""
+        rcpttos: list[str] = []
+        while True:
+            raw = self.rfile.readline()
+            if not raw:
+                return
+            command = raw.decode("utf-8", "replace").strip()
+            upper = command.upper()
+            if upper.startswith("EHLO"):
+                self.reply(b"250-sink\r\n250 HELP\r\n")
+            elif upper.startswith("HELO"):
+                self.reply(b"250 sink\r\n")
+            elif upper.startswith("MAIL FROM:"):
+                mailfrom = command[len("MAIL FROM:") :].strip().strip("<>")
+                self.reply(b"250 OK\r\n")
+            elif upper.startswith("RCPT TO:"):
+                rcpttos.append(command[len("RCPT TO:") :].strip().strip("<>"))
+                self.reply(b"250 OK\r\n")
+            elif upper.startswith("DATA"):
+                self.reply(b"354 End data with <CR><LF>.<CR><LF>\r\n")
+                body = bytearray()
+                while True:
+                    chunk = self.rfile.readline()
+                    if not chunk or chunk in (b".\r\n", b".\n"):
+                        break
+                    if chunk.startswith(b".."):
+                        chunk = chunk[1:]
+                    body.extend(chunk)
+                self.server.messages.append((mailfrom, list(rcpttos), bytes(body)))
+                mailfrom, rcpttos = "", []
+                self.reply(b"250 OK: queued\r\n")
+            elif upper.startswith("RSET"):
+                mailfrom, rcpttos = "", []
+                self.reply(b"250 OK\r\n")
+            elif upper.startswith("QUIT"):
+                self.reply(b"221 Bye\r\n")
+                return
+            else:
+                self.reply(b"250 OK\r\n")
+
+
+class _Sink(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+    def __init__(self) -> None:
+        super().__init__(("127.0.0.1", 0), _SinkHandler)
+        self.messages: list[tuple[str, list[str], bytes]] = []
 
 
 @pytest.fixture()
 def smtp_sink(monkeypatch):
-    sink = _Sink(("127.0.0.1", 0), None)
-    port = sink.socket.getsockname()[1]
-    thread = threading.Thread(target=asyncore.loop, kwargs={"timeout": 0.1}, daemon=True)
+    sink = _Sink()
+    port = sink.server_address[1]
+    thread = threading.Thread(target=sink.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
     thread.start()
     monkeypatch.setenv("DAHEMA_SMTP_HOST", "127.0.0.1")
     monkeypatch.setenv("DAHEMA_SMTP_PORT", str(port))
@@ -93,7 +146,8 @@ def smtp_sink(monkeypatch):
     monkeypatch.setenv("DAHEMA_SMTP_STARTTLS", "false")
     get_settings.cache_clear()
     yield sink
-    sink.close()
+    sink.shutdown()
+    sink.server_close()
     get_settings.cache_clear()
 
 

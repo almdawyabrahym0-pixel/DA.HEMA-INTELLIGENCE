@@ -70,7 +70,10 @@ def test_a_broken_cursor_is_a_400_not_a_crash(api_client, headers):
     assert response.status_code == 400, response.text
 
 
-def test_the_docs_page_needs_no_internet(api_client):
+def test_the_docs_page_needs_no_internet(api_client, headers):
+    # The reference is a developer page, not a public one: without a session the
+    # server sends the visitor to /login (QA-011), so read it the way a signed-in
+    # operator does. Signing in here also leaves the session cookie on the client.
     page = api_client.get("/docs")
     assert page.status_code == 200
     body = page.text
