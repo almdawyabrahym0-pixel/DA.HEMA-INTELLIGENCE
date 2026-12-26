@@ -62,7 +62,9 @@ The rule through the whole product is that a number nobody measured says so. A f
 - A multi-worker deployment. One process serves the API and the pages.
 - Billing. The plans on the site are described as planned, and nothing on it can be bought.
 - External models or AI endpoints. Every forecast and plan is fitted in-process on your own data.
-- Email sending without configuration. Set the SMTP values in `.env` to send; without them the app prepares a ready-to-send `.eml` file instead.
+- Email sending without configuration. Set `DAHEMA_EMAIL_PROVIDER` with the matching credentials
+  (`smtp`, `resend` or `brevo`) to send; without them the app prepares a ready-to-send `.eml` file
+  instead and the password-reset page says so.
 - An invitation form in the interface. Invitations work through `POST /api/v1/invitations`, which returns the link to send.
 
 ## Stack

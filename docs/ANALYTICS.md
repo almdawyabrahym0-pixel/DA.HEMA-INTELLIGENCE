@@ -91,5 +91,7 @@ that keeps the total, the period filter, a malformed date refused, and organisat
 ## Not built yet
 
 - Cost per unit and contribution margin after variable costs (only gross profit and gross margin exist).
-- Exports, and sharing a view with another person.
-- Forecasting and optimisation, which are later modules and are not claimed here.
+- Sharing a saved query with another person. (Reports export to CSV, XLSX and PDF; a saved query
+  does not export on its own.)
+- Forecasts and purchase plans are separate modules: they are built and they run from the
+  Planning and Decisions pages, not from this one.

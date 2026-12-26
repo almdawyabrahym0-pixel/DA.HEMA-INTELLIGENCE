@@ -1,8 +1,9 @@
 # Module 02 - Data management
 
-Status: **in development, first vertical slice complete.** Upload, profiling, quality report and a
-dashboard computed from the imported rows all work end to end against the local app. Cleaning
-actions, column mapping and multi-sheet selection are not built yet and are listed at the end.
+Status: **working end to end.** Upload, profiling, the quality report, column mapping, the
+computed revenue helper, missing-value filling, row-level cleaning proposals and a dashboard
+computed from the imported rows all work against the running app. What is still missing is listed
+at the end: multi-sheet selection and per-row manual editing.
 
 ## What a user does
 

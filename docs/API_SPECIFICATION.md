@@ -86,9 +86,9 @@ state.
   "product": "DA.HEMA Intelligence",
   "version": "0.1.0",
   "environment": "local",
-  "phase": 0,
-  "implemented": ["configuration", "structured logging", "request ids", "health probes"],
-  "planned": ["authentication", "organisations and RBAC", "data management", "analytics", "forecasting", "optimisation", "decision management"]
+  "phase": 9,
+  "implemented": ["configuration, structured logging, request ids and health probes", "identity: sign-up, sign-in, sessions, password reset, invitations", "tenant scoping and permission enforcement on the server", "append-only audit trail", "data import (CSV, XLSX, JSON) with a measured quality report", "database sources and scheduled sync", "analytics: query builder, saved queries, charts and user-defined KPIs", "forecasting: scored models with prediction intervals", "optimisation: reorder points, purchase plans and scenario comparison", "decision records: detect, propose, assign, approve, execute, revise", "alerts, notifications, API keys, webhooks and scheduled report delivery", "reports in CSV, XLSX and PDF, in Arabic and English"],
+  "planned": ["branches and departments screens", "a third-party security audit", "multi-worker deployment"]
 }
 ```
 
