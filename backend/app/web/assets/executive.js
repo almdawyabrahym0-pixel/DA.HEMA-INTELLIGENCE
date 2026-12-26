@@ -172,6 +172,10 @@
     if (max <= 0) max = 1;
     var slot = (width - padding * 2) / points.length;
     var barWidth = Math.max(8, Math.min(54, slot * 0.6));
+    // A long series cannot carry a label on every bar without the numbers
+    // running into each other, so thin them out rather than shrink the type.
+    var labelEvery = points.length > 30 ? 3 : (points.length > 14 ? 2 : 1);
+    var showAmounts = points.length <= 14;
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     svg.setAttribute("class", "chart");
@@ -188,8 +192,9 @@
       var label = document.createElementNS("http://www.w3.org/2000/svg", "text");
       label.setAttribute("x", x + barWidth / 2); label.setAttribute("y", height - padding + 16);
       label.setAttribute("text-anchor", "middle"); label.setAttribute("class", "axis");
-      label.textContent = point.period;
+      label.textContent = index % labelEvery === 0 ? point.period : "";
       svg.appendChild(label);
+      if (!showAmounts) { return; }
       var amount = document.createElementNS("http://www.w3.org/2000/svg", "text");
       amount.setAttribute("x", x + barWidth / 2); amount.setAttribute("y", Math.max(14, y - 8));
       amount.setAttribute("text-anchor", "middle"); amount.setAttribute("class", "axis strong");
