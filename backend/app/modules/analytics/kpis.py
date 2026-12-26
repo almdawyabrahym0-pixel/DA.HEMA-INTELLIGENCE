@@ -121,6 +121,14 @@ ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
      "مجموع '{0}' ناقص مجموع '{1}' في '{2}' على صفوف الفترة."),
     (re.compile(r"^Sum of '(.+)' minus the sum of '(.+)' over the rows in the period\.$"),
      "مجموع '{0}' ناقص مجموع '{1}' على صفوف الفترة."),
+    (re.compile(r"^The cost looks misread: it is over 90% margin\. Check whether the cost "
+                r"column is the cost of one unit or the whole line, and set it in the column mapping\.$"),
+     "التكلفة شكلها مقروءة غلط: الهامش فوق 90%، يعني التكلفة أقل من اللازم. "
+     "بص إذا كان عمود التكلفة هو تكلفة الوحدة ولا تكلفة السطر كله، وظبطها من ربط الأعمدة."),
+    (re.compile(r"^The cost looks misread: it is under 1% of revenue\. Check whether the cost "
+                r"column is the cost of one unit or the whole line, and set it in the column mapping\.$"),
+     "التكلفة شكلها مقروءة غلط: أقل من 1% من الإيراد. "
+     "بص إذا كان عمود التكلفة هو تكلفة الوحدة ولا تكلفة السطر كله، وظبطها من ربط الأعمدة."),
     (re.compile(r"^Count of distinct values of '(.+)' in the period\.$"),
      "عدّ القيم المختلفة في '{0}' خلال الفترة."),
     (re.compile(r"^Count of items where the latest '(.+)' is less than the latest '(.+)'\.$"),

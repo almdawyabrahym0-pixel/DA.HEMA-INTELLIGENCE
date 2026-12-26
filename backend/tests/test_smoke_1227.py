@@ -71,6 +71,14 @@ def test_an_impossible_margin_carries_a_warning(api_client, owner_headers):
     ).json()
     margin = {kpi["code"]: kpi for kpi in kpis["kpis"]}["gross_margin"]
     assert margin["warning"], "a 99.9% margin must be flagged"
+    # The card sits on an Arabic page: the warning has to be Arabic there.
+    api_client.cookies.set("dahema_lang", "ar")
+    arabic = api_client.get(
+        "/api/v1/data/datasets/%s/analytics" % dataset["id"], headers=owner_headers
+    ).json()
+    arabic_margin = {kpi["code"]: kpi for kpi in arabic["kpis"]}["gross_margin"]
+    assert "التكلفة شكلها مقروءة غلط" in arabic_margin["warning"], arabic_margin["warning"]
+    api_client.cookies.delete("dahema_lang")
 
 
 def test_deleting_a_dataset_keeps_its_decisions_and_says_so(api_client, owner_headers):
