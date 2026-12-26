@@ -145,7 +145,12 @@
       group_by: document.getElementById("q-group").value || null,
       group_by_2: document.getElementById("q-group2").value || null,
       metric: document.getElementById("q-metric").value || null,
-      aggregation: document.getElementById("q-agg").value,
+      /* With no value column chosen the only honest aggregation is a count.
+         Sending "sum" with no column was a 422 the moment anyone pressed Run
+         before touching the builder. */
+      aggregation: document.getElementById("q-metric").value
+        ? document.getElementById("q-agg").value
+        : "count",
       filters: filters,
       limit: 50
     };

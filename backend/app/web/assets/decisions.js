@@ -70,6 +70,17 @@
       });
   }
 
+  /* Solver statuses and constraint names arrive as identifiers ("optimal",
+     "budget"). They are interface text like any other, so they go through the
+     dictionary; an identifier with no entry falls back to itself rather than
+     showing a key. */
+  function label(prefix, value) {
+    if (value === null || value === undefined || value === "") return "";
+    var key = prefix + "." + String(value).replace(/\s+/g, "_");
+    var text = t(key);
+    return text === key ? String(value) : text;
+  }
+
   function renderPlan(plan) {
     var host = document.getElementById("plan");
     host.textContent = "";
@@ -77,9 +88,9 @@
     var panel = node("section", "panel");
     panel.appendChild(node("h2", null, t("opt.result")));
     var cards = node("div", "kpi-grid");
-    [["opt.status", plan.status], ["opt.objective", number(plan.objective)],
+    [["opt.status", label("opt.status", plan.status)], ["opt.objective", number(plan.objective)],
      ["opt.planMargin", number(plan.plan_margin)], ["opt.planSpend", number(plan.plan_spend)],
-     ["opt.binding", (plan.binding_constraints || []).join(", ") || t("opt.none")]].forEach(function (pair) {
+     ["opt.binding", (plan.binding_constraints || []).map(function (c) { return label("opt.constraint", c); }).join(", ") || t("opt.none")]].forEach(function (pair) {
       var card = node("div", "kpi");
       card.appendChild(node("div", "label", t(pair[0])));
       card.appendChild(node("div", "value", pair[1]));
