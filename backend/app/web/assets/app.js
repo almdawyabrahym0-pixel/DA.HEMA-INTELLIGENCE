@@ -161,6 +161,50 @@
     });
   }
 
+  /* A write is refused when the CSRF cookie and the session disagree - what a
+     redeploy used to cause, and what a page that cleared the cookie leaves
+     behind. Any read re-issues the cookie (the server repairs the pair), so one
+     GET fixes it and the write is tried again instead of showing the visitor a
+     red bar they cannot act on (BUG-QA-007). */
+  (function () {
+    var raw = window.fetch ? window.fetch.bind(window) : null;
+    if (!raw) return;
+
+    function isWrite(method) {
+      return method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
+    }
+
+    function sameOrigin(url) {
+      return url.charAt(0) === "/" || url.indexOf(window.location.origin) === 0;
+    }
+
+    function withToken(settings) {
+      var csrf = csrfToken();
+      if (!csrf) return settings;
+      settings.headers = Object.assign({}, settings.headers || {});
+      if (!settings.headers["X-CSRF-Token"]) settings.headers["X-CSRF-Token"] = csrf;
+      return settings;
+    }
+
+    window.fetch = function (input, init) {
+      var settings = init || {};
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      var method = String(settings.method || "GET").toUpperCase();
+      if (!isWrite(method) || !sameOrigin(url)) return raw(input, settings);
+
+      return raw(input, withToken(settings)).then(function (response) {
+        if (response.status !== 403) return response;
+        return response.clone().json().then(function (payload) {
+          var message = (payload && payload.error && payload.error.message) || "";
+          if (message.toLowerCase().indexOf("csrf") === -1) return response;
+          return raw("/api/v1/auth/me", { credentials: "same-origin", cache: "no-store" })
+            .then(function () { return raw(input, withToken(settings)); })
+            .catch(function () { return response; });
+        }).catch(function () { return response; });
+      });
+    };
+  })();
+
   /* ---------------- login page ---------------- */
   function initLogin() {
     var form = document.getElementById("login-form");
@@ -188,11 +232,13 @@
             window.location.replace("/app");
             return;
           }
-          forgetToken();
+          // Only the server saying the session is gone clears the cookie. A
+          // failed request (a redeploy in the middle of a page load) used to
+          // delete it too, and then every write was refused until the visitor
+          // signed in again.
+          if (response.status === 401 || response.status === 403) forgetToken();
         })
-        .catch(function () {
-          forgetToken();
-        });
+        .catch(function () {});
     }
 
     form.addEventListener("submit", function (event) {
@@ -334,7 +380,18 @@
   }
 
   /* ---------------- boot ---------------- */
+  /* A copy of the language used to live in localStorage as well, and the page
+     scripts read that copy first: a browser that had switched to Arabic kept
+     painting the panels English because the stored copy still said "en"
+     (BUG-QA-008). The cookie is the only copy now; the stale key goes. */
+  try {
+    window.localStorage.removeItem(LANG_KEY);
+  } catch (error) {
+    /* private mode with storage disabled: nothing to clean */
+  }
+
   window.DAHEMA_SET_LANG = setLanguage;
+  window.DAHEMA_LANG = lang;
   applyLanguage();
   adoptSavedLanguage();
   var langButton = document.getElementById("lang");

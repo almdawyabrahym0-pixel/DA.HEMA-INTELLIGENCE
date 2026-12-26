@@ -254,16 +254,25 @@ def test_the_public_domain_from_the_host_becomes_the_base_url(tmp_path, monkeypa
     assert prepared.public_base_url == "https://da-hema.up.railway.app"
 
 
-def test_the_csrf_token_is_derived_from_the_secret_when_one_is_set(monkeypatch):
+def test_the_csrf_token_comes_from_the_session_and_survives_a_new_secret(monkeypatch):
+    """BUG-QA-007: the value used to be derived from the deployment's secret key.
+
+    A host that rewrites its secret on every deploy therefore left every open
+    session with a CSRF cookie that no longer matched: the pages loaded, reads
+    worked, and every write answered 403 until the person signed out and in.
+    """
+
     from app.api.deps import csrf_value_for, expected_csrf_for
 
-    monkeypatch.setenv("DAHEMA_SECRET_KEY", "a-secret-for-this-test-only")
+    first = csrf_value_for("session-token-abc")
+    assert first == expected_csrf_for("session-token-abc")
+    assert first != csrf_value_for("another-session")
+    assert len(first) == 64
+
+    monkeypatch.setenv("DAHEMA_SECRET_KEY", "a-secret-the-next-deploy-generated")
     get_settings.cache_clear()
     try:
-        value = csrf_value_for("session-token-abc")
-        assert value == expected_csrf_for("session-token-abc")
-        assert value != csrf_value_for("another-session")
-        assert len(value) == 64
+        assert csrf_value_for("session-token-abc") == first
     finally:
         get_settings.cache_clear()
 

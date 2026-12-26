@@ -28,31 +28,31 @@ def get_db(request: Request) -> Iterator[Session]:
         session.close()
 
 
-# Declaring the scheme (not just reading the header) is what puts the
-# Authorize button on the Swagger page, so a token can be pasted there once.
-def csrf_value_for(token: str) -> str:
-    """The CSRF value for a session: derived from the secret when one is set.
+_CSRF_LABEL = b"dahema-csrf-v1"
 
-    Deriving it means the value is not stored anywhere and cannot be replayed
-    against a different session. Without a secret (a local install), a random
-    value is used and compared against the cookie.
+
+def csrf_value_for(token: str) -> str:
+    """The CSRF value for a session: derived from the session token itself.
+
+    It used to be derived from the deployment's secret key, and that broke
+    every open session on a redeploy: a host without a mounted volume rewrites
+    the secret file at start-up, so the session stayed valid (sessions live in
+    the database) while the CSRF cookie issued under the old key stopped
+    matching. Reads worked, the pages loaded, and every write answered 403
+    "missing or invalid CSRF token" until the person signed out and in again
+    (BUG-QA-007).
+
+    The session token is a per-session secret that only the server and the
+    browser's httpOnly cookie hold, so a value derived from it is unique to
+    that session, cannot be forged for another one, and outlives a redeploy.
+    The derived value gives nothing away about the token: HMAC is one-way.
     """
 
-    from app.core.config import get_settings
-
-    secret = get_settings().secret_key
-    if not secret:
-        return secrets.token_urlsafe(32)
-    return hmac.new(secret.encode("utf-8"), token.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.new(token.encode("utf-8"), _CSRF_LABEL, hashlib.sha256).hexdigest()
 
 
-def expected_csrf_for(token: str) -> str | None:
-    from app.core.config import get_settings
-
-    secret = get_settings().secret_key
-    if not secret:
-        return None
-    return hmac.new(secret.encode("utf-8"), token.encode("utf-8"), hashlib.sha256).hexdigest()
+def expected_csrf_for(token: str) -> str:
+    return csrf_value_for(token)
 
 
 SESSION_COOKIE = "dahema_session"
@@ -60,6 +60,8 @@ CSRF_COOKIE = "dahema_csrf"
 CSRF_HEADER = "X-CSRF-Token"
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
+# Declaring the scheme (not just reading the header) is what puts the
+# Authorize button on the Swagger page, so a token can be pasted there once.
 bearer_scheme = HTTPBearer(auto_error=False, description="Paste the access_token from /api/v1/auth/login")
 
 
@@ -113,13 +115,7 @@ def bearer_token(
         from_cookie = True
     if token and from_cookie and request.method in UNSAFE_METHODS:
         sent = request.headers.get(CSRF_HEADER, "")
-        expected = request.cookies.get(CSRF_COOKIE, "")
-        derived = expected_csrf_for(token)
-        if derived is not None:
-            valid = bool(sent) and secrets.compare_digest(sent, derived)
-        else:
-            valid = bool(sent) and bool(expected) and secrets.compare_digest(sent, expected)
-        if not valid:
+        if not (sent and secrets.compare_digest(sent, expected_csrf_for(token))):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="missing or invalid CSRF token",

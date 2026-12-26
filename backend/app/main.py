@@ -39,7 +39,7 @@ from app.api.routes import (
     webhooks,
 )
 from app.core.config import Settings, get_settings
-from app.api.deps import SESSION_COOKIE
+from app.api.deps import CSRF_COOKIE, SESSION_COOKIE, csrf_value_for
 from app.modules.identity.auth import InvalidSessionError, resolve_principal
 from app.web.shell import render as render_page
 from app.core.errors import register_exception_handlers
@@ -320,6 +320,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         started = time.perf_counter()
         response = await call_next(request)
         response.headers["X-Process-Time-Ms"] = f"{(time.perf_counter() - started) * 1000:.1f}"
+        return response
+
+    @app.middleware("http")
+    async def keep_the_csrf_cookie_current(request: Request, call_next):
+        """Re-issue the CSRF cookie whenever it disagrees with the session.
+
+        The two are issued together at sign-in, but they can drift apart: a
+        deployment that replaced the key the value was derived from, a browser
+        that dropped the cookie, a page that cleared it. The session cookie
+        alone is enough to issue the right one again, so a read repairs the
+        pair instead of leaving every write refused with "missing or invalid
+        CSRF token" until the person signs out and in again (BUG-QA-007).
+        """
+
+        response = await call_next(request)
+        if request.method in ("GET", "HEAD"):
+            token = (request.cookies.get(SESSION_COOKIE) or "").strip()
+            if token:
+                expected = csrf_value_for(token)
+                if request.cookies.get(CSRF_COOKIE) != expected:
+                    response.set_cookie(
+                        CSRF_COOKIE,
+                        expected,
+                        httponly=False,
+                        samesite="lax",
+                        path="/",
+                        max_age=43200,
+                        secure=settings.cookie_secure,
+                    )
         return response
 
     return app

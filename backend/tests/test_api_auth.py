@@ -213,3 +213,50 @@ def test_a_sign_in_must_echo_the_csrf_cookie(api_client, owner_credentials):
     )
     assert accepted.status_code == 200, accepted.text
     assert accepted.json().get("access_token")
+
+
+def test_a_stale_csrf_cookie_is_repaired_by_the_next_read(api_client, owner_credentials):
+    """BUG-QA-007: the upload page answered 403 "missing or invalid CSRF token".
+
+    The cookie and the session can drift apart (an older deployment issued it,
+    a page cleared it). Any read re-issues the right value, so the person is not
+    left signing out and in again to import a file.
+    """
+
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    api_client.post("/api/v1/auth/login", json=owner_credentials)
+    good = api_client.cookies.get("dahema_csrf")
+    assert good
+
+    stale = "a-value-issued-by-an-older-deployment"
+    api_client.cookies.set("dahema_csrf", stale, domain="testserver.local")
+    refused = api_client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": stale})
+    assert refused.status_code == 403
+    assert "csrf" in refused.text.lower()
+
+    repaired = api_client.get("/api/v1/auth/me")
+    assert repaired.status_code == 200
+    issued = repaired.headers.get_list("set-cookie")
+    assert any(cookie.startswith("dahema_csrf=" + good) for cookie in issued), issued
+
+    accepted = api_client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": good})
+    assert accepted.status_code == 200
+    assert accepted.json()["revoked"] is True
+
+
+def test_a_page_read_gives_back_a_missing_csrf_cookie(api_client, owner_credentials):
+    """A browser that lost the cookie gets it again without signing in."""
+
+    from app.core.ratelimit import login_limiter
+
+    login_limiter.clear()
+    api_client.post("/api/v1/auth/login", json=owner_credentials)
+    good = api_client.cookies.get("dahema_csrf")
+    api_client.cookies.delete("dahema_csrf", domain="testserver.local")
+
+    page = api_client.get("/app")
+    assert page.status_code == 200
+    issued = page.headers.get_list("set-cookie")
+    assert any(cookie.startswith("dahema_csrf=" + good) for cookie in issued), issued
