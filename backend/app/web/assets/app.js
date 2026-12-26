@@ -40,7 +40,10 @@
 
   function setLanguage(next) {
     document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
-    applyLanguage();
+    // Cards, tables and charts are built once, in the language that was active
+    // when the page loaded, so switching has to start the page again; otherwise
+    // the shell turns Arabic around English content.
+    window.location.reload();
   }
 
   function t(key) {
