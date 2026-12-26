@@ -109,6 +109,21 @@ def _joinable_after(character: str | None) -> bool:
     return bool(character) and character in FORMS and character != "\u0621"
 
 
+ARABIC_INDIC = {chr(0x0660 + digit): str(digit) for digit in range(10)}
+ARABIC_INDIC.update({chr(0x06F0 + digit): str(digit) for digit in range(10)})
+
+
+def _ascii_digit(character: str) -> str:
+    """Arabic-Indic digits as ASCII digits.
+
+    The embedded font carries no glyph for ٠-٩, so a title with ١٢٢٧ printed as
+    "????" on the page (smoke test, item 5). The reader still sees the number,
+    and it copies out as digits.
+    """
+
+    return ARABIC_INDIC.get(character, character)
+
+
 def shape(text: str) -> list[tuple[str, str]]:
     """The drawable glyphs of ``text``, each with the letter it came from.
 
@@ -117,7 +132,7 @@ def shape(text: str) -> list[tuple[str, str]]:
     that was written, not its presentation forms.
     """
 
-    characters = [character for character in (text or "") if character not in MARKS]
+    characters = [_ascii_digit(character) for character in (text or "") if character not in MARKS]
     shaped: list[tuple[str, str]] = []
     # Whether the previous glyph connects to the one after it. A lam-alef
     # ligature does, even though the alef inside it would not on its own.

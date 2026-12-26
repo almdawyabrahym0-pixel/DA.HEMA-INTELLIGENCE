@@ -140,4 +140,6 @@ def test_arabic_indic_digits_keep_their_order():
     from app.modules.reports.arabic import visual
 
     drawn = "".join("".join(glyph for glyph, _ in chunk) for _, chunk, _ in visual("تقرير ١٢٢٧"))
-    assert drawn.startswith("١٢٢٧"), drawn
+    # The font has no Arabic-Indic digit glyphs, so they print as digits, in
+    # order, instead of "????" or a reversed number.
+    assert drawn.startswith("1227"), drawn
