@@ -19,6 +19,15 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, Sequence
 
+from app.modules.analytics.measures import (
+    MONEY_ROLES,
+    basis,
+    line_total,
+    parse_derived,
+    product,
+    split_override,
+)
+
 ROLE_PATTERNS: dict[str, tuple[str, ...]] = {
     "date": ("date", "day", "month", "period", "تاريخ", "الشهر", "اليوم"),
     "revenue": ("revenue", "sales", "amount", "total", "value", "income", "ايراد", "إيراد", "مبيعات", "قيمة"),
@@ -38,6 +47,20 @@ class Column:
     name: str
     position: int
     detected_type: str
+
+
+@dataclass
+class Derived:
+    """A measure computed from two columns, such as quantity times unit price.
+
+    The dataset page may say "revenue is the quantity times the price" for a
+    file that has no revenue column of its own. Every reader of a measure works
+    the same way on this as on a real column.
+    """
+
+    name: str
+    left: Column
+    right: Column
 
 
 
@@ -62,6 +85,8 @@ ARABIC: dict[str, str] = {
     "Revenue minus the recorded cost for the same rows.":
         "الإيرادات ناقص التكلفة المسجلة لنفس الصفوف.",
     "Sum of revenue minus the sum of cost.": "مجموع الإيرادات ناقص مجموع التكلفة.",
+    "Revenue minus the cost of the units sold in the period.":
+        "الإيرادات ناقص تكلفة الوحدات المبيعة في الفترة.",
     "Gross margin": "هامش الربح الإجمالي",
     "Gross profit as a share of revenue in the period.":
         "الربح الإجمالي كنسبة من الإيرادات في الفترة.",
@@ -92,6 +117,8 @@ ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
      "مجموع '{0}' على صفوف الفترة."),
     (re.compile(r"^Sum of '(.+)' minus the sum of '(.+)' over the rows in the period\.$"),
      "مجموع '{0}' ناقص مجموع '{1}' على صفوف الفترة."),
+    (re.compile(r"^Sum of '(.+)' minus the sum of '(.+)' times '(.+)' over the rows in the period\.$"),
+     "مجموع '{0}' ناقص مجموع '{1}' في '{2}' على صفوف الفترة."),
     (re.compile(r"^Count of distinct values of '(.+)' in the period\.$"),
      "عدّ القيم المختلفة في '{0}' خلال الفترة."),
     (re.compile(r"^Count of items where the latest '(.+)' is less than the latest '(.+)'\.$"),
@@ -144,7 +171,21 @@ def detect_roles(
     if override:
         by_name = {column.name: column for column in columns}
         for role, name in override.items():
-            if role not in MAPPABLE_ROLES or name not in by_name:
+            if role not in MAPPABLE_ROLES or not isinstance(name, str):
+                continue
+            _forced, name = split_override(name)
+            # A money role may be computed rather than named: "quantity*unit_price"
+            # is how a file with a price and a quantity but no revenue column gets
+            # a revenue figure at all.
+            derived = parse_derived(name)
+            if derived is not None:
+                left, right = derived
+                if role in MONEY_ROLES and left in by_name and right in by_name:
+                    roles[role] = [
+                        Derived(name=f"{left} x {right}", left=by_name[left], right=by_name[right])
+                    ]
+                continue
+            if name not in by_name:
                 continue
             roles[role] = [by_name[name]]
     return roles
@@ -167,6 +208,21 @@ def parse_date(value: Any) -> date | None:
         except ValueError:
             continue
     return None
+
+
+def _cell(measure: "Column | Derived", row: Sequence[Any]) -> float | None:
+    """One row's value for a measure, whether it is a column or computed."""
+
+    if isinstance(measure, Derived):
+        left = _cell(measure.left, row)
+        right = _cell(measure.right, row)
+        return product(left, right)
+    if measure.position < len(row):
+        return _number(row[measure.position])
+    return None
+
+
+_value = _cell
 
 
 def _label(name: str) -> str:
@@ -201,14 +257,24 @@ def compute_kpis(
             continue
         filtered.append(row)
 
-    def values(column: Column) -> list[float]:
+    def values(measure: "Column | Derived") -> list[float]:
         found: list[float] = []
         for row in filtered:
-            if column.position < len(row):
-                number = _number(row[column.position])
-                if number is not None:
-                    found.append(number)
+            number = _value(measure, row)
+            if number is not None:
+                found.append(number)
         return found
+
+    def cost_of_rows(measure: "Column | Derived", per_unit: bool) -> float:
+        """What the rows cost: the line cost when the column is per unit."""
+
+        total = 0.0
+        for row in filtered:
+            quantity = _value(units, row) if (per_unit and units is not None) else None
+            line = line_total(_value(measure, row), quantity, per_unit=per_unit)
+            if line is not None:
+                total += line
+        return total
 
     kpis: list[dict[str, Any]] = []
 
@@ -276,14 +342,29 @@ def compute_kpis(
 
     if revenue is not None and cost is not None:
         revenue_total = sum(values(revenue))
-        cost_total = sum(values(cost))
+        # A cost column beside a quantity is the cost of one unit, so the rows
+        # cost the quantity times that cost. Reading it as a line total
+        # understated cost by the quantity on every row and overstated profit
+        # (found on the live site: 2,007,942.10 reported where the file says
+        # 1,076,743.41).
+        forced, _cost_name = split_override((override or {}).get("cost"))
+        per_unit = (forced or basis(cost.name)) == "per_unit"
+        cost_total = cost_of_rows(cost, per_unit)
+        used_columns = [revenue.name, cost.name] + (
+            [units.name] if per_unit and units is not None else []
+        )
         add(
             "gross_profit",
             "Gross profit",
-            "Revenue minus the cost recorded for the same rows in the period.",
-            f"Sum of '{revenue.name}' minus the sum of '{cost.name}' over the rows in the period.",
+            "Revenue minus the cost of the units sold in the period."
+            if per_unit
+            else "Revenue minus the cost recorded for the same rows in the period.",
+            f"Sum of '{revenue.name}' minus the sum of '{units.name}' times '{cost.name}' "
+            "over the rows in the period."
+            if per_unit and units is not None
+            else f"Sum of '{revenue.name}' minus the sum of '{cost.name}' over the rows in the period.",
             revenue_total - cost_total,
-            [revenue.name, cost.name],
+            used_columns,
             unit="money",
         )
         if revenue_total:
@@ -293,7 +374,7 @@ def compute_kpis(
                 "Gross profit as a share of revenue in the period.",
                 "Gross profit divided by revenue, multiplied by 100.",
                 ((revenue_total - cost_total) / revenue_total) * 100,
-                [revenue.name, cost.name],
+                used_columns,
                 unit="percent",
             )
     else:
@@ -415,7 +496,7 @@ def series(
         key = moment.strftime("%Y-%m")
         bucket = buckets.setdefault(key, {"value": 0.0, "rows": 0.0})
         bucket["rows"] += 1
-        number = _number(row[measure.position]) if measure.position < len(row) else None
+        number = _cell(measure, row)
         if number is not None:
             bucket["value"] += number
 

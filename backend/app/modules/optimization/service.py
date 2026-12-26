@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.modules.analytics.measures import basis, parse_derived, split_override
 from app.modules.audit.service import record_audit
 from app.modules.data.models import Dataset, DatasetColumn, DatasetRow
 from app.modules.data.service import get_dataset
@@ -48,7 +49,13 @@ class OptimisationError(ValueError):
 
 
 def _resolve_roles(columns: list[DatasetColumn], override: dict[str, str] | None) -> dict[str, str]:
-    resolved: dict[str, str] = dict(override or {})
+    # A mapping value may force how a money column is read ("unit:cost") or
+    # compute a role ("quantity*unit_price"); only the name matters here.
+    resolved: dict[str, str] = {}
+    for role, name in (override or {}).items():
+        if isinstance(name, str):
+            _forced, name = split_override(name)
+            resolved[role] = name
     for column in columns:
         name = column.name.strip().lower()
         for role, hints in ROLE_HINTS.items():
@@ -115,7 +122,17 @@ def build_plan(
         raise OptimisationError("no_rows", "This dataset has no stored rows.")
 
     def cell(values: list[Any], role: str) -> Any:
-        position = index.get(roles[role])
+        name = roles.get(role)
+        if name is None:
+            return None
+        derived = parse_derived(name)
+        if derived is not None:
+            left, right = (index.get(part) for part in derived)
+            if left is None or right is None or left >= len(values) or right >= len(values):
+                return None
+            first, second = _number(values[left]), _number(values[right])
+            return None if first is None or second is None else first * second
+        position = index.get(name)
         if position is None or position >= len(values):
             return None
         return values[position]
@@ -126,10 +143,26 @@ def build_plan(
         if sku is None or str(sku).strip() == "":
             continue
         key = str(sku).strip()
-        record = items.setdefault(key, {"units": 0.0, "revenue": 0.0, "cost": 0.0, "stock": 0.0, "reorder": 0.0})
-        record["units"] += _number(cell(values, "units")) or 0.0
-        record["revenue"] += _number(cell(values, "revenue")) or 0.0
-        record["cost"] += _number(cell(values, "cost")) or 0.0
+        record = items.setdefault(
+            key,
+            {
+                "units": 0.0,
+                "revenue": 0.0,
+                "revenue_weighted": 0.0,
+                "cost": 0.0,
+                "cost_weighted": 0.0,
+                "stock": 0.0,
+                "reorder": 0.0,
+            },
+        )
+        quantity = _number(cell(values, "units")) or 0.0
+        revenue = _number(cell(values, "revenue")) or 0.0
+        cost = _number(cell(values, "cost")) or 0.0
+        record["units"] += quantity
+        record["revenue"] += revenue
+        record["revenue_weighted"] += quantity * revenue
+        record["cost"] += cost
+        record["cost_weighted"] += quantity * cost
         stock = _number(cell(values, "stock"))
         if stock is not None:
             record["stock"] = stock  # the last row wins: it is the current stock
@@ -140,12 +173,29 @@ def build_plan(
     if not items:
         raise OptimisationError("no_items", "No item codes were found in this dataset.")
 
+    # The cost of one unit is what the file says it is: a per-unit column is
+    # already one unit's cost, a line-total column is divided by the quantity.
+    # Dividing the sum of a per-unit column by the sum of the quantity gave
+    # 12.87 for a 287.51 monitor and made a 559,844 plan look like 23,096.72.
+    forced_cost, _cost_name = split_override((dataset.column_roles or {}).get("cost"))
+    forced_revenue, _revenue_name = split_override((dataset.column_roles or {}).get("revenue"))
+    cost_basis = forced_cost or basis(roles["cost"])
+    revenue_basis = (
+        "total"
+        if parse_derived(roles["revenue"]) is not None
+        else (forced_revenue or basis(roles["revenue"]))
+    )
+
     candidates: list[dict[str, Any]] = []
     for sku, record in items.items():
         if record["units"] <= 0:
             continue
-        unit_cost = record["cost"] / record["units"] if record["cost"] else 0.0
-        unit_price = record["revenue"] / record["units"] if record["revenue"] else 0.0
+        cost_total = record["cost_weighted"] if cost_basis == "per_unit" else record["cost"]
+        revenue_total = (
+            record["revenue_weighted"] if revenue_basis == "per_unit" else record["revenue"]
+        )
+        unit_cost = cost_total / record["units"] if cost_total else 0.0
+        unit_price = revenue_total / record["units"] if revenue_total else 0.0
         margin = unit_price - unit_cost
         demand = record["units"] * periods
         gap = max(0.0, demand - record["stock"])
@@ -252,10 +302,19 @@ def build_plan(
         "budget": round(budget, 2),
         "capacity": round(capacity, 2),
         "periods": periods,
+        "cost_basis": cost_basis,
+        "revenue_basis": revenue_basis,
         "binding_constraints": binding,
         "allocation": allocation,
         "sensitivity": sensitivity,
         "candidates": len(candidates),
+        "money_basis": (
+            "The cost column is read as "
+            + ("the cost of one unit" if cost_basis == "per_unit" else "a line total")
+            + ", so the cost of one unit is "
+            + ("the quantity times that cost" if cost_basis == "per_unit" else "that total divided by the quantity")
+            + ". Change it on the dataset page if the file means something else."
+        ),
         "demand_basis": (
             "Expected demand is the total quantity sold in the file, multiplied by the periods setting "
             f"({periods:g}); the shortfall is that demand minus the last stock figure recorded for the item."

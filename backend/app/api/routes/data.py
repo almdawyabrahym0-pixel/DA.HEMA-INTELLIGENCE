@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.api.pagination import InvalidCursorError, decode_cursor, next_cursor
 from app.api.deps import get_db, require_permission
-from app.core.text import lang_from, localise_payload
+from app.core.text import content_disposition, lang_from, localise_payload
 from app.modules.data import service, sources
 from app.modules.data.models import Dataset
 from app.modules.data.service import DataError, DatasetNotFoundError
@@ -87,6 +87,9 @@ class DatasetDetail(DatasetSummary):
     column_profiles: list[ColumnBody]
     issues: list[IssueBody]
     stored_rows: int
+    # Which column plays which business role, so the dataset page can show the
+    # mapping it saved instead of an empty grid (BUG-QA-021).
+    column_roles: dict[str, str] = {}
 
 
 class DatasetListResponse(BaseModel):
@@ -167,6 +170,7 @@ def _detail(session: Session, dataset, run) -> DatasetDetail:
         column_profiles=columns,
         issues=issues,
         stored_rows=int(report.get("stored_rows", 0)),
+        column_roles=dict(dataset.column_roles or {}),
     )
 
 
@@ -1220,7 +1224,7 @@ def export_rows_csv(
     return Response(
         content=content,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )
 
 
@@ -1263,5 +1267,5 @@ def export_kpis_csv(
     return Response(
         content=content,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )

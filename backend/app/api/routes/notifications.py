@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db, require_permission
 from app.modules.identity.access import Principal
 from app.modules.notifications.models import Notification
+from app.core.text import content_disposition
 from app.modules.notifications.service import (
     NotificationNotFoundError,
     as_dict,
@@ -75,5 +76,5 @@ def download(
     return Response(
         content=payload,
         media_type="message/rfc822",
-        headers={"Content-Disposition": 'attachment; filename="' + filename + '"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )

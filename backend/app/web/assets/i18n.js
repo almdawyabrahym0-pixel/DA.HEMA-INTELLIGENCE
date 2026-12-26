@@ -1238,7 +1238,7 @@ window.DAHEMA_I18N = {
 
 Object.assign(window.DAHEMA_I18N["en"], {
   "reports.title": "Reports",
-  "reports.sub": "A report keeps the figures as they were when you generated it, and downloads as CSV or Excel.",
+  "reports.sub": "A report keeps the figures as they were when you generated it, and downloads as CSV, XLSX or PDF.",
   "reports.new": "Generate a report",
   "reports.name": "Report name",
   "reports.generate": "Generate",
@@ -1264,7 +1264,7 @@ Object.assign(window.DAHEMA_I18N["en"], {
 });
 Object.assign(window.DAHEMA_I18N["ar"], {
   "reports.title": "التقارير",
-  "reports.sub": "التقرير بيحفظ الأرقام زي ما كانت وقت إنشائه، وبيتنزل CSV أو Excel.",
+  "reports.sub": "التقرير بيحفظ الأرقام زي ما كانت وقت إنشائه، وبيتنزل CSV أو XLSX أو PDF.",
   "reports.new": "أنشئ تقرير",
   "reports.name": "اسم التقرير",
   "reports.generate": "أنشئ",
@@ -2011,3 +2011,46 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "decision.status.in_progress": "شغال عليه",
   "decision.status.completed": "خلص"
 });
+
+/* Money columns, the mapping's own words, and the two dialog buttons.
+   The mapping panel now says how a money column is read, and the confirmation
+   dialog takes its buttons from here instead of saying "Cancel" in Arabic. */
+(function () {
+  var extra = {
+    en: {
+      "data.map.perUnit": "Read as: one unit",
+      "data.map.lineTotal": "Read as: line total",
+      "data.map.derive": "Compute revenue as quantity times price",
+      "data.map.derive.units": "Quantity column",
+      "data.map.derive.price": "Unit price column",
+      "data.map.derive.help": "Use this when the file has a price per unit and a quantity but no revenue column of its own.",
+      "data.map.derived": "Revenue is computed as {spec}.",
+      "ui.cancel": "Cancel",
+      "ui.confirm": "Confirm",
+      "builder.namePlaceholder": "Revenue by region",
+      "analytics.dateHint": "The date fields read day/month/year.",
+      "exec.revenue.hint": "This file has no revenue column, so revenue and profit are not available. Add one, or set revenue on the dataset page as quantity times price.",
+      "plan.compare.openDataset": "Open the dataset page",
+      "plan.compare.error": "The comparison could not be computed: {message}"
+    },
+    ar: {
+      "data.map.perUnit": "بيتقرا: قيمة الوحدة",
+      "data.map.lineTotal": "بيتقرا: إجمالي السطر",
+      "data.map.derive": "احسب الإيراد = الكمية × السعر",
+      "data.map.derive.units": "عمود الكمية",
+      "data.map.derive.price": "عمود سعر الوحدة",
+      "data.map.derive.help": "استخدم ده لو الملف فيه سعر الوحدة والكمية ومفيهوش عمود إيراد.",
+      "data.map.derived": "الإيراد بيتحسب كـ {spec}.",
+      "ui.cancel": "إلغاء",
+      "ui.confirm": "تأكيد",
+      "builder.namePlaceholder": "الإيراد حسب المنطقة",
+      "analytics.dateHint": "خانات التاريخ بتتقرا يوم/شهر/سنة.",
+      "exec.revenue.hint": "الملف ده مفيهوش عمود إيراد، فالإيراد والربح مش متاحين. ضيف عمود إيراد، أو حدد الإيراد من صفحة الملف كـ الكمية × السعر.",
+      "plan.compare.openDataset": "افتح صفحة الملف",
+      "plan.compare.error": "المقارنة ما اتحسبتش: {message}"
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();

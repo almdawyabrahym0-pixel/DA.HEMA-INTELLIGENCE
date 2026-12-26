@@ -7,6 +7,19 @@
 
   var KINDS = { ok: "ok", error: "error", info: "info", bad: "error", good: "ok" };
 
+  /* The two buttons of a confirmation are words a person reads, so they come
+     from the dictionary. They used to be hard-coded English, which put a
+     "Cancel" button in the middle of an Arabic page (QA item 5). */
+  function word(key, fallback) {
+    var dict = window.DAHEMA_I18N || {};
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var lang = match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+    var table = dict[lang] || {};
+    if (typeof table[key] === "string") return table[key];
+    var english = dict.en || {};
+    return typeof english[key] === "string" ? english[key] : fallback;
+  }
+
   function alert(id, message, kind) {
     var box = document.getElementById(id);
     if (!box) return;
@@ -95,11 +108,11 @@
       var cancel = document.createElement("button");
       cancel.type = "button";
       cancel.className = "btn btn-ghost";
-      cancel.textContent = opts.cancelLabel || "Cancel";
+      cancel.textContent = opts.cancelLabel || word("ui.cancel", "Cancel");
       var confirm = document.createElement("button");
       confirm.type = "button";
       confirm.className = "btn " + (opts.danger === false ? "btn-primary" : "btn-danger");
-      confirm.textContent = opts.confirmLabel || "Confirm";
+      confirm.textContent = opts.confirmLabel || word("ui.confirm", "Confirm");
       actions.appendChild(cancel);
       actions.appendChild(confirm);
       dialog.appendChild(actions);

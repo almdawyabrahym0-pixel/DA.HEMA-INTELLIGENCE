@@ -130,9 +130,17 @@
       .then(function (response) {
         if (!response.ok) throw new Error(t("reports.downloadFailed"));
         var disposition = response.headers.get("content-disposition") || "";
-        var match = disposition.match(/filename="([^"]+)"/);
+        /* The real name is the RFC 5987 one; the plain filename is the ASCII
+           fallback, which is all a client could read before a report called
+           "تقرير QA" downloaded as "QA---2026.pdf" (QA item 3). */
+        var utf8 = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+        var plain = disposition.match(/filename="([^"]+)"/);
+        var name = plain ? plain[1] : "report." + format;
+        if (utf8) {
+          try { name = decodeURIComponent(utf8[1]); } catch (error) { /* keep the fallback */ }
+        }
         return response.blob().then(function (blob) {
-          return { blob: blob, name: match ? match[1] : "report." + format };
+          return { blob: blob, name: name };
         });
       })
       .then(function (result) {
@@ -259,7 +267,10 @@
     })
       .then(function (response) {
         return response.json().then(function (body) {
-          if (!response.ok) throw new Error(body.detail || t("reports.generateFailed"));
+          if (!response.ok) {
+            var detail = body && body.error ? body.error.message : (body.detail || t("reports.generateFailed"));
+            throw new Error(typeof detail === "object" ? JSON.stringify(detail) : detail);
+          }
           return body;
         });
       })
