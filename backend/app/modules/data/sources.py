@@ -13,6 +13,8 @@ Three rules this module keeps:
 
 from __future__ import annotations
 
+import logging
+
 import re
 import uuid
 from typing import Any
@@ -34,6 +36,8 @@ from app.modules.data.service import (
     list_datasets,
 )
 from app.modules.identity.access import Principal, enforce_permission
+
+logger = logging.getLogger("dahema.sources")
 
 DEFAULT_PORTS = {"postgresql": 5432, "mysql": 3306}
 MAX_PULL_ROWS = 50_000
@@ -213,7 +217,19 @@ def test_source(session: Session, principal: Principal, source_id: uuid.UUID) ->
     except DataError:
         raise
     except Exception as error:  # noqa: BLE001 - the reason is the point of the test
-        message = str(error).splitlines()[0][:500]
+        # The driver's text ("could not translate host name ...") is a
+        # diagnosis, not a message for a reader: it goes to the log, and the
+        # person gets a sentence that says what to check (sweep item 5).
+        logger.warning(
+            "source_test_failed: source=%s kind=%s error=%s",
+            source.id,
+            source.kind,
+            str(error).splitlines()[0][:500],
+        )
+        message = (
+            "Could not reach the database. Check the host, the port, the database "
+            "name and the user's permissions."
+        )
     finally:
         if engine is not None:
             engine.dispose()

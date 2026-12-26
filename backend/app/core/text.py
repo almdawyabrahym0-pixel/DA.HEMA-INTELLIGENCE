@@ -236,6 +236,16 @@ ARABIC.update({
     "person with approval rights accepts it.":
         "افتح صفحة القرارات عشان توافق أو ترفض. مفيش حاجة بتتطلب قبل ما حد عنده صلاحية "
         "الموافقة يقبلها.",
+    "Could not reach the database. Check the host, the port, the database name "
+    "and the user's permissions.":
+        "مش قادر أوصل لقاعدة البيانات. اتأكد من اسم السيرفر والمنفذ واسم قاعدة البيانات "
+        "وصلاحيات المستخدم.",
+    "This stored credential cannot be read with the current secret key. The key "
+    "changed since it was saved; save the source again.":
+        "الباسورد المحفوظ مش مقروء بالمفتاح الحالي، لأن المفتاح اتغير بعد ما اتحفظ. "
+        "احفظ المصدر تاني.",
+    "Give both a warning level and a critical level, or neither.":
+        "حدد مستوى التحذير ومستوى الخطر مع بعض، أو سيبهم الاتنين فاضيين.",
     "The interval must be between 1 hour and 30 days.":
         "الفاصل لازم يكون بين ساعة و30 يوم.",
 })

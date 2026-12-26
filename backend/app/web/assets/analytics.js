@@ -457,14 +457,11 @@
   }
 
   function statusLabel(status) {
-    return {
-      on_target: "on target",
-      below_target: "below target",
-      above_target: "above target",
-      warning: "warning",
-      critical: "critical",
-      no_data: "no data"
-    }[status] || status;
+    /* The status is a word a person reads: an Arabic page was showing
+       "critical" beside Arabic labels (sweep items 7 and 9). */
+    var key = "kpi.status." + status;
+    var text = t(key);
+    return text === key ? status : text;
   }
 
   function loadKpis() {

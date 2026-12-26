@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.api.pagination import InvalidCursorError, decode_cursor, next_cursor
 from app.api.deps import get_db, require_permission
-from app.core.text import content_disposition, lang_from, localise_payload
+from app.core.text import content_disposition, lang_from, localise_error, localise_payload
 from app.modules.data import service, sources
 from app.modules.data.models import Dataset
 from app.modules.data.service import DataError, DatasetNotFoundError
@@ -644,6 +644,7 @@ def delete_source(
 @router.post("/sources/{source_id}/test", summary="Open a connection and record the result", response_model=SourceTestResult)
 def test_source(
     source_id: uuid.UUID,
+    request: Request,
     principal: Principal = Depends(require_permission("data.import")),
     session: Session = Depends(get_db),
 ) -> SourceTestResult:
@@ -654,6 +655,8 @@ def test_source(
     except service.DataError as error:
         raise HTTPException(status_code=error.status_code, detail=error.message) from error
     session.commit()
+    # The sentence is written on the server, so it follows the page's language.
+    result["message"] = localise_error(result.get("message"), lang_from(request.cookies))
     return SourceTestResult(**result)
 
 

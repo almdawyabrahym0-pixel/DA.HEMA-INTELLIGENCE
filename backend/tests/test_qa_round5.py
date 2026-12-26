@@ -159,6 +159,39 @@ def test_a_webhook_url_that_is_not_a_url_is_refused_in_arabic(api_client, owner_
     assert "http" in response.json()["error"]["message"]
 
 
+def test_a_source_that_cannot_be_reached_gets_a_sentence_not_a_traceback(
+    api_client, owner_headers
+):
+    """The page showed "(psycopg2.OperationalError) could not translate host name"."""
+
+    created = api_client.post(
+        "/api/v1/data/sources",
+        headers=owner_headers,
+        json={
+            "name": "Bad host",
+            "kind": "postgresql",
+            "host": "db.invalid",
+            "port": 5432,
+            "database": "qadb",
+            "username": "qa",
+            "password": "not-a-real-password",
+        },
+    )
+    assert created.status_code == 201, created.text
+    source_id = created.json()["id"]
+
+    result = api_client.post(
+        "/api/v1/data/sources/%s/test" % source_id,
+        headers=owner_headers,
+        cookies={"dahema_lang": "ar"},
+    )
+    assert result.status_code == 200, result.text
+    body = result.json()
+    assert body["ok"] is False
+    assert "psycopg2" not in body["message"], body["message"]
+    assert "قاعدة البيانات" in body["message"], body["message"]
+
+
 # --- a file that is not business data ---------------------------------------
 
 
