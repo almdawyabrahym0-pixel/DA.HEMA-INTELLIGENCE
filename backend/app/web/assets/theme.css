@@ -352,3 +352,14 @@ select:focus, input:focus, textarea:focus { border-color: var(--accent-ring) !im
 
 /* two more series so a chart with up to eight groups stays distinct */
 :root { --series-7: #ff9db0; --series-8: #9fb0c9; }
+
+/* the trend chart draws its bars with a class, not an inline fill */
+svg.chart .bar { fill: rgba(255, 106, 0, 0.82); }
+svg.chart .axis { fill: var(--faint); }
+svg.chart .axis.strong { fill: var(--text); }
+
+/* banners: the original tints were tuned for the navy canvas */
+.alert { border: 1px solid var(--line) !important; }
+.alert.error { background: rgba(255, 107, 107, 0.1) !important; border-color: rgba(255, 107, 107, 0.3) !important; color: #ffc9c9 !important; }
+.alert.ok { background: rgba(87, 217, 163, 0.1) !important; border-color: rgba(87, 217, 163, 0.3) !important; color: #a7f0d5 !important; }
+.alert.info { background: rgba(255, 106, 0, 0.1) !important; border-color: rgba(255, 106, 0, 0.3) !important; color: #ffd2ad !important; }
