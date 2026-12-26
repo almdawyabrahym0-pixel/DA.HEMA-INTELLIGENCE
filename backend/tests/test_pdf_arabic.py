@@ -10,6 +10,9 @@ back to the letters so the text can be copied.
 
 from __future__ import annotations
 
+import re
+import uuid
+
 import pytest
 
 from app.modules.reports import arabic
@@ -43,6 +46,16 @@ PAYLOAD = {
     ],
     "forecast": {"chosen": "linear_trend", "forecast": [], "note": "التوقع تقدير بخطأ مقاس."},
 }
+
+
+def _mapped_letters(data: bytes) -> set[str]:
+    """Every character the PDF's ToUnicode table can produce."""
+
+    found: set[str] = set()
+    for block in re.findall(rb"beginbfchar(.*?)endbfchar", data, re.S):
+        for _gid, code in re.findall(rb"<([0-9A-Fa-f]{4})> <([0-9A-Fa-f]+)>", block):
+            found.add(bytes.fromhex(code.decode()).decode("utf-16-be"))
+    return found
 
 
 def _letters(run) -> str:
@@ -161,3 +174,89 @@ def test_a_report_downloads_with_a_fully_arabic_name(api_client, session, seeded
     assert response.status_code == 200
     assert response.content.startswith(b"%PDF")
     assert b"/FontFile2" in response.content
+
+
+def test_an_arabic_report_carries_arabic_headings():
+    """A report made from an Arabic page reads in Arabic, headings included."""
+
+    payload = dict(PAYLOAD)
+    payload["language"] = "ar"
+    data = render_report(payload, report_name=ARABIC_NAME, generated_at="2026-12-26 17:00", period="all data")
+    letters = _mapped_letters(data)
+    for heading in ("جودة البيانات", "الأرقام الأساسية", "التوقعات", "المعادلة", "الأعمدة", "الملف"):
+        missing = set(heading.replace(" ", "")) - letters
+        assert not missing, (heading, missing)
+
+
+def test_an_english_report_stays_english():
+    payload = {
+        "language": "en",
+        "dataset_name": "Sales",
+        "source_file": "sales.csv",
+        "quality": {"score": 100, "rows": 180, "missing_cells": 0, "duplicate_rows": 0},
+        "kpis": [
+            {
+                "code": "revenue",
+                "label": "Revenue",
+                "value": 1000,
+                "unit": "money",
+                "definition": "Total revenue recorded in the period.",
+                "formula": "Sum of 'revenue' over the rows in the period.",
+                "columns": ["revenue"],
+            }
+        ],
+        "forecast": {"chosen": "linear_trend", "forecast": [], "note": "A projection with a measured error."},
+    }
+    data = render_report(payload, report_name="Quarterly review", generated_at="2026-12-26 17:00", period="all data")
+    assert b"Key figures" in data
+    assert b"Data quality" in data
+    assert not any(arabic.is_arabic(character) for character in "".join(_mapped_letters(data)))
+
+
+def test_the_report_remembers_the_language_it_was_made_in(api_client, session, seeded):
+    from app.modules.identity.auth import create_organization, create_user
+
+    user = create_user(session, email="lang@data.test", full_name="Lang", password="correct horse battery")
+    create_organization(session, name="Lang Co", slug="lang-co", owner=user)
+    session.commit()
+    login = api_client.post(
+        "/api/v1/auth/login", json={"email": "lang@data.test", "password": "correct horse battery"}
+    )
+    headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+    uploaded = api_client.post(
+        "/api/v1/data/datasets",
+        headers=headers,
+        files={"file": ("s.csv", b"date,item,units,revenue,cost\n2026-01-01,A,2,100,40\n", "text/csv")},
+        data={"name": "S"},
+    )
+    dataset_id = uploaded.json()["id"]
+    arabic_report = api_client.post(
+        "/api/v1/reports",
+        headers={**headers, "Cookie": "dahema_lang=ar"},
+        json={"dataset_id": dataset_id, "name": "تقرير عربي"},
+    )
+    assert arabic_report.status_code == 201, arabic_report.text
+    # The language travels with the stored figures.
+    from app.modules.data.models import Report
+
+    stored = session.get(Report, uuid.UUID(arabic_report.json()["id"]))
+    assert stored.payload["language"] == "ar"
+    names = [item["name"] for item in stored.payload["kpis"]]
+    assert "الإيرادات" in names, names
+    assert "الصفوف في الفترة" in names
+
+    english_report = api_client.post(
+        "/api/v1/reports",
+        headers={**headers, "Cookie": "dahema_lang=en"},
+        json={"dataset_id": dataset_id, "name": "English report"},
+    )
+    stored_en = session.get(Report, uuid.UUID(english_report.json()["id"]))
+    assert stored_en.payload["language"] == "en"
+    assert "Revenue" in [item["name"] for item in stored_en.payload["kpis"]]
+
+    pdf = api_client.get(
+        f"/api/v1/reports/{arabic_report.json()['id']}/download.pdf", headers=headers
+    )
+    assert pdf.status_code == 200
+    letters = _mapped_letters(pdf.content)
+    assert set("جودة البيانات".replace(" ", "")) <= letters

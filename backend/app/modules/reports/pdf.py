@@ -128,7 +128,8 @@ class Page:
 
 
 class PdfDocument:
-    def __init__(self) -> None:
+    def __init__(self, labels: dict[str, str] | None = None) -> None:
+        self.labels = labels or LABELS["en"]
         self.pages: list[Page] = []
         self.y = PAGE_HEIGHT - MARGIN
         # glyph id -> the letter it was shaped from, for the ToUnicode table
@@ -179,6 +180,20 @@ class PdfDocument:
         color: tuple[float, float, float],
         indent: float,
     ) -> None:
+        self.page.commands.extend(
+            self._arabic_commands(line, size=size, color=color, indent=indent, y=self.y)
+        )
+
+    def _arabic_commands(
+        self,
+        line: str,
+        *,
+        size: float,
+        color: tuple[float, float, float],
+        indent: float,
+        y: float,
+    ) -> list[str]:
+        commands: list[str] = []
         """Draw a line that contains Arabic, one run at a time.
 
         The bundled font has no Latin glyphs and Helvetica has no Arabic ones,
@@ -212,19 +227,20 @@ class PdfDocument:
                     self.glyphs.setdefault(identifier, base)
                     codes.append("%04X" % identifier)
                 if codes:
-                    self.page.commands.append(
+                    commands.append(
                         "BT /F3 %.2f Tf %s %.2f %.2f Td <%s> Tj ET"
-                        % (size, prefix, x, self.y, "".join(codes))
+                        % (size, prefix, x, y, "".join(codes))
                     )
             else:
                 text = _escape("".join(base for _glyph, base in glyphs))
                 if text:
-                    self.page.commands.append(
+                    commands.append(
                         "BT /F1 %.2f Tf %s %.2f %.2f Td (%s) Tj ET"
-                        % (size, prefix, x, self.y, text)
+                        % (size, prefix, x, y, text)
                     )
             x += width
         self.arabic_used = self.arabic_used or any(is_rtl for is_rtl, _glyphs, _space in runs)
+        return commands
 
     def rule(self, color: tuple[float, float, float] = (0.75, 0.78, 0.84)) -> None:
         if self.y < MARGIN:
@@ -333,15 +349,18 @@ class PdfDocument:
 
         for index, page in enumerate(self.pages):
             commands = list(page.commands)
-            footer = "Page %d of %d" % (index + 1, len(self.pages))
-            commands.append(
-                "BT /F1 8.5 Tf 0.42 0.45 0.5 rg %.2f %.2f Td (%s) Tj ET"
-                % (MARGIN, MARGIN - 24, _escape(footer))
-            )
-            commands.append(
-                "BT /F1 8.5 Tf 0.42 0.45 0.5 rg %.2f %.2f Td (%s) Tj ET"
-                % (MARGIN, MARGIN - 36, _escape(author))
-            )
+            footer = self.labels["page"].format(page=index + 1, pages=len(self.pages))
+            for offset, line in ((24, footer), (36, author)):
+                if arabic.has_arabic(line):
+                    commands.extend(
+                        self._arabic_commands(line, size=8.5, color=(0.42, 0.45, 0.5),
+                                              indent=0.0, y=MARGIN - offset)
+                    )
+                else:
+                    commands.append(
+                        "BT /F1 8.5 Tf 0.42 0.45 0.5 rg %.2f %.2f Td (%s) Tj ET"
+                        % (MARGIN, MARGIN - offset, _escape(line))
+                    )
             stream = "\n".join(commands).encode("cp1252", "replace")
             content_id = add(
                 b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"
@@ -396,11 +415,69 @@ class PdfDocument:
         return bytes(out)
 
 
-def _figure(value, unit) -> str:
+LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "dataset": "Dataset: ",
+        "source": "Source file: ",
+        "period": "Period: ",
+        "generated": "Generated: ",
+        "quality": "Data quality",
+        "quality_line": "Quality score {score} · rows {rows} · missing cells {missing} · duplicate rows {duplicate}",
+        "key_figures": "Key figures",
+        "key_figures_sub": "Each figure carries the definition and the formula it came from.",
+        "formula": "Formula: ",
+        "columns": "Columns: ",
+        "forecast": "Forecast",
+        "model_chosen": "Model chosen: ",
+        "flat": "{period}: {value} (the fitted line is straight, so it gives no spread to quote)",
+        "range": "{period}: {value} (range {low} to {high})",
+        "scored": "Scored model {name} · error {mae} · error % {mape}",
+        "no_forecast": "No forecast was produced.",
+        "not_recorded": "not recorded",
+        "not_available": "Not available",
+        "all_data": "all data",
+        "page": "Page {page} of {pages}",
+        "row": "rows",
+        "unit": "units",
+        "item": "items",
+    },
+    "ar": {
+        "dataset": "الملف: ",
+        "source": "الملف الأصلي: ",
+        "period": "الفترة: ",
+        "generated": "اتعمل في: ",
+        "quality": "جودة البيانات",
+        "quality_line": "درجة الجودة {score}، الصفوف {rows}، الخلايا الناقصة {missing}، الصفوف المكررة {duplicate}",
+        "key_figures": "الأرقام الأساسية",
+        "key_figures_sub": "كل رقم معاه تعريفه والمعادلة اللي اتحسب بيها.",
+        "formula": "المعادلة: ",
+        "columns": "الأعمدة: ",
+        "forecast": "التوقعات",
+        "model_chosen": "الموديل المختار: ",
+        "flat": "{period}: {value} (الخط المستقيم، فمفيش مدى يتقال)",
+        "range": "{period}: {value} (المدى من {low} لـ {high})",
+        "scored": "الموديل {name}، الخطأ {mae}، نسبة الخطأ {mape}",
+        "no_forecast": "مفيش توقع اتعمل.",
+        "not_recorded": "مش مسجل",
+        "not_available": "غير متاح",
+        "all_data": "كل البيانات",
+        "page": "صفحة {page} من {pages}",
+        "row": "صف",
+        "unit": "وحدة",
+        "item": "صنف",
+    },
+}
+
+
+def _labels(language: str) -> dict[str, str]:
+    return LABELS.get(language if language in LABELS else "en", LABELS["en"])
+
+
+def _figure(value, unit, words: dict[str, str]) -> str:
     """A number the way a reader expects it: whole numbers without a tail, no bare "money"."""
 
     if value is None:
-        return "Not available"
+        return words["not_available"]
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -409,7 +486,9 @@ def _figure(value, unit) -> str:
     if unit == "percent":
         return text + "%"
     if unit and unit not in ("money", "ratio"):
-        label = str(unit)
+        label = {"rows": words["row"], "units": words["unit"], "items": words["item"]}.get(
+            str(unit), str(unit)
+        )
         if abs(number - 1) < 1e-9 and label.endswith("s") and not label.endswith("ss"):
             label = label[:-1]  # "1 item", not "1 items"
         return text + " " + label
@@ -417,94 +496,103 @@ def _figure(value, unit) -> str:
 
 
 def render_report(payload: dict, *, report_name: str, generated_at: str, period: str) -> bytes:
-    """Draw a report payload as a PDF: summary, KPIs with their definitions, forecast."""
+    """Draw a report payload as a PDF: summary, KPIs with their definitions, forecast.
 
-    document = PdfDocument()
+    The report is frozen with the language it was generated in, so an Arabic
+    report reads in Arabic here too, headings included.
+    """
+
+    words = _labels(str(payload.get("language") or "en"))
+    if period == "all data":
+        period = words["all_data"]
+    document = PdfDocument(labels=words)
     document.text("DA.HEMA Intelligence", size=9, color=(0.35, 0.42, 0.55))
     document.space(6)
     document.text(report_name, size=20, bold=True)
     document.space(4)
-    document.text("Dataset: " + str(payload.get("dataset_name", "")), size=11)
-    document.text("Source file: " + str(payload.get("source_file", "")), size=11)
-    document.text("Period: " + period, size=11)
-    document.text("Generated: " + generated_at, size=11)
+    document.text(words["dataset"] + str(payload.get("dataset_name", "")), size=11)
+    document.text(words["source"] + str(payload.get("source_file", "")), size=11)
+    document.text(words["period"] + period, size=11)
+    document.text(words["generated"] + generated_at, size=11)
     document.space(6)
     document.rule()
 
     quality = payload.get("quality") or {}
-    document.text("Data quality", size=13, bold=True)
+    document.text(words["quality"], size=13, bold=True)
     document.space(2)
     document.text(
-        "Quality score %s · rows %s · missing cells %s · duplicate rows %s"
-        % (
-            quality.get("score", "not recorded"),
-            quality.get("rows", "not recorded"),
-            quality.get("missing_cells", "not recorded"),
-            quality.get("duplicate_rows", "not recorded"),
+        words["quality_line"].format(
+            score=quality.get("score", words["not_recorded"]),
+            rows=quality.get("rows", words["not_recorded"]),
+            missing=quality.get("missing_cells", words["not_recorded"]),
+            duplicate=quality.get("duplicate_rows", words["not_recorded"]),
         ),
         size=10.5,
     )
     document.space(8)
 
-    document.text("Key figures", size=13, bold=True)
+    document.text(words["key_figures"], size=13, bold=True)
     document.space(2)
-    document.text("Each figure carries the definition and the formula it came from.", size=9.5, color=(0.42, 0.45, 0.5))
+    document.text(words["key_figures_sub"], size=9.5, color=(0.42, 0.45, 0.5))
     document.space(2)
     for item in payload.get("kpis") or []:
-        shown = _figure(item.get("value"), item.get("unit"))
-        document.text("%s: %s" % (item.get("label") or item.get("code"), shown), size=11, bold=True)
+        shown = _figure(item.get("value"), item.get("unit"), words)
+        document.text(
+            "%s: %s" % (item.get("name") or item.get("label") or item.get("code"), shown),
+            size=11,
+            bold=True,
+        )
         if item.get("definition"):
             document.text(str(item["definition"]), size=9.5, indent=12, color=(0.32, 0.35, 0.42))
         if item.get("formula"):
-            document.text("Formula: " + str(item["formula"]), size=9.5, indent=12, color=(0.32, 0.35, 0.42))
-        columns = item.get("columns") or []
+            document.text(words["formula"] + str(item["formula"]), size=9.5, indent=12, color=(0.32, 0.35, 0.42))
+        columns = item.get("columns_used") or item.get("columns") or []
         if columns:
-            document.text("Columns: " + ", ".join(columns), size=9.5, indent=12, color=(0.32, 0.35, 0.42))
+            document.text(words["columns"] + ", ".join(columns), size=9.5, indent=12, color=(0.32, 0.35, 0.42))
         document.space(4)
 
     forecast = payload.get("forecast") or {}
     document.space(4)
     document.rule()
-    document.text("Forecast", size=13, bold=True)
+    document.text(words["forecast"], size=13, bold=True)
     document.space(2)
     if forecast.get("forecast"):
-        document.text("Model chosen: " + str(forecast.get("chosen")), size=10.5)
+        document.text(words["model_chosen"] + str(forecast.get("chosen")), size=10.5)
         for point in forecast["forecast"]:
             low = point.get("low")
             high = point.get("high")
-            shown = _figure(point.get("value"), None)
+            shown = _figure(point.get("value"), None, words)
             if low is not None and high is not None and abs(float(high) - float(low)) < 1e-9:
                 # A perfectly straight line leaves nothing to spread: say that,
                 # rather than printing a range that is not there.
                 document.text(
-                    "%s: %s (the fitted line is straight, so it gives no spread to quote)"
-                    % (point.get("period"), shown),
+                    words["flat"].format(period=point.get("period"), value=shown),
                     size=10.5,
                     indent=12,
                 )
             else:
                 document.text(
-                    "%s: %s (range %s to %s)"
-                    % (
-                        point.get("period"),
-                        shown,
-                        _figure(low, None),
-                        _figure(high, None),
+                    words["range"].format(
+                        period=point.get("period"),
+                        value=shown,
+                        low=_figure(low, None, words),
+                        high=_figure(high, None, words),
                     ),
                     size=10.5,
                     indent=12,
                 )
         for model in forecast.get("models") or []:
             document.text(
-                "Scored model %s · error %s · error %% %s"
-                % (model.get("name"), model.get("mae"), model.get("mape")),
+                words["scored"].format(
+                    name=model.get("name"), mae=model.get("mae"), mape=model.get("mape")
+                ),
                 size=9.5,
                 indent=12,
                 color=(0.32, 0.35, 0.42),
             )
     else:
         document.text(
-            str(forecast.get("unavailable_reason") or forecast.get("note") or "No forecast was produced."),
+            str(forecast.get("unavailable_reason") or forecast.get("note") or words["no_forecast"]),
             size=10.5,
         )
     if forecast.get("note"):

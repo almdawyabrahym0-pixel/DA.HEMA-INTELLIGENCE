@@ -42,13 +42,19 @@ def generate(
     name: str,
     start: "date | None" = None,
     end: "date | None" = None,
+    lang: str = "en",
 ) -> Report:
-    """Compute the figures once and store them as a report."""
+    """Compute the figures once and store them as a report.
+
+    The language is frozen with the figures: a report made from an Arabic page
+    reads in Arabic, and the same report downloaded a month later reads the
+    same way (the PDF's own headings follow it too).
+    """
 
     enforce_permission(session, principal, "data.import", entity_type="report")
 
     analytics = data_service.analytics(
-        session, principal, dataset_id, start=start, end=end, compare="previous"
+        session, principal, dataset_id, start=start, end=end, compare="previous", lang=lang
     )
     try:
         forecast = data_service.forecast(session, principal, dataset_id, periods=3, holdout=3)
@@ -59,6 +65,7 @@ def generate(
     run = data_service.latest_run(session, dataset)
     profile = (run.report if run and isinstance(run.report, dict) else {}) or {}
     payload: dict[str, Any] = {
+        "language": lang,
         "dataset_name": dataset.name,
         "source_file": dataset.source_filename,
         "period": analytics["period"],
@@ -360,14 +367,14 @@ def to_csv(session: Session, principal: Principal, report_id: uuid.UUID) -> tupl
         rows.append(
             [
                 item.get("code"),
-                item.get("label"),
+                item.get("name") or item.get("label"),
                 item.get("value"),
                 item.get("unit"),
                 item.get("previous_value"),
                 item.get("change_percent"),
                 item.get("definition"),
                 item.get("formula"),
-                ", ".join(item.get("columns") or []),
+                ", ".join(item.get("columns_used") or item.get("columns") or []),
             ]
         )
     forecast = payload.get("forecast") or {}
@@ -427,14 +434,14 @@ def to_xlsx(session: Session, principal: Principal, report_id: uuid.UUID) -> tup
         kpis.append(
             [
                 item.get("code"),
-                item.get("label"),
+                item.get("name") or item.get("label"),
                 item.get("value"),
                 item.get("unit"),
                 item.get("previous_value"),
                 item.get("change_percent"),
                 item.get("definition"),
                 item.get("formula"),
-                ", ".join(item.get("columns") or []),
+                ", ".join(item.get("columns_used") or item.get("columns") or []),
             ]
         )
 

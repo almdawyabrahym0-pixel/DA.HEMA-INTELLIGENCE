@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -16,7 +16,7 @@ from app.modules.data.service import DatasetNotFoundError
 from app.modules.identity.access import Principal
 from app.modules.reports import service
 from app.modules.reports.service import ReportNotFoundError
-from app.core.text import content_disposition
+from app.core.text import content_disposition, lang_from
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -79,6 +79,7 @@ def _parse(value: str | None) -> date | None:
 )
 def generate_report(
     payload: GenerateRequest,
+    request: Request,
     principal: Principal = Depends(require_permission("data.import")),
     session: Session = Depends(get_db),
 ) -> ReportBody:
@@ -90,6 +91,7 @@ def generate_report(
             name=payload.name,
             start=_parse(payload.start),
             end=_parse(payload.end),
+            lang=lang_from(request.cookies),
         )
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
