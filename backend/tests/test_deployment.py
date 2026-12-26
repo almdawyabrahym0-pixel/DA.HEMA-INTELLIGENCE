@@ -101,6 +101,72 @@ def test_without_a_key_resend_refuses_and_says_what_to_set():
     assert "DAHEMA_RESEND_API_KEY" in str(failure.value)
 
 
+def test_the_brevo_transport_posts_the_message_over_https(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        status = 201
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout=None):
+        captured["url"] = request.full_url
+        captured["headers"] = {key.lower(): value for key, value in request.header_items()}
+        captured["body"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    settings = Settings(
+        email_provider="brevo",
+        brevo_api_key="test-key-not-real",
+        brevo_from="DA.HEMA <reports@example.test>",
+    )
+    message = EmailMessage()
+    message["From"] = "reports@example.test"
+    message["To"] = "customer@example.test"
+    message["Subject"] = "Report: board pack"
+    message.set_content("Here it is.")
+    message.add_attachment(b"%PDF-1.4 test", maintype="application", subtype="pdf", filename="r.pdf")
+
+    delivery = mail.send(message, settings=settings)
+
+    assert delivery.provider == "brevo"
+    assert captured["url"] == mail.BREVO_ENDPOINT
+    assert captured["headers"]["api-key"] == "test-key-not-real"
+    assert captured["body"]["sender"] == {"email": "reports@example.test", "name": "DA.HEMA"}
+    assert captured["body"]["to"] == [{"email": "customer@example.test"}]
+    assert captured["body"]["subject"] == "Report: board pack"
+    assert captured["body"]["attachment"][0]["name"] == "r.pdf"
+
+
+def test_without_a_key_brevo_refuses_and_says_what_to_set():
+    settings = Settings(email_provider="brevo", brevo_api_key="", brevo_from="")
+    assert mail.configured(settings) is False
+    with pytest.raises(mail.MailNotConfigured) as failure:
+        mail.send(EmailMessage(), settings=settings)
+    assert "DAHEMA_BREVO_API_KEY" in str(failure.value)
+
+
+def test_the_sender_address_follows_the_transport():
+    assert mail.sender_address(Settings(smtp_from="local@example.test")) == "local@example.test"
+    assert (
+        mail.sender_address(
+            Settings(email_provider="resend", resend_from="resend@example.test", smtp_from="local@example.test")
+        )
+        == "resend@example.test"
+    )
+    assert (
+        mail.sender_address(
+            Settings(email_provider="brevo", brevo_from="brevo@example.test", smtp_from="local@example.test")
+        )
+        == "brevo@example.test"
+    )
+
+
 def test_smtp_stays_the_default_so_local_installs_do_not_change():
     assert Settings().email_provider == "smtp"
 

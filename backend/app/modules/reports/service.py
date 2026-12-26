@@ -193,6 +193,7 @@ from app.modules.notifications.email import (  # noqa: E402
     configured as mail_configured,
     not_configured_message,
     send as send_mail,
+    sender_address,
 )
 
 
@@ -266,7 +267,7 @@ def send_report(
         raise DataError("invalid_recipient", "That does not look like an email address.")
 
     settings = get_settings()
-    sender = settings.resend_from if settings.email_provider == "resend" else settings.smtp_from
+    sender = sender_address(settings)
     message = _build_message(report, sender=sender, recipient=recipient, note=note)
     try:
         delivery = send_mail(message)

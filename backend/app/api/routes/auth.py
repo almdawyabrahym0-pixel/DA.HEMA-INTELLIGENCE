@@ -277,7 +277,7 @@ def _mail_reset_link(email: str, token: str, base_url: str) -> bool:
         if not mail.configured():
             return False
         settings = get_settings()
-        sender = getattr(settings, "resend_from", "") or getattr(settings, "smtp_from", "") or "no-reply@localhost"
+        sender = mail.sender_address(settings)
         link = reset_link(base_url, token, getattr(settings, "public_base_url", "") or "")
         message = EmailMessage()
         message["From"] = sender

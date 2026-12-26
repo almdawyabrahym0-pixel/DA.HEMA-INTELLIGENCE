@@ -121,9 +121,15 @@ Free application hosts commonly block outbound SMTP. The transport is a setting:
 
 | Variable | Value |
 | --- | --- |
-| `DAHEMA_EMAIL_PROVIDER` | `resend` |
+| `DAHEMA_EMAIL_PROVIDER` | `resend` or `brevo` |
 | `DAHEMA_RESEND_API_KEY` | the key from your Resend account |
 | `DAHEMA_RESEND_FROM` | a verified sender address |
+| `DAHEMA_BREVO_API_KEY` | the key from your Brevo account |
+| `DAHEMA_BREVO_FROM` | a verified sender address |
+
+Both HTTPS transports are kept side by side, so an operator who has keys for
+either can switch with one variable. `DAHEMA_BREVO_FROM` may be a plain address
+or `Name <address>`.
 
 With `smtp` (the default) nothing changes for a local install. The message built
 for a report is the same either way: the transport only decides how it travels.
