@@ -8,7 +8,7 @@ window.DAHEMA_I18N = {
     "reset.welcomeSub": "Set a new password and everything stays where you left it.",
     "signup.claimLabel": "Claim token (optional)",
     "signup.claimHelp": "Only needed once, to attach an existing workspace. Most people leave it empty.",
-    "reset.nomail": "Self-service password reset is off on this workspace: no mail sender is set up, so a reset link cannot be sent. Ask the owner of the workspace to set a new password for you, or to switch on email in the server settings.",
+    "reset.nomail": "A reset link cannot be sent from this workspace right now. Ask the owner of the workspace to set a new password for you, or to finish the email settings on the server.",
     "nav.platform": "Platform",
     "nav.industries": "Industries",
     "nav.how": "How we build",
@@ -158,7 +158,7 @@ window.DAHEMA_I18N = {
   "reset.welcomeSub": "حدد كلمة سر جديدة وكل حاجة تفضل زي ما سيبتها.",
   "signup.claimLabel": "كود الاستلام (اختياري)",
   "signup.claimHelp": "محتاجه مرة واحدة بس، عشان تربط مساحة عمل موجودة. أغلب الناس بيسيبوه فاضي.",
-  "reset.nomail": "استعادة كلمة السر الذاتية مقفولة على مساحة العمل دي: مفيش إرسال إيميل متظبط، فمش هينفع يوصلك لينك. كلّم صاحب مساحة العمل (المالك) وهو يعيّنلك كلمة سر جديدة، أو يفعّل الإيميل في إعدادات السيرفر.",
+  "reset.nomail": "مش هينفع يوصلك لينك استعادة من مساحة العمل دي دلوقتي. كلّم صاحب مساحة العمل (المالك) وهو يعيّنلك كلمة سر جديدة، أو يكمّل إعدادات الإيميل على السيرفر.",
 
   "quality.replaceFile": "استبدل الملف",
   "exec.dateHint": "التاريخ بصيغة يوم/شهر/سنة",

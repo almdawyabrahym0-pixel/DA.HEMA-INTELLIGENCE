@@ -185,8 +185,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The API documentation is served from files that ship with the app, not
     # from a CDN: a page that needs the internet to explain the API is no use
     # on a machine that has none (QA-010).
+    def _signed_in(request: Request) -> bool:
+        token = (request.cookies.get(SESSION_COOKIE) or "").strip()
+        if not token:
+            return False
+        session = request.app.state.session_factory()
+        try:
+            resolve_principal(session, token)
+            return True
+        except InvalidSessionError:
+            return False
+        finally:
+            session.close()
+
     @app.get("/docs", include_in_schema=False)
-    def api_docs() -> HTMLResponse:
+    def api_docs(request: Request) -> Response:
+        # The reference is a developer page, not a public one: a visitor who
+        # finds the URL gets the sign-in page instead of a wall of English.
+        if not _signed_in(request):
+            return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
         return get_swagger_ui_html(
             openapi_url=app.openapi_url or "/openapi.json",
             title=app.title + " - API documentation",
@@ -195,7 +212,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     @app.get("/redoc", include_in_schema=False)
-    def api_redoc() -> HTMLResponse:
+    def api_redoc(request: Request) -> Response:
+        if not _signed_in(request):
+            return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
         return get_redoc_html(
             openapi_url=app.openapi_url or "/openapi.json",
             title=app.title + " - API reference",

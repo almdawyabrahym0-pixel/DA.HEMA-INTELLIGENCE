@@ -92,3 +92,16 @@ def test_the_live_postgresql_run_is_no_longer_listed_as_planned(client):
     planned = " ".join(client.get("/api/v1/meta").json()["planned"]).lower()
     assert "live postgresql run" not in planned
     assert "multi-worker deployment" in planned, "what is still missing must stay named"
+
+
+def test_the_api_reference_is_not_public(api_client):
+    """The Swagger page is for whoever runs the installation.
+
+    A visitor who finds the URL is sent to sign in instead of being shown a
+    wall of English documentation for an interface they cannot reach.
+    """
+
+    for path in ("/docs", "/redoc"):
+        response = api_client.get(path, follow_redirects=False)
+        assert response.status_code == 303, path
+        assert response.headers["location"] == "/login"
