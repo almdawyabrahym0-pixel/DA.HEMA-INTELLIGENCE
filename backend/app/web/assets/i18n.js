@@ -67,6 +67,7 @@ window.DAHEMA_I18N = {
     "hero.scroll": "Scroll to the product",
     "hero.dock": "Product areas",
     "hero.video.title": "Product walkthrough",
+    "hero.video.length": "4:41",
     "hero.video.empty": "The recording is not attached yet. The player and this window are wired; the source is still empty.",
     "hero.eyebrow": "Decision Intelligence Operating System",
     "hero.title": "Turn business data into smarter decisions.",
@@ -169,6 +170,7 @@ window.DAHEMA_I18N = {
   "hero.scroll": "انزل على المنتج",
   "hero.dock": "أقسام المنتج",
   "hero.video.title": "جولة في المنتج",
+  "hero.video.length": "٤:٤١",
   "hero.video.empty": "التسجيل لسه مش مرفق. المشغل والنافذة جاهزين، والمصدر فاضي.",
 
     "nav.platform": "المنصة",

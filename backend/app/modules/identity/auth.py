@@ -502,8 +502,24 @@ def claimable_workspace(session: Session) -> Organization | None:
     return session.get(Organization, workspace_id)
 
 
-def _claim_token_matches(supplied: str | None) -> bool:
-    configured = (get_settings().claim_token or "").strip()
+def configured_claim_token(session: Session) -> str:
+    """The break-glass token: the database first, the environment as a fallback.
+
+    The database is where it normally lives, so it can be set and rotated without
+    a redeploy. Deleting the row (or leaving it empty) closes the route.
+    """
+
+    row = session.execute(
+        text("select value from install_settings where key = 'claim_token'")
+    ).first()
+    from_database = (row[0] if row else "").strip()
+    if from_database:
+        return from_database
+    return (get_settings().claim_token or "").strip()
+
+
+def _claim_token_matches(session: Session, supplied: str | None) -> bool:
+    configured = configured_claim_token(session)
     if not configured:
         return False
     return secrets.compare_digest(configured, (supplied or "").strip())
@@ -523,14 +539,12 @@ def register_account(
 
     Two addresses are special, and neither is discoverable from the site.
 
-    The address already recorded as the owner of an existing workspace is the way
-    back into that workspace: signing up with it sets a new password on that
-    account, signs its other sessions out, and lands the person in the workspace
-    they already own.
-
-    The break-glass token, held only in the environment, does the same for a new
-    address. Everything else, including every stranger, gets a fresh empty
-    workspace of its own and can reach nothing that belongs to anyone else.
+    The address already recorded as the owner of an existing workspace opens that
+    workspace only together with the break-glass token: the pair sets a new
+    password on that account, signs its other sessions out, and lands the person
+    in the workspace they already own. The token alone opens the same workspace
+    for a new address. Everything else, including every stranger, gets a fresh
+    empty workspace of its own and can reach nothing that belongs to anyone else.
     """
 
     normalized = normalize_email(email)
@@ -540,6 +554,12 @@ def register_account(
         owned = _owner_workspace(session, existing)
         if owned is None:
             raise EmailAlreadyRegisteredError("An account already exists for that address.")
+        # The address alone opens nothing: the token has to come with it, so
+        # knowing the address is not enough to take the workspace.
+        if not claim_token:
+            raise EmailAlreadyRegisteredError("An account already exists for that address.")
+        if not _claim_token_matches(session, claim_token):
+            raise ClaimRefusedError("That claim token does not open anything.")
         existing.password_hash = hash_password(password)
         revoked = revoke_all_sessions(session, existing.id)
         record_audit(
@@ -560,7 +580,7 @@ def register_account(
     display_name = (full_name or "").strip() or normalized.split("@")[0]
 
     if claim_token:
-        if not _claim_token_matches(claim_token):
+        if not _claim_token_matches(session, claim_token):
             raise ClaimRefusedError("That claim token does not open anything.")
         claimed = claimable_workspace(session)
         if claimed is None:

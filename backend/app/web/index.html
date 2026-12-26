@@ -9,7 +9,7 @@
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/assets/styles.css" />
 <link rel="stylesheet" href="/assets/theme.css" />
-<link rel="stylesheet" href="/assets/landing.css" />
+<link rel="stylesheet" href="/assets/landing.css?v=2" />
 <script>
 /* Decide once, before the first paint, whether the scroll motion may run.
    With reduced motion on, or without IntersectionObserver, the page stays a
@@ -73,6 +73,7 @@
         <button class="play-btn" type="button" data-video-open aria-label="Play the product walkthrough">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg>
         </button>
+        <span class="play-length" data-i18n="hero.video.length">4:41</span>
       </div>
     </div>
 
@@ -393,7 +394,7 @@
   </div>
 </footer>
 
-<script src="/assets/i18n.js"></script>
+<script src="/assets/i18n.js?v=2"></script>
 <script>window.DAHEMA_PAGE = "home";</script>
 <script src="/assets/app.js"></script>
 <script src="/assets/landing.js"></script>

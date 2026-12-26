@@ -1065,6 +1065,12 @@ body.landing :focus-visible {
   transition: transform 0.25s var(--ease, ease), border-color 0.25s var(--ease, ease), background 0.25s var(--ease, ease);
 }
 .play-btn svg { margin-inline-start: 2px; }
+.play-length {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.62);
+  letter-spacing: 0.02em;
+}
 .play-btn:hover,
 .play-btn:focus-visible {
   transform: scale(1.06);
