@@ -126,7 +126,9 @@ def test_deleting_a_dataset_keeps_its_decisions_and_says_so(api_client, owner_he
     kept = [row for row in rows if row.get("id") == decision.json()["id"]]
     assert kept, "the decision record must not disappear with the data"
     assert kept[0].get("dataset_id") in (None, "")
-    labels = (open("app/web/assets/i18n.js", encoding="utf-8").read())
+    from pathlib import Path
+
+    labels = (Path(__file__).resolve().parents[1] / "app/web/assets/i18n.js").read_text(encoding="utf-8")
     assert "قرارات هتفضل موجودة بس من غير ربط بالملف:" in labels
     assert "قرارات متأثرة:" not in labels
 
