@@ -140,6 +140,8 @@ window.DAHEMA_I18N = {
     "app.lang": "العربية"
   },
   ar: {
+  "quality.replaceFile": "استبدل الملف",
+  "exec.dateHint": "التاريخ بصيغة يوم/شهر/سنة",
   "hero.chip": "جديد",
   "hero.announce": "التوقع بقى بيعرض نسبة خطأه المحسوبة.",
   "hero.play": "شغّل جولة في المنتج",
@@ -627,6 +629,8 @@ window.DAHEMA_I18N = {
       "sources.pull.table": "Table or query",
       "sources.pull.max": "Max rows",
       "sources.pull.go": "Read",
+      "quality.replaceFile": "Replace file",
+      "exec.dateHint": "Dates read as dd/mm/yyyy",
       "quality.title": "Data quality",
       "quality.sub": "Every score here was measured by an import run and is kept with the run that produced it. A dataset that was never run shows no score, not zero.",
       "quality.dataset": "Dataset",
