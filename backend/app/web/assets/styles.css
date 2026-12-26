@@ -401,7 +401,7 @@ table.grid td.nowrap, table.grid th.nowrap { white-space: nowrap; }
 .bars { display: flex; flex-direction: column; gap: 8px; margin-block: 8px 18px; }
 .bar-row { display: grid; grid-template-columns: minmax(90px, 22%) 1fr auto; align-items: center; gap: 12px; font-size: 13.5px; }
 .bar-label { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar { height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--electric), var(--cyan)); min-width: 2px; }
+.bars .bar { height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--electric), var(--cyan)); min-width: 2px; }
 .bar-value { color: var(--text); font-variant-numeric: tabular-nums; }
 /* KPI status: computed on the server, coloured here */
 .status-on_target { color: #86efac; }

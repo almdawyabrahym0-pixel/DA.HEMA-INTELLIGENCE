@@ -363,3 +363,7 @@ svg.chart .axis.strong { fill: var(--text); }
 .alert.error { background: rgba(255, 107, 107, 0.1) !important; border-color: rgba(255, 107, 107, 0.3) !important; color: #ffc9c9 !important; }
 .alert.ok { background: rgba(87, 217, 163, 0.1) !important; border-color: rgba(87, 217, 163, 0.3) !important; color: #a7f0d5 !important; }
 .alert.info { background: rgba(255, 106, 0, 0.1) !important; border-color: rgba(255, 106, 0, 0.3) !important; color: #ffd2ad !important; }
+
+/* dense charts: value labels are 7-digit numbers in 28-unit slots */
+svg.chart .axis { font-size: 10.5px; }
+svg.chart .axis.strong { font-size: 10px; }
