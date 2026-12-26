@@ -8,9 +8,9 @@
 (function () {
   "use strict";
 
-  var VIDEO_SRC_MP4 = "/assets/demo.mp4";
-  var VIDEO_SRC_WEBM = "/assets/demo.webm";
-  var POSTER_SRC = "/assets/demo-poster.jpg";
+  var VIDEO_SRC_MP4 = "/assets/demo.mp4?v=3";
+  var VIDEO_SRC_WEBM = ""; /* one source only: every current browser plays H.264 */
+  var POSTER_SRC = "/assets/demo-poster.jpg?v=3";
 
   var modal = document.getElementById("video-modal");
   var openers = [].slice.call(document.querySelectorAll("[data-video-open]"));
@@ -41,6 +41,12 @@
     mp4.src = VIDEO_SRC_MP4;
     mp4.type = "video/mp4";
     video.appendChild(mp4);
+    video.addEventListener("error", function () {
+      if (!placeholder) return;
+      placeholder.hidden = false;
+      placeholder.innerHTML = '<strong>Product walkthrough</strong><span>The video could not load in this browser. ' +
+        '<a href="' + VIDEO_SRC_MP4 + '">Open the recording directly</a>.</span>';
+    });
     stage.appendChild(video);
     if (placeholder) placeholder.hidden = true;
   }
