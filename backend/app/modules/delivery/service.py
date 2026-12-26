@@ -142,7 +142,7 @@ def run_schedule(session: Session, schedule: ReportSchedule, *, now: datetime | 
         status, error = NOT_CONFIGURED, transport.not_configured_message()
     else:
         settings = get_settings()
-        sender = settings.resend_from if settings.email_provider == "resend" else settings.smtp_from
+        sender = transport.sender_address(settings)
         for recipient in schedule.recipients:
             message = _build_message(report, sender=sender, recipient=recipient)
             try:

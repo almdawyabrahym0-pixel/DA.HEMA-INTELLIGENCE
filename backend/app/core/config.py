@@ -79,11 +79,15 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     smtp_starttls: bool = True
 
-    # Some hosts block outbound SMTP. With email_provider="resend" the same
-    # message goes out over HTTPS instead, and SMTP stays available locally.
-    email_provider: Literal["smtp", "resend"] = "smtp"
+    # Some hosts block outbound SMTP. With email_provider="resend" or
+    # email_provider="brevo" the same message goes out over HTTPS instead, and
+    # SMTP stays available locally. Both HTTPS transports are kept side by side:
+    # whichever one has a key is the one an operator can switch to.
+    email_provider: Literal["smtp", "resend", "brevo"] = "smtp"
     resend_api_key: str = ""
     resend_from: str = ""
+    brevo_api_key: str = ""
+    brevo_from: str = ""
 
     # The break-glass way back into the workspace that already exists: a long
     # random string held only in this environment. Empty closes the route.

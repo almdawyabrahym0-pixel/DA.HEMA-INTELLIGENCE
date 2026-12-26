@@ -54,7 +54,7 @@ def approvers(session: Session, organization_id: uuid.UUID) -> list[User]:
 
 def _sender() -> str:
     settings = get_settings()
-    return (settings.smtp_from or settings.resend_from or "no-reply@localhost").strip()
+    return (settings.smtp_from or settings.brevo_from or settings.resend_from or "no-reply@localhost").strip()
 
 
 def _body_for(decision) -> tuple[str, str]:

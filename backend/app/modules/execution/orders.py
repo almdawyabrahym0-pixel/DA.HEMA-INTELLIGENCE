@@ -111,7 +111,7 @@ def prepare(
 def _message(order: PurchaseOrder, decision, *, recipient: str) -> EmailMessage:
     settings = get_settings()
     message = EmailMessage()
-    message["From"] = (settings.smtp_from or settings.resend_from or "no-reply@localhost").strip()
+    message["From"] = (settings.smtp_from or settings.brevo_from or settings.resend_from or "no-reply@localhost").strip()
     message["To"] = recipient
     message["Subject"] = "Purchase order: " + decision.title
     lines = [

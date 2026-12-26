@@ -42,8 +42,8 @@ If migrations fail, or the schema is not there afterwards, the script exits and 
 | `DAHEMA_ENVIRONMENT` | detected from the host, else `local` | Production behaviour |
 | `DAHEMA_COOKIE_SECURE` | true in production | Session cookie over HTTPS only |
 | `DAHEMA_PUBLIC_BASE_URL` | from the host's domain | Absolute links |
-| `DAHEMA_EMAIL_PROVIDER` | `smtp` | `smtp` or `resend` |
-| `DAHEMA_SMTP_*`, `DAHEMA_RESEND_*` | empty | Mail transport |
+| `DAHEMA_EMAIL_PROVIDER` | `smtp` | `smtp`, `resend` or `brevo` |
+| `DAHEMA_SMTP_*`, `DAHEMA_RESEND_*`, `DAHEMA_BREVO_*` | empty | Mail transport |
 
 ## Moving to PostgreSQL
 
