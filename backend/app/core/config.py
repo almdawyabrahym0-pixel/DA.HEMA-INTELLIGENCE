@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     volume_dir: str = "/data"
     secret_key: str = ""
     uploads_dir: str = "./uploads"
+    # The largest file the import accepts. A row is what the database stores,
+    # so this is not the only ceiling: profiling refuses a file with more than
+    # 200,000 rows and keeps the first 50,000 of them. 25 MB is the size at
+    # which a normal business table reaches that row count.
+    max_upload_mb: int = 25
     cors_origins: list[str] = []
 
     # Cookies: set DAHEMA_COOKIE_SECURE=true on any HTTPS deployment so the

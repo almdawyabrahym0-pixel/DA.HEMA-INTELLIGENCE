@@ -36,7 +36,17 @@ _forecast_log = logging.getLogger("dahema.forecast")
 
 router = APIRouter(prefix="/data", tags=["data"])
 
-MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+def max_upload_bytes() -> int:
+    """The largest file the import accepts, from DAHEMA_MAX_UPLOAD_MB.
+
+    The byte ceiling is not the only one: the profiler refuses a file with more
+    than 200,000 rows and the database keeps the first 50,000 of them, so a
+    limit far above this one would only move the refusal later.
+    """
+
+    from app.core.config import get_settings
+
+    return max(1, int(get_settings().max_upload_mb)) * 1024 * 1024
 
 
 class ColumnBody(BaseModel):
@@ -180,11 +190,11 @@ def upload_dataset(
     session: Session = Depends(get_db),
 ) -> DatasetDetail | DatasetBundle:
     filename = (file.filename or "upload.csv").strip()
-    content = file.file.read(MAX_UPLOAD_BYTES + 1)
-    if len(content) > MAX_UPLOAD_BYTES:
+    content = file.file.read(max_upload_bytes() + 1)
+    if len(content) > max_upload_bytes():
         raise HTTPException(
             status_code=413,
-            detail=f"The file is larger than the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
+            detail=f"The file is larger than the {max_upload_bytes() // (1024 * 1024)} MB limit.",
         )
     try:
         if all_sheets:
@@ -321,11 +331,11 @@ def reimport_dataset(
     session: Session = Depends(get_db),
 ) -> DatasetDetail:
     filename = (file.filename or "upload.csv").strip()
-    content = file.file.read(MAX_UPLOAD_BYTES + 1)
-    if len(content) > MAX_UPLOAD_BYTES:
+    content = file.file.read(max_upload_bytes() + 1)
+    if len(content) > max_upload_bytes():
         raise HTTPException(
             status_code=413,
-            detail=f"The file is larger than the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
+            detail=f"The file is larger than the {max_upload_bytes() // (1024 * 1024)} MB limit.",
         )
     try:
         dataset = service.store_reimport(
@@ -1130,9 +1140,12 @@ def list_workbook_sheets(
     principal: Principal = Depends(require_permission("data.import")),
 ) -> SheetListResponse:
     filename = (file.filename or "upload.xlsx").strip()
-    content = file.file.read(MAX_UPLOAD_BYTES + 1)
-    if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="The file is too large.")
+    content = file.file.read(max_upload_bytes() + 1)
+    if len(content) > max_upload_bytes():
+        raise HTTPException(
+            status_code=413,
+            detail=f"The file is larger than the {max_upload_bytes() // (1024 * 1024)} MB limit.",
+        )
     try:
         sheets = service.sheets_for(filename, content)
     except DataError as error:
