@@ -12,9 +12,10 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.modules.audit.service import record_audit
 from app.modules.identity.access import Principal, principal_for_membership
 from app.modules.identity.models import PasswordResetToken, Membership, Organization, Role, User, UserSession
@@ -45,6 +46,10 @@ class InvalidSessionError(AuthError):
 
 class AccountNotFoundError(AuthError):
     pass
+
+
+class ClaimRefusedError(AuthError):
+    """A claim token was supplied and it does not open anything."""
 
 
 def _now() -> datetime:
@@ -457,6 +462,53 @@ def _free_slug(session: Session, base: str) -> str:
     raise AuthError("Could not find a free workspace name. Try a different name.")
 
 
+def _owner_workspace(session: Session, user: User) -> Organization | None:
+    """The workspace this account owns, if it owns one."""
+
+    return session.scalars(
+        select(Organization)
+        .join(Membership, Membership.organization_id == Organization.id)
+        .join(Role, Role.id == Membership.role_id)
+        .where(
+            Membership.user_id == user.id,
+            Membership.status == "active",
+            Role.slug == "owner",
+        )
+        .order_by(Organization.created_at)
+    ).first()
+
+
+def claimable_workspace(session: Session) -> Organization | None:
+    """The workspace the break-glass token opens.
+
+    It is the one carrying the most datasets: the workspace with real work in it
+    rather than a test that happened to be created first. Ties go to the oldest,
+    and a database with no datasets anywhere opens nothing.
+    """
+
+    row = session.execute(
+        text(
+            "select o.id, count(d.id) as datasets from organizations o"
+            " left join datasets d on d.organization_id = o.id"
+            " group by o.id, o.created_at"
+            " order by datasets desc, o.created_at asc limit 1"
+        )
+    ).first()
+    if row is None or not row[1]:
+        return None
+    # a raw query hands back whatever the driver stores: a UUID object on
+    # Postgres, a plain string on SQLite.
+    workspace_id = row[0] if isinstance(row[0], uuid.UUID) else uuid.UUID(str(row[0]))
+    return session.get(Organization, workspace_id)
+
+
+def _claim_token_matches(supplied: str | None) -> bool:
+    configured = (get_settings().claim_token or "").strip()
+    if not configured:
+        return False
+    return secrets.compare_digest(configured, (supplied or "").strip())
+
+
 def register_account(
     session: Session,
     *,
@@ -465,20 +517,77 @@ def register_account(
     password: str,
     organization_name: str | None = None,
     ip_address: str | None = None,
+    claim_token: str | None = None,
 ) -> tuple[User, Organization]:
     """Create a person, their own organisation, and their ownership of it.
 
-    A new account never joins an existing organisation: it gets a fresh one, with
-    this person as its owner, so nothing belonging to anyone else is reachable
-    from it.
+    Two addresses are special, and neither is discoverable from the site.
+
+    The address already recorded as the owner of an existing workspace is the way
+    back into that workspace: signing up with it sets a new password on that
+    account, signs its other sessions out, and lands the person in the workspace
+    they already own.
+
+    The break-glass token, held only in the environment, does the same for a new
+    address. Everything else, including every stranger, gets a fresh empty
+    workspace of its own and can reach nothing that belongs to anyone else.
     """
 
     normalized = normalize_email(email)
     existing = session.scalar(select(User).where(User.email == normalized))
+
     if existing is not None:
-        raise EmailAlreadyRegisteredError("An account already exists for that address.")
+        owned = _owner_workspace(session, existing)
+        if owned is None:
+            raise EmailAlreadyRegisteredError("An account already exists for that address.")
+        existing.password_hash = hash_password(password)
+        revoked = revoke_all_sessions(session, existing.id)
+        record_audit(
+            session,
+            action="auth.claim.owner_email",
+            entity_type="user",
+            entity_id=existing.id,
+            organization_id=owned.id,
+            actor_user_id=existing.id,
+            payload={
+                "ip_address": ip_address,
+                "via": "owner_email",
+                "sessions_revoked": revoked,
+            },
+        )
+        return existing, owned
 
     display_name = (full_name or "").strip() or normalized.split("@")[0]
+
+    if claim_token:
+        if not _claim_token_matches(claim_token):
+            raise ClaimRefusedError("That claim token does not open anything.")
+        claimed = claimable_workspace(session)
+        if claimed is None:
+            raise ClaimRefusedError("There is no workspace to claim on this installation.")
+        user = create_user(
+            session, email=normalized, full_name=display_name, password=password
+        )
+        session.add(
+            Membership(
+                organization_id=claimed.id,
+                user_id=user.id,
+                role_id=_system_role(session, "owner").id,
+                status="active",
+            )
+        )
+        session.flush()
+        record_audit(
+            session,
+            action="auth.claim.token",
+            entity_type="user",
+            entity_id=user.id,
+            organization_id=claimed.id,
+            actor_user_id=user.id,
+            payload={"ip_address": ip_address, "via": "claim_token"},
+        )
+        return user, claimed
+
     workspace_name = (organization_name or "").strip() or (display_name + "'s workspace")
 
     user = create_user(

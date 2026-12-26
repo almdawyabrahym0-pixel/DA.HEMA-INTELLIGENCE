@@ -50,6 +50,8 @@
       var name = document.getElementById("full-name").value.trim();
       var email = document.getElementById("email").value.trim();
       var password = document.getElementById("password").value;
+      var claimField = document.getElementById("claim-token");
+      var claimToken = claimField ? claimField.value.trim() : "";
       var button = document.getElementById("submit");
       if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", "");
       if (password.length < 10) {
@@ -60,7 +62,11 @@
       fetch("/api/v1/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ full_name: name, email: email, password: password })
+        body: JSON.stringify(
+          claimToken
+            ? { full_name: name, email: email, password: password, claim_token: claimToken }
+            : { full_name: name, email: email, password: password }
+        )
       })
         .then(function (response) {
           return response.json().then(function (body) {

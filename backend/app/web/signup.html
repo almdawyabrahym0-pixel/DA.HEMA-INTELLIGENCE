@@ -45,6 +45,18 @@
         <button class="btn btn-primary auth-submit" type="submit" id="submit" data-i18n="signup.submit">Create my account</button>
       </form>
 
+      <details class="auth-claim">
+        <summary data-i18n="signup.claimToggle">I was given a claim token</summary>
+        <label class="auth-field">
+          <span data-i18n="signup.claimLabel">Claim token</span>
+          <span class="auth-input">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M14 9l3 3"/></svg>
+            <input type="text" id="claim-token" name="claim-token" dir="ltr" autocomplete="off" spellcheck="false" />
+          </span>
+          <span class="field-note" data-i18n="signup.claimHelp">Only if someone gave you one. Without it, a new account starts with an empty workspace of its own.</span>
+        </label>
+      </details>
+
       <div class="auth-links">
         <a href="/login" data-i18n="signup.have">Already have an account? Sign in</a>
       </div>

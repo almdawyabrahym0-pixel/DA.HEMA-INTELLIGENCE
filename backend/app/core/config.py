@@ -80,6 +80,10 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     resend_from: str = ""
 
+    # The break-glass way back into the workspace that already exists: a long
+    # random string held only in this environment. Empty closes the route.
+    claim_token: str = ""
+
     @model_validator(mode="after")
     def _defaults_for_a_hosted_run(self) -> "Settings":
         """On a host with a mounted volume, keep data there unless told otherwise.

@@ -23,6 +23,7 @@ from app.modules.identity.access import Principal
 from app.modules.identity.auth import (
     AccountDisabledError,
     AuthError,
+    ClaimRefusedError,
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
     InvalidResetTokenError,
@@ -188,6 +189,27 @@ class PasswordResetDone(BaseModel):
     sessions_revoked: bool = True
 
 
+class PasswordResetAvailability(BaseModel):
+    mail: bool
+
+
+@router.get(
+    "/password-reset/available",
+    summary="Whether this installation can send a reset link",
+)
+def password_reset_available() -> PasswordResetAvailability:
+    """The reset page asks this before it promises anything.
+
+    With no sender configured there is no way to deliver a link, so the page says
+    so plainly instead of showing a form whose only outcome is silence. The day a
+    sender is configured the same page goes back to the real flow.
+    """
+
+    from app.modules.notifications import email as mail
+
+    return PasswordResetAvailability(mail=bool(mail.configured()))
+
+
 @router.post(
     "/password-reset/request",
     status_code=status.HTTP_202_ACCEPTED,
@@ -293,6 +315,7 @@ class SignupRequest(BaseModel):
     email: str = Field(min_length=3, max_length=320, examples=["nour@example.com"])
     password: str = Field(min_length=10, max_length=256, examples=["a long passphrase"])
     organization_name: str | None = Field(default=None, max_length=200)
+    claim_token: str | None = Field(default=None, max_length=200)
 
 
 @router.post(
@@ -332,10 +355,14 @@ def signup(
             password=payload.password,
             organization_name=payload.organization_name,
             ip_address=host,
+            claim_token=payload.claim_token,
         )
     except EmailAlreadyRegisteredError as error:
         session.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+    except ClaimRefusedError as error:
+        session.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
     except AuthError as error:
         session.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error

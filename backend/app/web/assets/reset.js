@@ -53,6 +53,25 @@
     }
 
     var requestForm = document.getElementById("request-form");
+
+    /* The page asks first whether this installation can send mail at all. With
+       no sender there is nothing to wait for, so the form goes away and the
+       page says so instead of promising a link that would never arrive. */
+    if (requestForm && !link) {
+      fetch("/api/v1/auth/password-reset/available")
+        .then(function (response) { return response.json(); })
+        .then(function (body) {
+          if (body && body.mail === false) {
+            requestForm.classList.add("hidden");
+            var sub = document.getElementById("request-sub");
+            if (sub) sub.classList.add("hidden");
+            var note = document.getElementById("request-nomail");
+            if (note) note.classList.remove("hidden");
+          }
+        })
+        .catch(function () {});
+    }
+
     if (requestForm) {
       requestForm.addEventListener("submit", function (event) {
         event.preventDefault();
@@ -67,6 +86,17 @@
           .then(function (response) {
             if (response.status === 429) throw new Error(t("login.down"));
             if (response.status >= 400 && response.status !== 202) throw new Error(t("login.down"));
+            return response.json().catch(function () { return {}; });
+          })
+          .then(function (body) {
+            if (body && body.mail_sent === false) {
+              requestForm.classList.add("hidden");
+              var sub = document.getElementById("request-sub");
+              if (sub) sub.classList.add("hidden");
+              var note = document.getElementById("request-nomail");
+              if (note) note.classList.remove("hidden");
+              return;
+            }
             show("request-ok", t("reset.sent"));
             requestForm.reset();
           })

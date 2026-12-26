@@ -201,6 +201,29 @@
   clip-path: polygon(0 0, 82% 0, 100% 100%, 0 100%);
 }
 
+/* ---------- the optional claim token ---------- */
+.auth-claim {
+  margin-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 14px;
+}
+.auth-claim summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: #8b8b94;
+  list-style: none;
+}
+.auth-claim summary::-webkit-details-marker { display: none; }
+.auth-claim summary::before {
+  content: "+";
+  display: inline-block;
+  width: 14px;
+  color: #ffa53d;
+}
+.auth-claim[open] summary::before { content: "\2212"; }
+.auth-claim summary:hover { color: #f4f4f5; }
+.auth-claim .auth-field { margin-top: 12px; margin-bottom: 0; }
+
 /* ---------- narrow screens ---------- */
 @media (max-width: 860px) {
   .auth-shell { padding: 0; min-height: 100vh; align-items: stretch; }
