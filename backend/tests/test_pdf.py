@@ -83,7 +83,8 @@ def test_a_report_renders_with_its_figures_and_the_forecast_note():
     data = render_report(payload, report_name="Board pack", generated_at="2026-12-24 22:00", period="all data")
     assert data.startswith(b"%PDF-1.4")
     assert b"Board pack" in data
-    assert b"Revenue: 12600 EGP" in data
+    # A money figure is written the way the page writes it (final review, item 10).
+    assert b"Revenue: 12,600 EGP" in data
     assert b"Sum of revenue over the period." in data
     assert b"projection with a measured error" in data
     assert b"Page 1 of 1" in data

@@ -14,6 +14,7 @@ right to left by ``arabic`` and read out of the file by ``truetype``.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -440,6 +441,20 @@ LABELS: dict[str, dict[str, str]] = {
         "row": "rows",
         "unit": "units",
         "item": "items",
+        "model_naive": "Last value repeated",
+        "model_seasonal_naive": "Same month last year",
+        "model_linear_trend": "Straight line trend",
+        "model_holt": "Exponential smoothing (level and trend)",
+        "model_regression": "Straight line plus month of year",
+        "note_short_history": (
+            "At least {need} months of history are needed to measure a forecast. "
+            "This dataset has {have}."
+        ),
+        "note_no_models": "There is not enough history to score any model.",
+        "note_projection": (
+            "A forecast is a projection with a measured error, not a fact. The model was "
+            "chosen by its error on the last {holdout} months, which it never saw while fitting."
+        ),
     },
     "ar": {
         "dataset": "الملف: ",
@@ -465,12 +480,92 @@ LABELS: dict[str, dict[str, str]] = {
         "row": "صف",
         "unit": "وحدة",
         "item": "صنف",
+        "model_naive": "آخر قيمة مكررة",
+        "model_seasonal_naive": "نفس الشهر من السنة اللي فاتت",
+        "model_linear_trend": "خط اتجاه مستقيم",
+        "model_holt": "تمهيد أسي (مستوى واتجاه)",
+        "model_regression": "خط مستقيم مع شهر السنة",
+        "note_short_history": (
+            "محتاجين {need} شهر تاريخ على الأقل عشان نقيس توقّع. البيانات دي فيها {have}."
+        ),
+        "note_no_models": "مفيش تاريخ كفاية عشان نقيّم أي موديل.",
+        "note_projection": (
+            "التوقع تقدير بخطأ مقاس، مش حقيقة. الموديل اتختار لأنه أقل خطأ في آخر "
+            "{holdout} شهر ما شافهاش وقت ما اتدرب."
+        ),
     },
 }
 
 
 def _labels(language: str) -> dict[str, str]:
     return LABELS.get(language if language in LABELS else "en", LABELS["en"])
+
+
+# The forecast engine writes its notes in English, and a report freezes its
+# figures but not its language: an Arabic report was printing the English
+# sentence (final review, PDF pass). The patterns are the engine's own fixed
+# sentences, so a match is exact and anything else is left as it came.
+NOTE_PATTERNS = (
+    (
+        re.compile(
+            r"^At least (\d+) months of history are needed to measure a forecast\. "
+            r"This dataset has (\d+)\.$"
+        ),
+        "note_short_history",
+    ),
+    (re.compile(r"^There is not enough history to score any model\.$"), "note_no_models"),
+    (
+        re.compile(
+            r"^A forecast is a projection with a measured error, not a fact\. The model "
+            r"was chosen by its error on the last (\d+) months, which it never saw while "
+            r"fitting\.$"
+        ),
+        "note_projection",
+    ),
+)
+
+
+def _localised_note(note, words: dict[str, str]) -> str:
+    """The forecast note in the report's own language."""
+
+    text = str(note)
+    for pattern, key in NOTE_PATTERNS:
+        match = pattern.match(text)
+        if not match:
+            continue
+        template = words.get(key)
+        if not template:
+            return text
+        if key == "note_short_history":
+            return template.format(need=match.group(1), have=match.group(2))
+        if key == "note_projection":
+            return template.format(holdout=match.group(1))
+        return template
+    return text
+
+
+def _model_name(name, words: dict[str, str]) -> str:
+    """A model's name in words, not its code (final review, item 7)."""
+
+    return words.get("model_" + str(name), str(name))
+
+
+def _plain(value, words: dict[str, str]) -> str:
+    """A number the way the page writes it: thousands separated, no empty tail.
+
+    The screen shows 2,047,724.64 and 100, never 2047724.64 or 100.0 (final
+    review, item 10). The report used to print the raw float.
+    """
+
+    if value is None:
+        return words["not_recorded"]
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    if abs(number - round(number)) < 1e-9:
+        return "{:,}".format(int(round(number)))
+    return "{:,.2f}".format(number)
 
 
 def _figure(value, unit, words: dict[str, str]) -> str:
@@ -482,7 +577,7 @@ def _figure(value, unit, words: dict[str, str]) -> str:
         number = float(value)
     except (TypeError, ValueError):
         return str(value)
-    text = ("%d" % number) if abs(number - round(number)) < 1e-9 else ("%.2f" % number)
+    text = _plain(number, words)
     if unit == "percent":
         return text + "%"
     if unit and unit not in ("money", "ratio"):
@@ -522,10 +617,10 @@ def render_report(payload: dict, *, report_name: str, generated_at: str, period:
     document.space(2)
     document.text(
         words["quality_line"].format(
-            score=quality.get("score", words["not_recorded"]),
-            rows=quality.get("rows", words["not_recorded"]),
-            missing=quality.get("missing_cells", words["not_recorded"]),
-            duplicate=quality.get("duplicate_rows", words["not_recorded"]),
+            score=_plain(quality.get("score"), words),
+            rows=_plain(quality.get("rows"), words),
+            missing=_plain(quality.get("missing_cells"), words),
+            duplicate=_plain(quality.get("duplicate_rows"), words),
         ),
         size=10.5,
     )
@@ -559,7 +654,7 @@ def render_report(payload: dict, *, report_name: str, generated_at: str, period:
     document.text(words["forecast"], size=13, bold=True)
     document.space(2)
     if forecast.get("forecast"):
-        document.text(words["model_chosen"] + str(forecast.get("chosen")), size=10.5)
+        document.text(words["model_chosen"] + _model_name(forecast.get("chosen"), words), size=10.5)
         for point in forecast["forecast"]:
             low = point.get("low")
             high = point.get("high")
@@ -586,7 +681,9 @@ def render_report(payload: dict, *, report_name: str, generated_at: str, period:
         for model in forecast.get("models") or []:
             document.text(
                 words["scored"].format(
-                    name=model.get("name"), mae=model.get("mae"), mape=model.get("mape")
+                    name=_model_name(model.get("name"), words),
+                    mae=_plain(model.get("mae"), words),
+                    mape=_plain(model.get("mape"), words),
                 ),
                 size=9.5,
                 indent=12,
@@ -594,11 +691,16 @@ def render_report(payload: dict, *, report_name: str, generated_at: str, period:
             )
     else:
         document.text(
-            str(forecast.get("unavailable_reason") or forecast.get("note") or words["no_forecast"]),
+            _localised_note(
+                forecast.get("unavailable_reason") or forecast.get("note") or words["no_forecast"],
+                words,
+            ),
             size=10.5,
         )
     if forecast.get("note"):
         document.space(4)
-        document.text(str(forecast["note"]), size=9.5, color=(0.32, 0.35, 0.42))
+        document.text(
+            _localised_note(forecast["note"], words), size=9.5, color=(0.32, 0.35, 0.42)
+        )
 
     return document.to_bytes(title=report_name)
