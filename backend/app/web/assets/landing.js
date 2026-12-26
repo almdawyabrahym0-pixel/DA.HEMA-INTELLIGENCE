@@ -203,3 +203,22 @@
 
   update();
 })();
+
+/* The landing preview is a picture of the product, so it follows the language of
+   the page: the English composition for English, the Arabic one for Arabic. The
+   language switch reloads the page, so this only has to be right on load. */
+(function () {
+  "use strict";
+  function lang() {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    return match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+  }
+  function apply() {
+    var img = document.querySelector("img[data-preview-en]");
+    if (!img) return;
+    var wanted = lang() === "ar" ? img.getAttribute("data-preview-ar") : img.getAttribute("data-preview-en");
+    if (wanted && img.getAttribute("src") !== wanted) img.setAttribute("src", wanted);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
+  else apply();
+})();
