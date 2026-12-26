@@ -349,3 +349,6 @@ select, input, textarea,
   color: var(--text) !important;
 }
 select:focus, input:focus, textarea:focus { border-color: var(--accent-ring) !important; }
+
+/* two more series so a chart with up to eight groups stays distinct */
+:root { --series-7: #ff9db0; --series-8: #9fb0c9; }

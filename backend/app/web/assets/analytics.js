@@ -151,7 +151,39 @@
     };
   }
 
-  var PALETTE = ["#2563eb", "#22d3ee", "#a78bfa", "#34d399", "#fbbf24", "#f472b6", "#60a5fa", "#f87171"];
+  function themeColor(name, fallback) {
+    var value = "";
+    try {
+      value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    } catch (error) {
+      value = "";
+    }
+    return value || fallback;
+  }
+
+  function withAlpha(color, alpha) {
+    var hex = String(color).replace("#", "");
+    if (hex.length === 3) { hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2]; }
+    var r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+    if (isNaN(r) || isNaN(g) || isNaN(b)) { return color; }
+    return "rgba(" + r + ", " + g + ", " + b + ", " + alpha + ")";
+  }
+
+  // Series colours come from the theme sheet so the charts and the rest of the
+  // app cannot drift apart. Warm first: the primary series is the accent.
+  var SERIES = [
+    themeColor("--series-1", "#ff6a00"),
+    themeColor("--series-2", "#ffb066"),
+    themeColor("--series-3", "#ffd9a3"),
+    themeColor("--series-4", "#7fb2ff"),
+    themeColor("--series-5", "#6ee7c0"),
+    themeColor("--series-6", "#c9a2ff"),
+    themeColor("--series-7", "#ff9db0"),
+    themeColor("--series-8", "#9fb0c9")
+  ];
+  var AXIS = themeColor("--line-strong", "rgba(255,255,255,.16)");
+
+  var PALETTE = SERIES;
 
   function renderPie(container, results) {
     var total = results.reduce(function (sum, item) { return sum + (item.value || 0); }, 0);
@@ -215,12 +247,12 @@
     var line = coords.map(function (point) { return point.x.toFixed(1) + "," + point.y.toFixed(1); }).join(" ");
     var area = "0," + height + " " + line + " " + width + "," + height;
     var dots = coords.map(function (point) {
-      return '<circle cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="3" fill="#22d3ee"></circle>';
+      return '<circle cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="3" fill="' + SERIES[1] + '"></circle>';
     }).join("");
     container.innerHTML =
       '<svg viewBox="0 0 ' + width + " " + height + '" width="100%" height="180" preserveAspectRatio="none" role="img">' +
-      '<polygon points="' + area + '" fill="rgba(37,99,235,0.25)"></polygon>' +
-      '<polyline points="' + line + '" fill="none" stroke="#2563eb" stroke-width="2"></polyline>' +
+      '<polygon points="' + area + '" fill="' + withAlpha(SERIES[0], 0.22) + '"></polygon>' +
+      '<polyline points="' + line + '" fill="none" stroke="' + SERIES[0] + '" stroke-width="2"></polyline>' +
       dots + "</svg>" +
       '<div class="legend">' + points.map(function (point) {
         return '<span class="legend-item">' + point.group + " · " + point.value + "</span>";
@@ -241,12 +273,12 @@
     var dots = payload.points.map(function (point) {
       var x = ((point.x - minX) / spanX) * (width - 20) + 10;
       var y = height - (((point.y - minY) / spanY) * (height - 20) + 10);
-      return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="#22d3ee" opacity="0.85"></circle>';
+      return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="' + SERIES[1] + '" opacity="0.85"></circle>';
     }).join("");
     container.innerHTML =
       '<svg viewBox="0 0 ' + width + " " + height + '" width="100%" height="240" role="img">' +
-      '<line x1="10" y1="' + (height - 10) + '" x2="' + (width - 10) + '" y2="' + (height - 10) + '" stroke="#2b3a55"></line>' +
-      '<line x1="10" y1="10" x2="10" y2="' + (height - 10) + '" stroke="#2b3a55"></line>' +
+      '<line x1="10" y1="' + (height - 10) + '" x2="' + (width - 10) + '" y2="' + (height - 10) + '" stroke="' + AXIS + '"></line>' +
+      '<line x1="10" y1="10" x2="10" y2="' + (height - 10) + '" stroke="' + AXIS + '"></line>' +
       dots + "</svg>" +
       '<p class="muted">' + payload.points_drawn + " of " + payload.points_total + " points drawn; " +
       payload.skipped_rows + " rows had no number in one of the two columns and were not plotted." +
@@ -272,7 +304,7 @@
       heatmap.columns.forEach(function (column, columnIndex) {
         var value = heatmap.cells[rowIndex][columnIndex];
         var intensity = value === null || max === 0 ? 0 : Math.abs(value) / max;
-        var background = value === null ? "transparent" : "rgba(37, 99, 235, " + (0.12 + intensity * 0.68).toFixed(2) + ")";
+        var background = value === null ? "transparent" : withAlpha(SERIES[0], (0.1 + intensity * 0.62).toFixed(2));
         html.push('<td style="background:' + background + '" dir="ltr">' + (value === null ? "—" : value) + "</td>");
       });
       html.push("</tr>");
