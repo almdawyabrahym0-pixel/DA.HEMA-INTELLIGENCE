@@ -192,6 +192,9 @@
     pattern: function () { return current; },
     setPattern: function (value) { if (patterns.indexOf(value) >= 0) current = value; },
     load: function () {
+      /* Nothing to read before a session exists, and asking anyway answered 401
+         in the console of the public pages. */
+      if (!/(?:^|;\s*)dahema_csrf=/.test(document.cookie)) return Promise.resolve(current);
       return fetch("/api/v1/me/preferences", { credentials: "same-origin", cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (prefs) {
