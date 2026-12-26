@@ -764,6 +764,10 @@ body.landing :focus-visible {
   color: var(--accent-2);
 }
 .plan .btn { margin-block-start: auto; align-self: flex-start; }
+/* the landing plan rows carry their own SVG tick; the app stylesheet also
+   draws a text tick on .plan li::before, which doubled it */
+.landing .plan li::before { content: none; }
+
 .plans-note {
   margin: 22px 0 0;
   color: var(--faint);

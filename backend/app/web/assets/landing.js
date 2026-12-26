@@ -87,6 +87,39 @@
     revealables.forEach(function (el) {
       observer.observe(el);
     });
+
+    /* Failsafe. The observer is the only thing that reveals a section, so a
+       callback that never arrives would leave that section blank. Sweep
+       whatever is in or above the viewport on load and on scroll, and reveal
+       the whole page if the observer never reported at all. */
+    var sweeping = false;
+
+    function sweep() {
+      sweeping = false;
+      var limit = window.innerHeight * 0.94;
+      revealables.forEach(function (el) {
+        if (el.classList.contains("is-in")) return;
+        if (el.getBoundingClientRect().top < limit) reveal(el);
+      });
+    }
+
+    function queueSweep() {
+      if (sweeping) return;
+      sweeping = true;
+      window.requestAnimationFrame(sweep);
+    }
+
+    window.addEventListener("scroll", queueSweep, { passive: true });
+    window.addEventListener("resize", queueSweep);
+    queueSweep();
+
+    window.setTimeout(function () {
+      if (doc.querySelector("[data-reveal].is-in")) {
+        sweep();
+      } else {
+        revealables.forEach(reveal);
+      }
+    }, 2000);
   }
 
   /* ---------- scroll-linked work ---------- */
