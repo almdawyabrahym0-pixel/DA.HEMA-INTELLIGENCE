@@ -76,6 +76,45 @@ def _stock_by_item(session: Session, dataset: Dataset, columns: list[str]) -> di
     return stock
 
 
+def _cost_by_item(session: Session, dataset: Dataset, columns: list[str]) -> dict[str, float]:
+    """The mean unit cost recorded for each item, when the file has one.
+
+    A restock proposal is a purchase: without a cost its lines carry no money
+    and the order button answers "no purchase lines" (sweep item 2).
+    """
+
+    lowered = {name.lower(): name for name in columns}
+    item_column = lowered.get("item") or lowered.get("sku") or lowered.get("product")
+    cost_column = (
+        lowered.get("unit_cost")
+        or lowered.get("cost_per_unit")
+        or lowered.get("unit_price")
+        or lowered.get("cost")
+    )
+    if not item_column or not cost_column:
+        return {}
+    rows = session.scalars(
+        select(DatasetRow)
+        .where(DatasetRow.dataset_id == dataset.id)
+        .order_by(DatasetRow.row_number)
+    )
+    seen: dict[str, list[float]] = {}
+    for row in rows:
+        values = list(row.values or [])
+        try:
+            item = str(values[columns.index(item_column)]).strip()
+            raw = str(values[columns.index(cost_column)]).strip().replace(",", "")
+        except (IndexError, ValueError):
+            continue
+        if not item or not raw:
+            continue
+        try:
+            seen.setdefault(item, []).append(float(raw))
+        except ValueError:
+            continue
+    return {item: round(sum(values) / len(values), 4) for item, values in seen.items() if values}
+
+
 def detect(session: Session, principal: Principal, dataset_id: uuid.UUID) -> dict[str, Any]:
     """Run the detectors and propose what they find."""
 
@@ -93,6 +132,7 @@ def detect(session: Session, principal: Principal, dataset_id: uuid.UUID) -> dic
         plan = None
     if plan:
         stock = _stock_by_item(session, dataset, columns)
+        cost_by_item = _cost_by_item(session, dataset, columns)
         for item in plan["items"]:
             item_name = item["item"]
             on_hand = stock.get(item_name)
@@ -126,6 +166,20 @@ def detect(session: Session, principal: Principal, dataset_id: uuid.UUID) -> dic
                     "expected_demand": expected_demand,
                     "reorder_point": item["reorder_point"],
                     "quantity": quantity,
+                    "unit_cost": cost_by_item.get(item_name),
+                    # The line the order copies. A proposal with no cost has no
+                    # money in it, so it carries no line and the order says so.
+                    "allocation": (
+                        [
+                            {
+                                "sku": item_name,
+                                "quantity": quantity,
+                                "unit_cost": cost_by_item[item_name],
+                            }
+                        ]
+                        if item_name in cost_by_item
+                        else []
+                    ),
                 },
                 dataset_id=dataset.id,
             )

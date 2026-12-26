@@ -194,6 +194,43 @@ def test_a_source_that_cannot_be_reached_gets_a_sentence_not_a_traceback(
     assert "قاعدة البيانات" in body["message"], body["message"]
 
 
+def test_a_detected_restock_carries_the_line_the_order_copies(api_client, owner_headers):
+    """The order button answered "no purchase lines" for every decision the
+    product can create, because detection stored no allocation (sweep item 2)."""
+
+    csv = (
+        b"date,item,units,unit_cost,revenue,stock\n"
+        b"2026-01-05,A,10,5,200,2\n"
+        b"2026-01-12,B,4,25,300,1\n"
+        b"2026-01-20,C,6,10,100,1\n"
+    )
+    created = api_client.post(
+        "/api/v1/data/datasets",
+        headers=owner_headers,
+        files={"file": ("stock.csv", csv, "text/csv")},
+        data={"name": "Stock"},
+    )
+    assert created.status_code == 201, created.text
+    dataset_id = created.json()["id"]
+
+    detected = api_client.post(
+        "/api/v1/decisions/detect", headers=owner_headers, json={"dataset_id": dataset_id}
+    )
+    assert detected.status_code in (200, 201), detected.text
+    listed = api_client.get("/api/v1/decisions", headers=owner_headers).json()
+    items = listed if isinstance(listed, list) else listed.get("decisions", [])
+    restock = [item for item in items if item.get("kind") == "restock"]
+    assert restock, items
+
+    decision = api_client.get(
+        "/api/v1/decisions/%s" % restock[0]["id"], headers=owner_headers
+    ).json()
+    allocation = (decision.get("payload") or {}).get("allocation") or []
+    assert allocation, "a restock proposal must carry the line the order copies"
+    assert allocation[0]["quantity"] > 0
+    assert allocation[0]["unit_cost"] > 0
+
+
 # --- a file that is not business data ---------------------------------------
 
 
