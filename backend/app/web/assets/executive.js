@@ -35,6 +35,13 @@
     var numeric = Number(value);
     return isNaN(numeric) ? String(value) : numeric.toLocaleString(undefined, { maximumFractionDigits: 2 });
   }
+  /* A model's name as a phrase. A model the dictionary has no entry for shows
+     its own name in words instead of the raw key "forecast.model.holt". */
+  function modelLabel(name) {
+    var text = t("forecast.model." + name);
+    if (text === "forecast.model." + name) return String(name).replace(/_/g, " ");
+    return text;
+  }
   function node(tag, cls, text) {
     var element = document.createElement(tag);
     if (cls) element.className = cls;
@@ -124,7 +131,7 @@
     } else {
       trend.appendChild(chart(payload.series.map(function (point) {
         return { period: point.period, measure: point.value, rows: point.rows };
-      })));
+      }), trend));
     }
 
     var source = document.getElementById("source");
@@ -166,20 +173,29 @@
     });
   }
 
-  function chart(points) {
-    var width = 620, height = 220, padding = 28;
+  /* Drawn at the width it is shown at, with a minimum slot per bar: a series
+     too wide for a phone scrolls sideways instead of shrinking its labels to
+     nothing, and a tight slot shortens the period label to its month. */
+  function chart(points, host) {
+    var available = host && host.clientWidth ? host.clientWidth : 0;
+    if (!available || available < 240) available = 320;
+    var height = 220, padding = 24, minSlot = 40;
+    var width = Math.max(available, Math.round(points.length * minSlot + padding * 2));
     var max = 0;
     points.forEach(function (point) { if (point.measure > max) max = point.measure; });
     if (max <= 0) max = 1;
     var slot = (width - padding * 2) / points.length;
     var barWidth = Math.max(8, Math.min(54, slot * 0.6));
+    var shortLabel = slot < 56;
     // A long series cannot carry a label on every bar without the numbers
     // running into each other, so thin them out rather than shrink the type.
     var labelEvery = points.length > 30 ? 3 : (points.length > 14 ? 2 : 1);
     var showAmounts = points.length <= 14;
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("width", width);
+    svg.setAttribute("height", height);
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
-    svg.setAttribute("class", "chart");
+    svg.setAttribute("class", "chart chart-fixed");
     points.forEach(function (point, index) {
       var value = point.measure === null || point.measure === undefined ? point.rows : point.measure;
       var barHeight = Math.round(((height - padding * 2) * value) / max);
@@ -193,7 +209,9 @@
       var label = document.createElementNS("http://www.w3.org/2000/svg", "text");
       label.setAttribute("x", x + barWidth / 2); label.setAttribute("y", height - padding + 16);
       label.setAttribute("text-anchor", "middle"); label.setAttribute("class", "axis");
-      label.textContent = index % labelEvery === 0 ? point.period : "";
+      label.textContent = index % labelEvery === 0
+        ? (shortLabel ? String(point.period).replace(/^\d{4}[-/]/, "") : String(point.period))
+        : "";
       svg.appendChild(label);
       if (!showAmounts) { return; }
       var amount = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -202,6 +220,12 @@
       amount.textContent = number(value);
       svg.appendChild(amount);
     });
+    if (width > available + 2) {
+      var scroller = document.createElement("div");
+      scroller.className = "chart-wrap";
+      scroller.appendChild(svg);
+      return scroller;
+    }
     return svg;
   }
 
@@ -321,7 +345,7 @@
     var mbody = node("tbody");
     (payload.models || []).forEach(function (model) {
       var row = node("tr");
-      row.appendChild(node("td", null, t("forecast.model." + model.name) + (model.name === payload.chosen ? " ✓" : "")));
+      row.appendChild(node("td", null, modelLabel(model.name) + (model.name === payload.chosen ? " ✓" : "")));
       row.appendChild(node("td", "mono", number(model.mae)));
       row.appendChild(node("td", "mono", model.mape === null ? "-" : number(model.mape) + "%"));
       mbody.appendChild(row);

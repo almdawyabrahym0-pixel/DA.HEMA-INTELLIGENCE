@@ -176,3 +176,31 @@ def test_the_reset_link_falls_back_to_the_request_host():
 
     link = reset_link("https://app.example.com/", "abc123", "")
     assert link == "https://app.example.com/reset?token=abc123"
+
+
+def test_the_page_says_so_when_no_mail_sender_is_configured(api_client):
+    """The form cannot work without a sender, so the page must not show it.
+
+    The decision is made on the server: a visitor on a slow connection, or a
+    browser holding an older copy of the page's script, still reads why the
+    reset cannot be done here and who to ask.
+    """
+
+    response = api_client.get("/reset")
+    assert response.status_code == 200
+    page = response.text
+    assert 'id="request-form" autocomplete="on" class="hidden"' in page
+    assert '<p class="alert error" id="request-nomail"' in page
+    assert '<p class="sub hidden" id="request-sub"' in page
+
+
+def test_the_page_serves_the_form_when_a_sender_exists(api_client, monkeypatch):
+    from app.modules.notifications import email as mail
+
+    monkeypatch.setattr(mail, "configured", lambda: True)
+    response = api_client.get("/reset")
+    assert response.status_code == 200
+    page = response.text
+    assert '<form id="request-form" autocomplete="on">' in page
+    assert 'id="request-nomail"' in page
+    assert '<p class="alert error hidden" id="request-nomail"' in page

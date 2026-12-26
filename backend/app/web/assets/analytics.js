@@ -15,6 +15,20 @@
   }
 
 
+  /* A sentence with the numbers filled in, in the reader's language. The
+     English text is the fallback, so a missing translation shows a real
+     sentence and never the key. */
+  function phrase(key, fallback, params) {
+    var template = t(key);
+    if (!template || template === key) template = fallback;
+    return template.replace(/\{(\w+)\}/g, function (match, name) {
+      return params[name] === undefined || params[name] === null ? match : String(params[name]);
+    });
+  }
+  function aggregationLabel(name) {
+    var text = t("builder.agg." + name);
+    return text === "builder.agg." + name ? name : text;
+  }
   function csrf() {
     var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
@@ -328,11 +342,18 @@
     var placeholder = document.getElementById("q-placeholder");
     if (placeholder) placeholder.classList.add("hidden");
 
-    evidence.textContent =
-      payload.rows_read + " rows read, " + payload.rows_matched + " matched, " +
-      payload.groups + " groups. Grouped by " +
-      (payload.query.group_by || "nothing") + ", " + payload.query.aggregation +
-      " of " + (payload.query.metric || "rows") + ".";
+    evidence.textContent = phrase(
+      "builder.evidence",
+      "{read} rows read, {matched} matched, {groups} groups. Grouped by {group}, {aggregation} of {metric}.",
+      {
+        read: payload.rows_read,
+        matched: payload.rows_matched,
+        groups: payload.groups,
+        group: payload.query.group_by || t("builder.evidence.nothing"),
+        aggregation: aggregationLabel(payload.query.aggregation),
+        metric: payload.query.metric || t("builder.evidence.rows")
+      }
+    );
 
     if (!payload.results.length) {
       table.classList.add("hidden");
@@ -391,9 +412,11 @@
       body: JSON.stringify({ dataset_id: datasetId, x_column: x, y_column: y })
     })
       .then(function (payload) {
-        document.getElementById("q-evidence").textContent =
-          payload.rows_read + " rows read, " + payload.points_total + " with both numbers, " +
-          payload.skipped_rows + " skipped.";
+        document.getElementById("q-evidence").textContent = phrase(
+          "builder.evidence.scatter",
+          "{read} rows read, {points} with both numbers, {skipped} skipped.",
+          { read: payload.rows_read, points: payload.points_total, skipped: payload.skipped_rows }
+        );
         document.getElementById("q-table").classList.add("hidden");
         renderScatter(document.getElementById("q-chart-area"), payload);
       })

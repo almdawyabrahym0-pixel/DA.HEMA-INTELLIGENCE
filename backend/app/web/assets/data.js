@@ -203,6 +203,10 @@
         showDashboard(dataset.id);
         loadAnalytics(dataset.id);
         loadDatasets();
+        /* The cards at the top of the page count what is in the workspace, so
+           they have to be asked again after an import: they used to sit at zero
+           until the page was reloaded. */
+        loadOverview();
       })
       .catch(function (error) {
         if (zone) zone.classList.remove("busy");
@@ -639,7 +643,7 @@
         var points = payload.series.map(function (point) {
           return { period: point.period, measure: point.value, rows: point.rows };
         });
-        trend.appendChild(barChart(points, true));
+        trend.appendChild(barChart(points, true, trend));
       }
       var source = node("p", "muted", t("analytics.source") + ": " + payload.dataset_name + " (" + payload.source_file + ")");
       trend.appendChild(source);
@@ -921,7 +925,7 @@
         trend.appendChild(node("p", "muted", t("data.no.trend")));
       } else {
         trend.appendChild(node("h3", null, t("data.trend") + (payload.date_column ? " · " + payload.date_column : "")));
-        trend.appendChild(barChart(payload.trend, measure));
+        trend.appendChild(barChart(payload.trend, measure, trend));
       }
     }
 
@@ -953,10 +957,19 @@
     }
   }
 
-  function barChart(points, measure) {
-    var width = 720;
+  /* A trend chart that stays readable on a phone. The chart used to be a fixed
+     720x220 drawing stretched or squeezed to the panel, so on a narrow screen
+     its 12px labels came out around 6px and the numbers ran into each other. It
+     is now drawn at the width it will actually be shown at, with a minimum slot
+     per bar: a series too wide for the screen scrolls sideways instead of
+     shrinking, and a tight slot shortens the period label to its month. */
+  function barChart(points, measure, host) {
+    var available = host && host.clientWidth ? host.clientWidth : 0;
+    if (!available || available < 240) available = 320;
+    var padding = 24;
     var height = 220;
-    var padding = 28;
+    var minSlot = 40;
+    var width = Math.max(available, Math.round(points.length * minSlot + padding * 2));
     var max = 0;
     points.forEach(function (point) {
       var value = point.measure === null || point.measure === undefined ? point.rows : point.measure;
@@ -965,10 +978,13 @@
     if (max <= 0) max = 1;
     var slot = (width - padding * 2) / points.length;
     var barWidth = Math.max(8, Math.min(56, slot * 0.6));
+    var shortLabel = slot < 56;
 
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("width", width);
+    svg.setAttribute("height", height);
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
-    svg.setAttribute("class", "chart");
+    svg.setAttribute("class", "chart chart-fixed");
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", t("data.trend"));
 
@@ -992,7 +1008,10 @@
       label.setAttribute("y", height - padding + 16);
       label.setAttribute("text-anchor", "middle");
       label.setAttribute("class", "axis");
-      label.textContent = point.period;
+      label.textContent = shortLabel ? String(point.period).replace(/^\d{4}[-/]/, "") : String(point.period);
+      var full = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      full.textContent = point.period;
+      label.appendChild(full);
       svg.appendChild(label);
 
       var amount = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -1004,6 +1023,12 @@
       svg.appendChild(amount);
     });
 
+    if (width > available + 2) {
+      var scroller = document.createElement("div");
+      scroller.className = "chart-wrap";
+      scroller.appendChild(svg);
+      return scroller;
+    }
     return svg;
   }
 

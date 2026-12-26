@@ -266,6 +266,10 @@ table.grid tbody tr:hover { background: rgba(60, 110, 200, 0.08); }
 ul.issues { margin: 10px 0 0; padding-inline-start: 20px; color: var(--muted); font-size: 15px; line-height: 1.8; }
 .panel h3 { font-size: 16px; margin: 26px 0 10px; }
 svg.chart { width: 100%; height: auto; margin-block-start: 8px; }
+/* A trend drawn at its real width: on a narrow screen it scrolls sideways
+   rather than squeezing its labels down to nothing. */
+svg.chart.chart-fixed { width: auto; max-width: none; }
+.chart-wrap { overflow-x: auto; overflow-y: hidden; margin-block-start: 8px; -webkit-overflow-scrolling: touch; }
 svg.chart .bar { fill: rgba(70, 150, 255, 0.75); }
 svg.chart .axis { fill: var(--muted); font-size: 12px; }
 svg.chart .axis.strong { fill: var(--text); font-size: 13px; }

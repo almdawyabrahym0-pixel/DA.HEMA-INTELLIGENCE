@@ -20,6 +20,12 @@
     var fallback = dict().en || {};
     return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
   }
+
+  /* Decisions carry a status identifier; the table shows the word for it. */
+  function statusLabel(status) {
+    var text = t("decision.status." + status);
+    return text === "decision.status." + status ? String(status).replace(/_/g, " ") : text;
+  }
   function token() {
     var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
@@ -240,7 +246,7 @@
         decisions.forEach(function (decision) {
           var row = node("tr");
           row.appendChild(node("td", null, decision.title));
-          row.appendChild(node("td", null, decision.status.replace("_", " ")));
+          row.appendChild(node("td", null, statusLabel(decision.status)));
           var ownerCell = node("td", null, decision.assigned_to_name || "—");
           row.appendChild(ownerCell);
           var margin = decision.payload && decision.payload.plan_margin !== undefined ? number(decision.payload.plan_margin) : "—";

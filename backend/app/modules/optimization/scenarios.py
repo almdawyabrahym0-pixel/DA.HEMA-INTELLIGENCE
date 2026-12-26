@@ -165,6 +165,16 @@ def compare(
             return None
         return round(float(b) - float(a), 2)
 
+    # The difference is right minus left, and the size of the gap is reported
+    # beside it so a reader never has to work out the sign: the page names the
+    # two plans and says which one is ahead, in which direction.
+    left_margin, right_margin = left_out.get("expected_margin"), right_out.get("expected_margin")
+    margin_gap = (
+        round(abs(float(right_margin) - float(left_margin)), 2)
+        if left_margin is not None and right_margin is not None
+        else None
+    )
+
     return {
         "dataset_id": str(left.dataset_id),
         "left": left_out,
@@ -174,6 +184,8 @@ def compare(
             "spend": difference("spend"),
             "units": difference("units"),
         },
+        "difference_basis": "right minus left",
+        "margin_gap": margin_gap,
         "better_margin": (
             right_out["name"]
             if (right_out.get("expected_margin") or 0) > (left_out.get("expected_margin") or 0)

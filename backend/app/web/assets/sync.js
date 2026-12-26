@@ -100,7 +100,7 @@
           select.appendChild(option);
         });
         if (!(payload.sources || []).length) {
-          alertBox("Add a data source first, on the Data sources page.", "info");
+          alertBox(t("sync.noSource"), "info");
         }
       })
       .catch(function (error) { alertBox(error.message, "error"); });
@@ -108,7 +108,7 @@
 
   function create() {
     var sourceId = document.getElementById("sync-source").value;
-    if (!sourceId) { alertBox("Add a data source first.", "error"); return; }
+    if (!sourceId) { alertBox(t("sync.noSource"), "error"); return; }
     var text = document.getElementById("sync-target").value.trim();
     if (!text) { alertBox("Give a table name or a query.", "error"); return; }
     var body = {

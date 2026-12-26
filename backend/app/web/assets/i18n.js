@@ -8,7 +8,7 @@ window.DAHEMA_I18N = {
     "reset.welcomeSub": "Set a new password and everything stays where you left it.",
     "signup.claimLabel": "Claim token (optional)",
     "signup.claimHelp": "Only needed once, to attach an existing workspace. Most people leave it empty.",
-    "reset.nomail": "This workspace cannot send email yet, so a reset link cannot reach you. Ask whoever set the workspace up to restore your access.",
+    "reset.nomail": "Self-service password reset is off on this workspace: no mail sender is set up, so a reset link cannot be sent. Ask the owner of the workspace to set a new password for you, or to switch on email in the server settings.",
     "nav.platform": "Platform",
     "nav.industries": "Industries",
     "nav.how": "How we build",
@@ -158,7 +158,7 @@ window.DAHEMA_I18N = {
   "reset.welcomeSub": "حدد كلمة سر جديدة وكل حاجة تفضل زي ما سيبتها.",
   "signup.claimLabel": "كود الاستلام (اختياري)",
   "signup.claimHelp": "محتاجه مرة واحدة بس، عشان تربط مساحة عمل موجودة. أغلب الناس بيسيبوه فاضي.",
-  "reset.nomail": "مساحة العمل دي مش بتقدر تبعت إيميل لسه، فمش هينفع يوصلك لينك. اطلب من اللي ظبط مساحة العمل إنه يرجّعلك الدخول.",
+  "reset.nomail": "استعادة كلمة السر الذاتية مقفولة على مساحة العمل دي: مفيش إرسال إيميل متظبط، فمش هينفع يوصلك لينك. كلّم صاحب مساحة العمل (المالك) وهو يعيّنلك كلمة سر جديدة، أو يفعّل الإيميل في إعدادات السيرفر.",
 
   "quality.replaceFile": "استبدل الملف",
   "exec.dateHint": "التاريخ بصيغة يوم/شهر/سنة",
@@ -1889,4 +1889,125 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "onboard.step3.t": "اسأل أول سؤال",
   "onboard.step3.d": "جمّع الملف حسب عمود، واجمع عمود تاني. وكل نتيجة بتقولك قرا كام صف.",
   "onboard.step3.go": "افتح التحليلات"
+});
+
+/* Tab titles, the words the tables used to print as identifiers, and the
+   comparison sentence in words. Appended last so these win over any earlier
+   copy of the same key. */
+Object.assign(window.DAHEMA_I18N["en"], {
+  "title.home": "DA.HEMA Intelligence - Turn business data into smarter decisions",
+  "title.app": "Overview - DA.HEMA Intelligence",
+  "title.executive": "Executive dashboard - DA.HEMA Intelligence",
+  "title.analytics": "Analytics - DA.HEMA Intelligence",
+  "title.planning": "Planning - DA.HEMA Intelligence",
+  "title.reports": "Reports - DA.HEMA Intelligence",
+  "title.quality": "Data quality - DA.HEMA Intelligence",
+  "title.sources": "Data sources - DA.HEMA Intelligence",
+  "title.sync": "Schedules - DA.HEMA Intelligence",
+  "title.decisions": "Decisions - DA.HEMA Intelligence",
+  "title.alerts": "Alerts - DA.HEMA Intelligence",
+  "title.members": "Members - DA.HEMA Intelligence",
+  "title.integrations": "Integrations - DA.HEMA Intelligence",
+  "title.settings": "Settings - DA.HEMA Intelligence",
+  "title.guide": "User guide - DA.HEMA Intelligence",
+  "title.login": "Sign in - DA.HEMA Intelligence",
+  "title.signup": "Create an account - DA.HEMA Intelligence",
+  "title.reset": "Password reset - DA.HEMA Intelligence",
+  "title.invite": "Accept invitation - DA.HEMA Intelligence",
+  "title.setup": "First setup - DA.HEMA Intelligence",
+
+  "builder.evidence": "{read} rows read, {matched} matched, {groups} groups. Grouped by {group}, {aggregation} of {metric}.",
+  "builder.evidence.scatter": "{read} rows read, {points} with both numbers, {skipped} skipped.",
+  "builder.evidence.nothing": "nothing",
+  "builder.evidence.rows": "rows",
+
+  "forecast.model.holt": "Exponential smoothing (level and trend)",
+  "forecast.model.regression": "Straight line plus month of year",
+
+  "plan.compare.button": "Compare with the other",
+  "plan.compare.left": "{name}: margin {margin}, spend {spend}.",
+  "plan.compare.right": "{name}: margin {margin}, spend {spend}.",
+  "plan.compare.gap.above": "{right} is {gap} above {left} on margin.",
+  "plan.compare.gap.below": "{right} is {gap} below {left} on margin.",
+  "plan.compare.same": "Both plans land on the same margin.",
+  "plan.compare.better": "Better margin: {name}.",
+  "plan.compare.needSecond": "Save a second scenario to compare against.",
+  "plan.delete": "Delete",
+  "plan.needDataset": "Import a dataset first.",
+  "plan.needName": "Give the scenario a name.",
+  "plan.needBudget": "A scenario needs a budget and a storage limit.",
+  "plan.saved": "Saved {name}.",
+  "plan.reorder.note": "z = {z} (service level {level}). {note}",
+
+  "sync.noSource": "Add a data source first, on the Data sources page.",
+
+  "role.operational_user": "Operational user",
+  "member.status.active": "Active",
+  "member.status.invited": "Invited",
+  "member.status.suspended": "Suspended",
+
+  "decision.status.proposed": "Proposed",
+  "decision.status.approved": "Approved",
+  "decision.status.rejected": "Rejected",
+  "decision.status.in_progress": "In progress",
+  "decision.status.completed": "Completed"
+});
+
+Object.assign(window.DAHEMA_I18N["ar"], {
+  "title.home": "DA.HEMA Intelligence - حوّل بيانات شغلك لقرارات أذكى",
+  "title.app": "نظرة عامة - DA.HEMA Intelligence",
+  "title.executive": "لوحة الإدارة - DA.HEMA Intelligence",
+  "title.analytics": "التحليلات - DA.HEMA Intelligence",
+  "title.planning": "التخطيط - DA.HEMA Intelligence",
+  "title.reports": "التقارير - DA.HEMA Intelligence",
+  "title.quality": "جودة البيانات - DA.HEMA Intelligence",
+  "title.sources": "مصادر البيانات - DA.HEMA Intelligence",
+  "title.sync": "المزامنة المجدولة - DA.HEMA Intelligence",
+  "title.decisions": "القرارات - DA.HEMA Intelligence",
+  "title.alerts": "التنبيهات - DA.HEMA Intelligence",
+  "title.members": "الأعضاء - DA.HEMA Intelligence",
+  "title.integrations": "التكاملات - DA.HEMA Intelligence",
+  "title.settings": "الإعدادات - DA.HEMA Intelligence",
+  "title.guide": "دليل الاستخدام - DA.HEMA Intelligence",
+  "title.login": "تسجيل الدخول - DA.HEMA Intelligence",
+  "title.signup": "إنشاء حساب - DA.HEMA Intelligence",
+  "title.reset": "استعادة كلمة السر - DA.HEMA Intelligence",
+  "title.invite": "قبول الدعوة - DA.HEMA Intelligence",
+  "title.setup": "التهيئة الأولى - DA.HEMA Intelligence",
+
+  "builder.evidence": "{read} صف مقروء، {matched} مطابق، {groups} مجموعة. مجمّعة على {group}، {aggregation} لـ {metric}.",
+  "builder.evidence.scatter": "{read} صف مقروء، {points} فيهم الرقمين، {skipped} اتخطوا.",
+  "builder.evidence.nothing": "مفيش تجميع",
+  "builder.evidence.rows": "الصفوف",
+
+  "forecast.model.holt": "تمهيد أسي (مستوى واتجاه)",
+  "forecast.model.regression": "خط مستقيم مع شهر السنة",
+
+  "plan.compare.button": "قارن بالخطة التانية",
+  "plan.compare.left": "{name}: الهامش {margin}، المصروف {spend}.",
+  "plan.compare.right": "{name}: الهامش {margin}، المصروف {spend}.",
+  "plan.compare.gap.above": "{right} أعلى من {left} في الهامش بـ {gap}.",
+  "plan.compare.gap.below": "{right} أقل من {left} في الهامش بـ {gap}.",
+  "plan.compare.same": "الخطتين بنفس الهامش.",
+  "plan.compare.better": "الهامش الأفضل: {name}.",
+  "plan.compare.needSecond": "احفظ سيناريو تاني عشان تقارن بيه.",
+  "plan.delete": "احذف",
+  "plan.needDataset": "ارفع ملف بيانات الأول.",
+  "plan.needName": "سمّي السيناريو.",
+  "plan.needBudget": "السيناريو محتاج ميزانية وحد للتخزين.",
+  "plan.saved": "اتحفظ {name}.",
+  "plan.reorder.note": "z = {z} (مستوى الخدمة {level}). {note}",
+
+  "sync.noSource": "ضيف مصدر بيانات الأول من صفحة مصادر البيانات.",
+
+  "role.operational_user": "مستخدم تشغيل",
+  "member.status.active": "نشط",
+  "member.status.invited": "مدعو",
+  "member.status.suspended": "موقوف",
+
+  "decision.status.proposed": "مقترح",
+  "decision.status.approved": "معتمد",
+  "decision.status.rejected": "مرفوض",
+  "decision.status.in_progress": "شغال عليه",
+  "decision.status.completed": "خلص"
 });

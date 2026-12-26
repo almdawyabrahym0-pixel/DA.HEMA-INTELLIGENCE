@@ -13,6 +13,18 @@
     return typeof table[key] === "string" ? table[key] : fallback;
   }
 
+  /* A sentence with values filled in, in the page's language. The English text
+     is the fallback, so a missing translation still shows a sentence. */
+  function phrase(key, fallback, params) {
+    var template = label(key, fallback);
+    return template.replace(/\{(\w+)\}/g, function (match, name) {
+      return params[name] === undefined || params[name] === null ? match : String(params[name]);
+    });
+  }
+  function money(value) {
+    return value === null || value === undefined ? "—" : String(value);
+  }
+
   /* Review item 6: the parameters column printed {} for every model, which
      reads as a bug rather than as "this model has no settings". A model with
      settings gets them named; one without says so in words. */
@@ -82,7 +94,7 @@
 
   function runForecast() {
     var datasetId = document.getElementById("f-dataset").value;
-    if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
+    if (!datasetId) { alertBox(label("plan.needDataset", "Import a dataset first."), "error"); return; }
     var periods = document.getElementById("f-periods").value || 3;
     var holdout = document.getElementById("f-holdout").value || 3;
     api("/api/v1/data/datasets/" + datasetId + "/forecast?periods=" + periods + "&holdout=" + holdout)
@@ -136,7 +148,7 @@
 
   function runReorder() {
     var datasetId = document.getElementById("r-dataset").value;
-    if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
+    if (!datasetId) { alertBox(label("plan.needDataset", "Import a dataset first."), "error"); return; }
     api("/api/v1/optimize/reorder", {
       method: "POST",
       body: JSON.stringify({
@@ -146,8 +158,11 @@
       })
     })
       .then(function (payload) {
-        document.getElementById("r-note").textContent =
-          "z = " + payload.z + " (" + label("plan.serviceLevel", "service level") + " " + payload.z_from_table + "). " + payload.note;
+        document.getElementById("r-note").textContent = phrase(
+          "plan.reorder.note",
+          "z = {z} (service level {level}). {note}",
+          { z: payload.z, level: payload.z_from_table, note: payload.note || "" }
+        );
         var body = document.getElementById("r-body");
         var table = document.getElementById("r-table");
         body.innerHTML = "";
@@ -164,6 +179,50 @@
         });
       })
       .catch(function (error) { alertBox(error.message, "error"); });
+  }
+
+  /* The comparison, said in a way that cannot be read backwards: each plan is
+     named with its own figures, the gap is given as an absolute number, and the
+     sentence says which plan is above which. The API's signed difference is
+     right minus left, which a reader takes as left minus right when the two are
+     printed left-then-right (the sign looked inverted in QA). */
+  function renderComparison(result) {
+    var box = document.getElementById("s-compare");
+    if (!box) return;
+    var left = result.left || {};
+    var right = result.right || {};
+    var leftMargin = Number(left.expected_margin);
+    var rightMargin = Number(right.expected_margin);
+    var known = left.expected_margin !== null && left.expected_margin !== undefined &&
+      right.expected_margin !== null && right.expected_margin !== undefined;
+    var gap = result.margin_gap;
+    if (gap === null || gap === undefined) {
+      gap = known ? Math.abs(rightMargin - leftMargin) : null;
+    }
+    if (gap !== null && gap !== undefined) gap = Math.round(gap * 100) / 100;
+
+    var lines = [
+      phrase("plan.compare.left", "{name}: margin {margin}, spend {spend}.",
+        { name: left.name, margin: money(left.expected_margin), spend: money(left.spend) }),
+      phrase("plan.compare.right", "{name}: margin {margin}, spend {spend}.",
+        { name: right.name, margin: money(right.expected_margin), spend: money(right.spend) })
+    ];
+    if (!known || rightMargin === leftMargin) {
+      lines.push(label("plan.compare.same", "Both plans land on the same margin."));
+    } else if (rightMargin > leftMargin) {
+      lines.push(phrase("plan.compare.gap.above", "{right} is {gap} above {left} on margin.",
+        { right: right.name, gap: gap, left: left.name }));
+    } else {
+      lines.push(phrase("plan.compare.gap.below", "{right} is {gap} below {left} on margin.",
+        { right: right.name, gap: gap, left: left.name }));
+    }
+    lines.push(phrase("plan.compare.better", "Better margin: {name}.", { name: result.better_margin }));
+
+    box.innerHTML = "";
+    var paragraph = document.createElement("p");
+    paragraph.className = "muted";
+    paragraph.textContent = lines.join(" ") + " " + (result.note || "");
+    box.appendChild(paragraph);
   }
 
   function loadScenarios() {
@@ -190,19 +249,12 @@
         var compare = document.createElement("button");
         compare.className = "btn btn-ghost btn-small";
         compare.type = "button";
-        compare.textContent = "Compare with the other";
+        compare.textContent = label("plan.compare.button", "Compare with the other");
         compare.addEventListener("click", function () {
           var other = scenarios.filter(function (item) { return item.id !== scenario.id; })[0];
-          if (!other) { alertBox("Save a second scenario to compare against.", "error"); return; }
+          if (!other) { alertBox(label("plan.compare.needSecond", "Save a second scenario to compare against."), "error"); return; }
           api("/api/v1/optimize/scenarios/compare?left=" + scenario.id + "&right=" + other.id)
-            .then(function (result) {
-              document.getElementById("s-compare").innerHTML =
-                '<p class="muted">' + result.left.name + ": margin " + result.left.expected_margin +
-                ", spend " + result.left.spend + " vs " + result.right.name + ": margin " +
-                result.right.expected_margin + ", spend " + result.right.spend + ". Difference in margin: " +
-                result.difference.expected_margin + ". Better margin: " + result.better_margin + ". " +
-                result.note + "</p>";
-            })
+            .then(function (result) { renderComparison(result); })
             .catch(function (error) { alertBox(error.message, "error"); });
         });
         actions.appendChild(compare);
@@ -210,7 +262,7 @@
         var remove = document.createElement("button");
         remove.className = "btn btn-ghost btn-small";
         remove.type = "button";
-        remove.textContent = "Delete";
+        remove.textContent = label("plan.delete", "Delete");
         remove.addEventListener("click", function () {
           api("/api/v1/optimize/scenarios/" + scenario.id, { method: "DELETE" })
             .then(function () { loadScenarios(); })
@@ -227,9 +279,9 @@
     var name = document.getElementById("s-name").value.trim();
     var budget = document.getElementById("s-budget").value;
     var capacity = document.getElementById("s-capacity").value;
-    if (!datasetId) { alertBox("Import a dataset first.", "error"); return; }
-    if (!name) { alertBox("Give the scenario a name.", "error"); return; }
-    if (!budget || !capacity) { alertBox("A scenario needs a budget and a storage limit.", "error"); return; }
+    if (!datasetId) { alertBox(label("plan.needDataset", "Import a dataset first."), "error"); return; }
+    if (!name) { alertBox(label("plan.needName", "Give the scenario a name."), "error"); return; }
+    if (!budget || !capacity) { alertBox(label("plan.needBudget", "A scenario needs a budget and a storage limit."), "error"); return; }
     api("/api/v1/optimize/scenarios", {
       method: "POST",
       body: JSON.stringify({
@@ -239,7 +291,7 @@
       })
     })
       .then(function (scenario) {
-        alertBox("Saved " + scenario.name + ".", "ok");
+        alertBox(phrase("plan.saved", "Saved {name}.", { name: scenario.name }), "ok");
         loadScenarios();
       })
       .catch(function (error) { alertBox(error.message, "error"); });

@@ -20,6 +20,16 @@
     var fallback = dict().en || {};
     return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
   }
+  /* Roles and states are stored as identifiers and shown as words. The
+     dictionary already had role.* entries; the table printed the raw slug. */
+  function roleLabel(slug) {
+    var text = t("role." + slug);
+    return text === "role." + slug ? String(slug).replace(/_/g, " ") : text;
+  }
+  function statusLabel(status) {
+    var text = t("member.status." + status);
+    return text === "member.status." + status ? String(status) : text;
+  }
   function token() {
     var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
@@ -89,7 +99,7 @@
           var roleCell = node("td");
           var select = node("select", "mini-input");
           ROLES.forEach(function (slug) {
-            var option = node("option", null, slug.replace("_", " "));
+            var option = node("option", null, roleLabel(slug));
             option.value = slug;
             if (slug === member.role_slug) option.selected = true;
             select.appendChild(option);
@@ -97,7 +107,7 @@
           roleCell.appendChild(select);
           row.appendChild(roleCell);
           var statusCell = node("td", null, "");
-          statusCell.appendChild(node("span", "state-pill " + (member.status === "active" ? "state-ok" : "state-off"), member.status));
+          statusCell.appendChild(node("span", "state-pill " + (member.status === "active" ? "state-ok" : "state-off"), statusLabel(member.status)));
           row.appendChild(statusCell);
           row.appendChild(node("td", "mono", member.last_login_at ? window.DAHEMA_DATE.format(member.last_login_at) : "—"));
           var actions = node("td", "row-actions");
@@ -106,7 +116,7 @@
           save.addEventListener("click", function () {
             send("/api/v1/members/" + member.user_id + "/role", "PATCH", { role_slug: select.value })
               .then(function (result) {
-                alertBox(member.full_name + ": " + t("members.roleChanged") + " " + result.role_slug, "ok");
+                alertBox(member.full_name + ": " + t("members.roleChanged") + " " + roleLabel(result.role_slug), "ok");
                 load();
               })
               .catch(function (error) { alertBox(error.message, "error"); load(); });

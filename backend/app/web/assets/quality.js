@@ -23,8 +23,12 @@
     return (delta > 0 ? "+" : "") + delta;
   }
 
+  /* One date format for the whole app: the one saved in settings, the same
+     helper every other table uses. toLocaleString() alone gave an American
+     date on this page while the rest of the app followed the preference. */
   function formatWhen(iso) {
     if (!iso) return "—";
+    if (window.DAHEMA_DATE && window.DAHEMA_DATE.format) return window.DAHEMA_DATE.format(iso);
     var when = new Date(iso);
     return isNaN(when.getTime()) ? "—" : when.toLocaleString();
   }

@@ -63,6 +63,25 @@ ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # quality: negative values
     (re.compile(r"^(\d+) rows in '(.+)' are negative\.$"),
      "{0} صف في '{1}' قيمتهم سالبة."),
+    # forecast: the note under a scored forecast
+    (re.compile(r"^A forecast is a projection with a measured error, not a fact\. "
+                r"The model was chosen by its error on the last (\d+) months, which it never "
+                r"saw while fitting\.$"),
+     "التوقع تقدير بخطأ مقاس، مش حقيقة. الموديل اتختار لأنه أقل خطأ في آخر {0} شهر ما شافهاش "
+     "وقت ما اتدرب."),
+    # forecast: not enough history to score anything
+    (re.compile(r"^There is not enough history to score any model\.$"),
+     "مفيش تاريخ كفاية لتقييم أي موديل."),
+    # reorder: no usable period column, so the spread comes from the item's lines
+    (re.compile(r"^This dataset has no usable period column, so sigma is the spread of each "
+                r"item's own lines rather than the spread between periods\. A service level of "
+                r"(.+) means stock is expected to cover demand in \1 of lead-time cycles, not "
+                r"in every one\.$"),
+     "الملف ده مفيهوش عمود فترة ينفع، فـ sigma هي الفرق بين سطور الصنف نفسه مش بين الفترات. "
+     "مستوى الخدمة {0} معناه إن المخزون المفروض يغطي الطلب في {0} من دورات مدة التوريد، مش في كل مرة."),
+    # optimisation: a role the plan needs and the dataset does not have
+    (re.compile(r"^This model needs a (\w+) column\. Map one on the dataset page first\.$"),
+     "الموديل ده محتاج عمود {0}. حدده من صفحة الملف الأول."),
 )
 
 

@@ -133,8 +133,12 @@ def reorder_points(
         index = columns.index(name)
         return row[index] if index < len(row) else ""
 
-    # demand per item per period: sum the quantity, then treat each period as one observation
+    # Demand per item per period: sum the quantity, then treat each period as one
+    # observation. The item's own lines are kept as well, because a file with no
+    # date column (or with one period per item) has no spread between periods at
+    # all, and a sigma of zero would report every item as perfectly steady.
     demand: dict[str, dict[str, float]] = {}
+    lines: dict[str, list[float]] = {}
     for row in rows:
         item = str(value_of(row, roles["item"])).strip()
         quantity = _number(value_of(row, roles["quantity"]))
@@ -143,20 +147,34 @@ def reorder_points(
         period = str(value_of(row, roles["date"])).strip() if roles.get("date") else "all"
         demand.setdefault(item, {})
         demand[item][period] = demand[item].get(period, 0.0) + quantity
+        lines.setdefault(item, []).append(quantity)
 
     results = []
+    line_basis = False
     for item, periods in sorted(demand.items()):
         observations = [value for value in periods.values()]
+        basis = "period"
+        if len(observations) < 2:
+            # One period (or no date column): the spread between periods is zero
+            # by construction, so the spread of this item's own lines is what
+            # measures how much its demand moves.
+            item_lines = lines.get(item) or observations
+            if len(item_lines) > 1:
+                observations = item_lines
+                basis = "line"
         if not observations:
             continue
         average = mean(observations)
         sigma = pstdev(observations) if len(observations) > 1 else 0.0
+        if basis == "line":
+            line_basis = True
         safety = z * sigma * math.sqrt(lead_time_periods)
         point = average * lead_time_periods + safety
         results.append(
             {
                 "item": item,
                 "periods_observed": len(observations),
+                "spread_basis": basis,
                 "mean_demand": round(average, 3),
                 "demand_spread": round(sigma, 3),
                 "safety_stock": round(safety, 2),
@@ -185,11 +203,18 @@ def reorder_points(
         },
         "items": results,
         "note": (
-            "Demand is measured per period from the dataset, so sigma is the spread between "
-            "periods. A service level of "
+            (
+                "This dataset has no usable period column, so sigma is the spread of each "
+                "item's own lines rather than the spread between periods. "
+                if line_basis
+                else "Demand is measured per period from the dataset, so sigma is the spread "
+                "between periods. "
+            )
+            + "A service level of "
             + z_key
             + " means stock is expected to cover demand in "
             + z_key
             + " of lead-time cycles, not in every one."
         ),
+        "spread_basis": "line" if line_basis else "period",
     }

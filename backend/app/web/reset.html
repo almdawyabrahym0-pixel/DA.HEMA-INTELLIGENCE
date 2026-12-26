@@ -9,7 +9,7 @@
 <link rel="manifest" href="/site.webmanifest" />
 <meta name="theme-color" content="#08080a" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Password reset - DA.HEMA Intelligence</title>
+<title data-i18n="title.reset">Password reset - DA.HEMA Intelligence</title>
 <link rel="stylesheet" href="/assets/styles.css" />
 <link rel="stylesheet" href="/assets/theme.css" />
 <link rel="stylesheet" href="/assets/auth.css" />
@@ -24,7 +24,7 @@
       <div id="request-panel">
         <h1 data-i18n="reset.request.title">Forgot your password?</h1>
         <p class="sub" id="request-sub" data-i18n="reset.request.sub">Enter the address you sign in with. If it has an account, a link to set a new password is sent to it.</p>
-        <p class="sub hidden" id="request-nomail" data-i18n="reset.nomail">This workspace cannot send email yet, so a reset link cannot reach you. Ask whoever set the workspace up to restore your access.</p>
+        <p class="alert error hidden" id="request-nomail" data-i18n="reset.nomail">This workspace cannot send email yet, so a reset link cannot reach you. Ask whoever set the workspace up to restore your access.</p>
         <div class="alert ok hidden" id="request-ok"></div>
         <div class="alert error hidden" id="request-error"></div>
         <form id="request-form" autocomplete="on">

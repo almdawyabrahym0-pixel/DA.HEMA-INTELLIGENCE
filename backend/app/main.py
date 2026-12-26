@@ -210,8 +210,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return FileResponse(WEB_DIR / "signup.html")
 
     @app.get("/reset", response_class=HTMLResponse, include_in_schema=False)
-    def reset_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "reset.html")
+    def reset_page() -> HTMLResponse:
+        """The reset page, with the mail decision already made on the server.
+
+        With no sender configured the form can only fail, so the page is served
+        saying so instead of relying on a script to hide it: a visitor on a slow
+        connection, or a browser holding an older copy of the page's script,
+        still reads why self-service reset is unavailable and who to ask. The
+        email path is untouched - configure a sender (DAHEMA_SMTP_* or the
+        Resend settings) and the same page serves the real form again.
+        """
+
+        from app.modules.notifications import email as mail
+
+        html = (WEB_DIR / "reset.html").read_text(encoding="utf-8")
+        if not mail.configured():
+            html = html.replace(
+                '<form id="request-form" autocomplete="on">',
+                '<form id="request-form" autocomplete="on" class="hidden">',
+            )
+            html = html.replace(
+                '<p class="sub" id="request-sub"',
+                '<p class="sub hidden" id="request-sub"',
+            )
+            html = html.replace(
+                '<p class="alert error hidden" id="request-nomail"',
+                '<p class="alert error" id="request-nomail"',
+            )
+        return HTMLResponse(html)
 
     @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
     def login_page() -> FileResponse:
