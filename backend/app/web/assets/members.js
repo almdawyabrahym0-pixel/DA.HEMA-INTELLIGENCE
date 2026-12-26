@@ -51,6 +51,12 @@
   }
 
   function alertBox(message, kind) {
+    /* A success is confirmed by a toast, and every message also lands in the
+       page's own box: an error there is scrolled into view and toasted by the
+       shared helper (sweep items 11, 12, 18). */
+    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) {
+      window.DAHEMA_UI.toast(message, "ok");
+    }
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("members-alert", message, kind);
   }
 
