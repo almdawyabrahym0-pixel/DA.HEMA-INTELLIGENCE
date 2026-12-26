@@ -51,11 +51,7 @@
   }
 
   function alertBox(message, kind) {
-    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
-    var box = document.getElementById("members-alert");
-    if (!box) return;
-    box.textContent = message;
-    box.className = "alert " + (kind === "ok" ? "ok" : "info");
+    if (window.DAHEMA_UI) window.DAHEMA_UI.alert("members-alert", message, kind);
   }
 
   function messageOf(payload) {

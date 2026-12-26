@@ -39,11 +39,7 @@
   }
 
   function alertBox(message, kind) {
-    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
-    var box = document.getElementById("integrations-alert");
-    if (!box) return;
-    box.textContent = message;
-    box.className = "alert " + (kind === "ok" ? "ok" : "info");
+    if (window.DAHEMA_UI) window.DAHEMA_UI.alert("integrations-alert", message, kind);
   }
   function messageOf(payload) {
     if (!payload) return "";
@@ -108,7 +104,10 @@
               ask({
                 title: t("confirm.revokeKey.title"),
                 body: t("confirm.revokeKey.body"),
-                confirmLabel: t("keys.revoke")
+                /* «إلغاء» on both buttons read as two ways to cancel: the
+                   dialog's own cancel and the revoke label were the same word
+                   (sweep item 13). */
+                confirmLabel: t("keys.delete")
               }).then(function (yes) {
                 if (!yes) return;
                 send("/api/v1/api-keys/" + key.id, "DELETE")

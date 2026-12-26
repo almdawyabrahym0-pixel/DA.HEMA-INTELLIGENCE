@@ -63,11 +63,26 @@
   }
 
   function alertBox(message, kind) {
-    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
-    var box = document.getElementById("data-alert");
-    if (!box) return;
-    box.textContent = message;
-    box.className = "alert " + (kind === "good" ? "good" : "bad");
+    if (window.DAHEMA_UI) window.DAHEMA_UI.alert("data-alert", message, kind);
+  }
+
+  /* Count the rows before a big CSV leaves the browser. A 250,000-row file was
+     uploaded, ran for about forty seconds and answered nothing at all: the
+     server's refusal never arrived and the page said nothing (sweep item 15).
+     Ten per cent of slack, so a quoted cell holding a line break cannot make a
+     file that is under the limit look over it. */
+  function countRows(file) {
+    if (!/\.(csv|tsv|txt)$/i.test(file.name || "")) return Promise.resolve(null);
+    if (file.size > 40 * 1024 * 1024) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var text = String(reader.result || "");
+        resolve(text.split("\n").length - 1);
+      };
+      reader.onerror = function () { resolve(null); };
+      reader.readAsText(file);
+    });
   }
 
   function clearAlert() {
@@ -168,6 +183,16 @@
   }
 
   function upload(file, sheet, allSheets) {
+    countRows(file).then(function (rows) {
+      if (rows !== null && rows > 220000) {
+        alertBox(t("data.tooManyRows"), "bad");
+        return;
+      }
+      sendUpload(file, sheet, allSheets);
+    });
+  }
+
+  function sendUpload(file, sheet, allSheets) {
     var zone = document.getElementById("dropzone");
     var body = new FormData();
     body.append("file", file);
@@ -199,6 +224,15 @@
           return;
         }
         alertBox(t("data.imported"), "good");
+        /* A file that is not a business table is imported but said out loud:
+           "hello,world" came in looking like a healthy import (sweep item 14). */
+        var issues = (dataset && dataset.issues) || [];
+        for (var i = 0; i < issues.length; i += 1) {
+          if (issues[i].issue_type === "not_business_data" || issues[i].code === "not_business_data") {
+            alertBox(t("data.notBusinessData"), "bad");
+            break;
+          }
+        }
         showReport(dataset);
         showDashboard(dataset.id);
         loadAnalytics(dataset.id);

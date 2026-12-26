@@ -31,10 +31,55 @@
     if (button) button.textContent = current === "ar" ? "English" : "العربية";
   }
 
-  window.DAHEMA_APPLY_LANG = translate;
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", translate);
-  } else {
+  /* The language button on the three pages that do not load app.js had no
+     click handler at all: the page it was on stayed English while Settings
+     saved the choice (sweep item 4). One switch, the same behaviour as
+     everywhere else: set the cookie, save the preference, start the page
+     again so the panels are built in the chosen language. */
+  function toggle() {
+    var next = lang() === "ar" ? "en" : "ar";
+    document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
     translate();
+    save(next).then(function () { window.location.reload(); }, function () { window.location.reload(); });
+  }
+
+  function save(next) {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
+    if (!match) return Promise.resolve(null);
+    var csrf = decodeURIComponent(match[1]);
+    return fetch("/api/v1/me/preferences", {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store"
+    })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (prefs) {
+        if (!prefs) return null;
+        return fetch("/api/v1/me/preferences", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf, Accept: "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            language: next,
+            timezone: prefs.timezone || "UTC",
+            date_format: prefs.date_format || "YYYY-MM-DD",
+            currency: prefs.currency || ""
+          })
+        });
+      })
+      .catch(function () { return null; });
+  }
+
+  window.DAHEMA_APPLY_LANG = translate;
+  function start() {
+    translate();
+    var button = document.getElementById("lang");
+    if (button) button.addEventListener("click", toggle);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
   }
 })();

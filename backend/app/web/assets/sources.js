@@ -4,13 +4,30 @@
 
   var current = [];
 
+  function dict() { return window.DAHEMA_I18N || { en: {}, ar: {} }; }
+  function lang() {
+    if (window.DAHEMA_LANG) return window.DAHEMA_LANG();
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var saved = match ? decodeURIComponent(match[1]) : "";
+    return saved === "ar" ? "ar" : "en";
+  }
+  function t(key) {
+    var table = dict()[lang()] || {};
+    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
+    var fallback = dict().en || {};
+    return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
+  }
+  function ask(options) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.confirm) return window.DAHEMA_UI.confirm(options);
+    return Promise.resolve(window.confirm(options.title || "Are you sure?"));
+  }
+
   function csrf() {
     var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
   }
 
   function alertBox(message, kind) {
-    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("sources-alert", message, kind);
   }
 
@@ -34,10 +51,16 @@
     });
   }
 
+  /* One date format for the whole app: the one saved in settings. The cell
+     used to print 12/26/2026, 5:25:30 PM on a page whose date format was
+     DD/MM/YYYY (sweep item 5). */
   function formatWhen(iso) {
     if (!iso) return "—";
+    if (window.DAHEMA_DATE && window.DAHEMA_DATE.format) return window.DAHEMA_DATE.format(iso);
     var when = new Date(iso);
-    return isNaN(when.getTime()) ? "—" : when.toLocaleString();
+    /* No toLocaleString() here: it printed an American date whatever the app
+       said (sweep item 5). The fallback is a fixed shape. */
+    return isNaN(when.getTime()) ? "—" : when.toISOString().slice(0, 16).replace("T", " ");
   }
 
   function render() {
@@ -71,14 +94,14 @@
       var test = document.createElement("button");
       test.className = "btn btn-ghost btn-small";
       test.type = "button";
-      test.textContent = "Test";
+      test.textContent = t("sources.test");
       test.addEventListener("click", function () { testSource(source); });
       actions.appendChild(test);
 
       var remove = document.createElement("button");
       remove.className = "btn btn-ghost btn-small";
       remove.type = "button";
-      remove.textContent = "Delete";
+      remove.textContent = t("sources.delete");
       remove.addEventListener("click", function () { deleteSource(source); });
       actions.appendChild(remove);
 
@@ -101,20 +124,34 @@
   }
 
   function testSource(source) {
-    alertBox("Testing " + source.name + "...", "info");
+    alertBox(t("sources.testing").replace("{name}", source.name), "info");
     api("/api/v1/data/sources/" + source.id + "/test", { method: "POST" })
       .then(function (result) {
-        alertBox(result.ok ? "Connected: " + result.message : "Failed: " + result.message, result.ok ? "ok" : "error");
+        alertBox(
+          (result.ok ? t("sources.connected") : t("sources.failed")).replace("{message}", result.message),
+          result.ok ? "ok" : "error"
+        );
         load();
       })
       .catch(function (error) { alertBox(error.message, "error"); });
   }
 
   function deleteSource(source) {
-    if (!window.confirm("Remove " + source.name + "? Its password goes with it.")) return;
-    api("/api/v1/data/sources/" + source.id, { method: "DELETE" })
-      .then(function () { alertBox("Removed " + source.name + ".", "ok"); load(); })
-      .catch(function (error) { alertBox(error.message, "error"); });
+    /* The browser dialog is suppressed in some sessions, which made this
+       button look dead: nothing opened, nothing was removed (sweep item 16). */
+    ask({
+      title: t("sources.remove.title"),
+      body: t("sources.remove.body").replace("{name}", source.name),
+      confirmLabel: t("sources.remove.confirm")
+    }).then(function (yes) {
+      if (!yes) return;
+      api("/api/v1/data/sources/" + source.id, { method: "DELETE" })
+        .then(function () {
+          alertBox(t("sources.removed").replace("{name}", source.name), "ok");
+          load();
+        })
+        .catch(function (error) { alertBox(error.message || t("sources.delete.failed"), "error"); });
+    });
   }
 
   function save(event) {
@@ -135,7 +172,7 @@
       .then(function (source) {
         button.disabled = false;
         document.getElementById("source-form").reset();
-        alertBox("Saved " + source.name + ". Its password will not be shown again.", "ok");
+        alertBox(t("sources.saved").replace("{name}", source.name), "ok");
         load();
       })
       .catch(function (error) {
@@ -146,9 +183,9 @@
 
   function pull() {
     var sourceId = document.getElementById("pull-source").value;
-    if (!sourceId) { alertBox("Add a source first.", "error"); return; }
+    if (!sourceId) { alertBox(t("sources.needSource"), "error"); return; }
     var text = document.getElementById("pull-table").value.trim();
-    if (!text) { alertBox("Give a table name or a query.", "error"); return; }
+    if (!text) { alertBox(t("sources.needTable"), "error"); return; }
     var body = {
       max_rows: parseInt(document.getElementById("pull-max").value, 10) || 20000
     };

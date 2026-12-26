@@ -743,6 +743,22 @@ def sheets_for(filename: str, content: bytes) -> list[str]:
         raise DataError(error.code, error.message, 422) from error
 
 
+def check_period(start: "date | None", end: "date | None") -> None:
+    """Refuse a period that runs backwards.
+
+    "From 31 December to 1 January" used to be accepted, and the report it made
+    held zero rows and a period printed the wrong way round. A reader who typed
+    the two dates the wrong way needs to be told, not given an empty report.
+    """
+
+    if start is not None and end is not None and start > end:
+        raise DataError(
+            "period_reversed",
+            "The start date must be on or before the end date.",
+            422,
+        )
+
+
 def analytics(
     session: Session,
     principal: Principal,
@@ -762,6 +778,7 @@ def analytics(
 
     from app.modules.analytics.kpis import Column, change, compute_kpis, previous_period, series
 
+    check_period(start, end)
     dataset = get_dataset(session, principal, dataset_id)
     columns = columns_for(session, dataset)
     rows = [

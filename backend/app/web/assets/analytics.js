@@ -34,6 +34,11 @@
     return match ? decodeURIComponent(match[1]) : "";
   }
 
+  function ask(options) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.confirm) return window.DAHEMA_UI.confirm(options);
+    return Promise.resolve(window.confirm(options.title || "Are you sure?"));
+  }
+
   function alertBox(message, kind) {
     if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("builder-alert", message, kind);
@@ -490,7 +495,7 @@
           var history = document.createElement("button");
           history.className = "btn btn-ghost btn-small";
           history.type = "button";
-          history.textContent = "History";
+          history.textContent = t("kpi.history");
           history.addEventListener("click", function () {
             api("/api/v1/analytics/kpis/" + item.kpi_id + "/versions")
               .then(function (versions) {
@@ -508,12 +513,21 @@
           var remove = document.createElement("button");
           remove.className = "btn btn-ghost btn-small";
           remove.type = "button";
-          remove.textContent = "Delete";
+          remove.textContent = t("kpi.delete");
           remove.addEventListener("click", function () {
-            if (!window.confirm("Delete the KPI \"" + item.name + "\"?")) return;
-            api("/api/v1/analytics/kpis/" + item.kpi_id, { method: "DELETE" })
-              .then(function () { alertBox("Deleted.", "ok"); loadKpis(); })
-              .catch(function (error) { alertBox(error.message, "error"); });
+            /* An in-page dialog, not window.confirm: the browser dialog is
+               suppressed in some sessions, which made this button look dead
+               (sweep item 16). */
+            ask({
+              title: t("kpi.delete.title"),
+              body: t("kpi.delete.body").replace("{name}", item.name),
+              confirmLabel: t("kpi.delete")
+            }).then(function (yes) {
+              if (!yes) return;
+              api("/api/v1/analytics/kpis/" + item.kpi_id, { method: "DELETE" })
+                .then(function () { alertBox(t("kpi.deleted"), "ok"); loadKpis(); })
+                .catch(function (error) { alertBox(error.message || t("kpi.delete.failed"), "error"); });
+            });
           });
           actions.appendChild(remove);
 
@@ -587,12 +601,18 @@
           var remove = document.createElement("button");
           remove.className = "btn btn-ghost btn-small";
           remove.type = "button";
-          remove.textContent = "Delete";
+          remove.textContent = t("kpi.delete");
           remove.addEventListener("click", function () {
-            if (!window.confirm("Delete the saved query \"" + item.name + "\"?")) return;
-            api("/api/v1/analytics/queries/" + item.id, { method: "DELETE" })
-              .then(function () { alertBox("Deleted.", "ok"); loadSaved(); })
-              .catch(function (error) { alertBox(error.message, "error"); });
+            ask({
+              title: t("saved.delete.title"),
+              body: t("saved.delete.body").replace("{name}", item.name),
+              confirmLabel: t("kpi.delete")
+            }).then(function (yes) {
+              if (!yes) return;
+              api("/api/v1/analytics/queries/" + item.id, { method: "DELETE" })
+                .then(function () { alertBox(t("saved.deleted"), "ok"); loadSaved(); })
+                .catch(function (error) { alertBox(error.message || t("saved.delete.failed"), "error"); });
+            });
           });
           actions.appendChild(remove);
 

@@ -274,9 +274,19 @@ def status_for(kpi: KpiDefinition, value: float | None) -> str:
 
 
 def evaluate(session: Session, principal: Principal, kpi: KpiDefinition) -> dict[str, Any]:
-    """Run the KPI's query and judge the result."""
+    """Run the KPI's query and judge the result.
 
-    result = queries.run_query(session, principal, kpi.dataset_id, kpi.spec)
+    A KPI measures one number, so a grouped query is evaluated as its total:
+    the grouping is dropped and the same aggregate runs over every row the
+    filters keep. Reading the first group's value made a KPI on "quantity by
+    product" report 964 (one product) instead of 4,414, and judged it critical
+    on that number - the alert raised from it inherited the same wrong value.
+    """
+
+    spec = dict(kpi.spec)
+    if spec.get("group_by") or spec.get("group_by_2"):
+        spec = {**spec, "group_by": None, "group_by_2": None}
+    result = queries.run_query(session, principal, kpi.dataset_id, spec)
     value = result["results"][0]["value"] if result["results"] else None
     return {
         "kpi_id": str(kpi.id),

@@ -157,10 +157,22 @@
   }
 
   function removeSchedule(item) {
-    if (!window.confirm("Remove this schedule? The dataset it built stays.")) return;
-    api("/api/v1/data/sync/" + item.id, { method: "DELETE" })
-      .then(function () { alertBox("Schedule removed.", "ok"); loadSchedules(); })
-      .catch(function (error) { alertBox(error.message, "error"); });
+    /* Every other destructive button in the app asks in an in-page dialog; the
+       browser dialog is suppressed in some sessions, which made this one look
+       dead (sweep item 16). */
+    var ask = window.DAHEMA_UI && window.DAHEMA_UI.confirm
+      ? window.DAHEMA_UI.confirm({
+          title: t("sync.remove.title"),
+          body: t("sync.remove.body"),
+          confirmLabel: t("sync.remove.confirm")
+        })
+      : Promise.resolve(window.confirm(t("sync.remove.body")));
+    ask.then(function (yes) {
+      if (!yes) return;
+      api("/api/v1/data/sync/" + item.id, { method: "DELETE" })
+        .then(function () { alertBox(t("sync.removed") || "Schedule removed.", "ok"); loadSchedules(); })
+        .catch(function (error) { alertBox(error.message || t("sync.remove.failed"), "error"); });
+    });
   }
 
   function init() {

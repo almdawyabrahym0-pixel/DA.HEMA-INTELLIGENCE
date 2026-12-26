@@ -243,6 +243,7 @@
         body.textContent = "";
         if (!decisions.length) { if (empty) empty.classList.remove("hidden"); return; }
         if (empty) empty.classList.add("hidden");
+        chooseDefaultOrderTarget(decisions);
         decisions.forEach(function (decision) {
           var row = node("tr");
           row.appendChild(node("td", null, decision.title));
@@ -275,10 +276,14 @@
               actions.appendChild(start);
             }
             if (decision.status === "approved" || decision.status === "in_progress") {
-              var execute = node("button", "btn btn-ghost", t("dec.execute"));
-              execute.type = "button";
-              execute.addEventListener("click", function () { chooseOrderTarget(decision); });
-              actions.appendChild(execute);
+              /* One button says what it does: this decision is the one the
+                 order is prepared from. The old label ("Execute") did not, and
+                 the panel then refused with "choose an approved decision"
+                 while nothing on the page looked like a choice (QA item 2). */
+              var pick = node("button", "btn btn-ghost", t("decisions.order.pick"));
+              pick.type = "button";
+              pick.addEventListener("click", function () { chooseOrderTarget(decision); });
+              actions.appendChild(pick);
             }
             if (decision.status === "approved" || decision.status === "in_progress") {
               var complete = node("button", "btn btn-primary", t("dec.complete"));
@@ -441,14 +446,26 @@
       .catch(function (error) { alertBox(error.message, "error"); });
   }
 
-  function chooseOrderTarget(decision) {
+  function chooseOrderTarget(decision, quiet) {
     state.orderDecision = decision;
     state.order = null;
     var target = document.getElementById("order-target");
     if (target) target.textContent = t("decisions.order.chosen") + " " + decision.title;
     renderOrder();
+    if (quiet) return;
     var panel = document.getElementById("order-supplier");
     if (panel) panel.focus();
+  }
+
+  /* With an approved decision on the page and none chosen, the newest one is
+     the obvious target: the panel says so instead of waiting for a click that
+     had no button (QA item 2). */
+  function chooseDefaultOrderTarget(decisions) {
+    if (state.orderDecision) return;
+    var approved = decisions.filter(function (decision) {
+      return decision.status === "approved" || decision.status === "in_progress";
+    })[0];
+    if (approved) chooseOrderTarget(approved, true);
   }
 
   function renderOrder() {
@@ -536,6 +553,12 @@
       .catch(function (error) { alertBox(error.message, "error"); });
   }
 
+  function notifStatus(status) {
+    var key = "decisions.notif.status." + status;
+    var text = t(key);
+    return text === key ? String(status || "—") : text;
+  }
+
   function loadNotifications() {
     var list = document.getElementById("notif-list");
     if (!list) return;
@@ -554,7 +577,7 @@
           var row = node("div", "notif-item" + (item.read_at ? "" : " unread"));
           row.appendChild(node("strong", null, item.subject));
           var meta = node("div", "muted");
-          meta.textContent = item.status + " · " + (item.email || "—") + " · " + window.DAHEMA_DATE.format(item.created_at);
+          meta.textContent = notifStatus(item.status) + " · " + (item.email || "—") + " · " + window.DAHEMA_DATE.format(item.created_at);
           row.appendChild(meta);
           var actions = node("div", "row-actions");
           if (!item.read_at) {

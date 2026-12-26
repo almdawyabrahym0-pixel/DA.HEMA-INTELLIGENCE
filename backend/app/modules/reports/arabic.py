@@ -129,7 +129,9 @@ def shape(text: str) -> list[tuple[str, str]]:
 
         if character == "\u0644" and following in LAM_ALEF:
             isolated, final = LAM_ALEF[following]
-            shaped.append((final if connects_back else isolated, character))
+            # One glyph, two letters: the ToUnicode entry has to carry both, or
+            # copying the page turns «الأول» into «الول» (sweep item 8).
+            shaped.append((final if connects_back else isolated, character + following))
             connects_back = True
             index += 2
             continue
@@ -158,8 +160,13 @@ def shape(text: str) -> list[tuple[str, str]]:
 
 
 def _kind(character: str) -> str:
-    """``rtl``, ``ltr`` or ``neutral`` for one character."""
+    """``rtl``, ``ltr`` or ``neutral`` for one character.
 
+    A ligature's base is two letters (lam + alef), so only the first decides
+    the direction.
+    """
+
+    character = character[:1] if character else character
     if is_arabic(character):
         return "rtl"
     if character.isdigit() or ("a" <= character.lower() <= "z"):

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_permission
 from app.modules.identity.access import Principal
 from app.modules.notifications.models import Notification
-from app.core.text import content_disposition
+from app.core.text import content_disposition, lang_from, localise_notification
 from app.modules.notifications.service import (
     NotificationNotFoundError,
     as_dict,
@@ -38,17 +38,27 @@ class NotificationBody(BaseModel):
     created_at: str
 
 
-def _body(notification: Notification) -> NotificationBody:
-    return NotificationBody(**as_dict(notification))
+def _body(notification: Notification, lang: str = "en") -> NotificationBody:
+    payload = as_dict(notification)
+    # The message is stored in English and read in the reader's language
+    # (sweep item 7): the decision's own words are left untouched.
+    payload["subject"] = localise_notification(payload.get("subject"), lang)
+    payload["body"] = localise_notification(payload.get("body"), lang)
+    return NotificationBody(**payload)
 
 
 @router.get("", summary="Notifications for the caller", response_model=list[NotificationBody])
 def list_all(
+    request: Request,
     unread_only: bool = Query(default=False),
     principal: Principal = Depends(require_permission("decision.read")),
     session: Session = Depends(get_db),
 ) -> list[NotificationBody]:
-    return [_body(item) for item in list_notifications(session, principal, unread_only=unread_only)]
+    lang = lang_from(request.cookies)
+    return [
+        _body(item, lang)
+        for item in list_notifications(session, principal, unread_only=unread_only)
+    ]
 
 
 @router.post("/{notification_id}/read", summary="Mark one notification read", response_model=NotificationBody)

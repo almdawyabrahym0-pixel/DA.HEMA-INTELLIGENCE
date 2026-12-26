@@ -290,9 +290,23 @@
         remove.type = "button";
         remove.textContent = label("plan.delete", "Delete");
         remove.addEventListener("click", function () {
-          api("/api/v1/optimize/scenarios/" + scenario.id, { method: "DELETE" })
-            .then(function () { loadScenarios(); })
-            .catch(function (error) { alertBox(error.message, "error"); });
+          /* Deleting a scenario used to happen on the click itself, while a
+             report or a dataset asked first. One rule for every destructive
+             button (sweep item 17). */
+          var ask = window.DAHEMA_UI && window.DAHEMA_UI.confirm
+            ? window.DAHEMA_UI.confirm({
+                title: label("plan.delete.title", "Delete this scenario?"),
+                body: label("plan.delete.body", "Deleting \"{name}\" removes the scenario and the figures it stored.")
+                  .replace("{name}", scenario.name),
+                confirmLabel: label("plan.delete", "Delete")
+              })
+            : Promise.resolve(window.confirm(label("plan.delete.title", "Delete this scenario?")));
+          ask.then(function (yes) {
+            if (!yes) return;
+            api("/api/v1/optimize/scenarios/" + scenario.id, { method: "DELETE" })
+              .then(function () { loadScenarios(); })
+              .catch(function (error) { alertBox(error.message, "error"); });
+          });
         });
         actions.appendChild(remove);
         body.appendChild(row);

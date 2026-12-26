@@ -2,6 +2,24 @@
 (function () {
   "use strict";
 
+  function dict() { return window.DAHEMA_I18N || { en: {}, ar: {} }; }
+  function lang() {
+    if (window.DAHEMA_LANG) return window.DAHEMA_LANG();
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var saved = match ? decodeURIComponent(match[1]) : "";
+    return saved === "ar" ? "ar" : "en";
+  }
+  function t(key) {
+    var table = dict()[lang()] || {};
+    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
+    var fallback = dict().en || {};
+    return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
+  }
+  function ask(options) {
+    if (window.DAHEMA_UI && window.DAHEMA_UI.confirm) return window.DAHEMA_UI.confirm(options);
+    return Promise.resolve(window.confirm(options.title || "Are you sure?"));
+  }
+
   function csrf() {
     var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
@@ -91,7 +109,7 @@
     if (!wrap) return;
     var withRuns = datasets.filter(function (item) { return item.history && item.history.length; });
     if (!withRuns.length) {
-      wrap.innerHTML = '<div class="empty" data-i18n="quality.history.empty">No import run has been recorded yet.</div>';
+      wrap.innerHTML = '<div class="empty">' + t("quality.history.empty") + "</div>";
       return;
     }
     wrap.innerHTML = withRuns
@@ -109,7 +127,10 @@
         return (
           '<h3 style="margin-block:18px 6px">' + item.name + "</h3>" +
           '<table class="grid"><thead><tr>' +
-          '<th>Run</th><th>Score</th><th>Accepted</th><th>Rejected</th>' +
+          "<th>" + t("quality.history.col.run") + "</th>" +
+          "<th>" + t("quality.history.col.score") + "</th>" +
+          "<th>" + t("quality.history.col.accepted") + "</th>" +
+          "<th>" + t("quality.history.col.rejected") + "</th>" +
           "</tr></thead><tbody>" + rows + "</tbody></table>"
         );
       })

@@ -1092,6 +1092,10 @@ def dataset_analytics(
         )
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(
+            status_code=error.status_code, detail={"code": error.code, "message": error.message}
+        ) from error
     return AnalyticsResponse(**payload)
 
 

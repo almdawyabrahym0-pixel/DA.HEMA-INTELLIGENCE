@@ -180,6 +180,8 @@ ARABIC.update({
     "That does not look like an email address.": "ده مش شكل بريد إلكتروني.",
     "Both addresses must look like email addresses.": "العنوانين لازم يكونوا بريد إلكتروني.",
     "Dates must be in YYYY-MM-DD format.": "التواريخ لازم تكون بصيغة YYYY-MM-DD.",
+    "The start date must be on or before the end date.":
+        "تاريخ البداية لازم يكون قبل تاريخ النهاية أو زيه.",
     "The file is too large.": "الملف كبير أوي.",
     "no order for this decision": "مفيش طلب مرتبط بالقرار ده.",
     "Dataset not found.": "الملف مش موجود.",
@@ -221,7 +223,115 @@ ARABIC.update({
     "Input should be a valid boolean": "لازم تكون قيمة صح أو خطأ.",
     "Input should be a valid list": "لازم تكون قايمة.",
     "Input should be a valid dictionary or object": "لازم يكون كائن.",
+    # sweep round two: a file that is not business data, and the notification
+    # a decision sends
+    "This file does not look like business data: no column holds a number or a "
+    "date, and no column repeats a value. Check that it is the file you meant to import.":
+        "الملف ده مش باين عليه إنه بيانات أعمال: مفيش عمود فيه أرقام ولا تواريخ، ومفيش عمود "
+        "بتتكرر فيه نفس القيمة. اتأكد إنه الملف اللي كنت عايز ترفعه.",
+    "A decision is waiting for your approval": "فيه قرار مستني موافقتك",
+    "Kind": "النوع",
+    "Proposed": "مقترح",
+    "Open the decisions page to approve or reject it. Nothing is ordered until a "
+    "person with approval rights accepts it.":
+        "افتح صفحة القرارات عشان توافق أو ترفض. مفيش حاجة بتتطلب قبل ما حد عنده صلاحية "
+        "الموافقة يقبلها.",
+    "The interval must be between 1 hour and 30 days.":
+        "الفاصل لازم يكون بين ساعة و30 يوم.",
 })
+
+# --- naming the field that failed -------------------------------------------
+# "Request validation failed" named nothing, so a person could not tell which
+# box was wrong or what it accepts: a negative number of months, an interval of
+# zero hours and a budget of zero all answered the same sentence (sweep items 6
+# and 10). One field, one sentence, with the rule it broke.
+FIELD_WORDS: dict[str, tuple[str, str]] = {
+    "months": ("months", "الشهور"),
+    "periods": ("number of periods", "عدد الفترات"),
+    "holdout": ("holdout months", "شهور الاختبار"),
+    "lead_time_periods": ("lead time in periods", "مدة التوريد بالفترات"),
+    "service_level": ("service level", "مستوى الخدمة"),
+    "budget": ("budget", "الميزانية"),
+    "capacity": ("storage capacity", "سعة التخزين"),
+    "interval_hours": ("interval in hours", "الفاصل بالساعات"),
+    "recipients": ("recipients", "المستلمين"),
+    "email": ("email address", "الإيميل"),
+    "url": ("URL", "الرابط"),
+    "name": ("name", "الاسم"),
+    "title": ("title", "العنوان"),
+    "start": ("start date", "تاريخ البداية"),
+    "end": ("end date", "تاريخ النهاية"),
+    "report_id": ("report", "التقرير"),
+    "dataset_id": ("dataset", "ملف البيانات"),
+    "quantity": ("quantity", "الكمية"),
+    "port": ("port", "المنفذ"),
+    "scope": ("scope", "الصلاحية"),
+    "password": ("password", "كلمة السر"),
+    "new_password": ("new password", "كلمة السر الجديدة"),
+}
+
+_RULES = {
+    "greater_than": ("more than", "أكبر من", "greater than"),
+    "greater_than_equal": ("at least", "أكبر من أو يساوي", "greater than or equal to"),
+    "less_than": ("less than", "أقل من", "less than"),
+    "less_than_equal": ("at most", "أقل من أو يساوي", "less than or equal to"),
+}
+
+
+def _field_name(loc: Any) -> str:
+    parts = [str(item) for item in (loc or ()) if isinstance(item, (str, int))]
+    parts = [item for item in parts if item not in ("body", "query", "path", "header")]
+    # A list item's own index is noise: "recipients.0" is still recipients.
+    parts = [item for item in parts if not item.isdigit()]
+    return parts[-1] if parts else ""
+
+
+def field_problem(error: Any, lang: str = "en") -> str | None:
+    """One sentence naming the field and the rule it broke, or None.
+
+    Returns None when the failure is not one this can describe, so the caller
+    keeps the generic sentence instead of inventing one.
+    """
+
+    if not isinstance(error, dict):
+        return None
+    kind = str(error.get("type") or "")
+    name = _field_name(error.get("loc"))
+    label_en, label_ar = FIELD_WORDS.get(name, (name.replace("_", " "), name.replace("_", " ")))
+    label = label_ar if lang == "ar" else label_en
+    ctx = error.get("ctx") or {}
+
+    if kind in _RULES:
+        bound = ctx.get("gt", ctx.get("ge", ctx.get("lt", ctx.get("le"))))
+        if isinstance(bound, float) and bound.is_integer():
+            bound = int(bound)
+        english_rule, arabic_rule, _ = _RULES[kind]
+        if lang == "ar":
+            return f"{label}: لازم تكون {arabic_rule} {bound}."
+        return f"{label} must be {english_rule} {bound}."
+
+    if kind in ("missing", "uuid_parsing", "uuid_type"):
+        if lang == "ar":
+            return f"{label}: الحقل مطلوب."
+        return f"{label} is required."
+
+    if kind in ("string_too_short", "too_short"):
+        minimum = ctx.get("min_length")
+        if lang == "ar":
+            return f"{label}: لازم يكون فيه {minimum} حرف على الأقل." if minimum and minimum > 1 else f"{label}: مينفعش يكون فاضي."
+        return (
+            f"{label} must be at least {minimum} characters."
+            if minimum and minimum > 1
+            else f"{label} cannot be empty."
+        )
+
+    if kind in ("int_parsing", "float_parsing", "int_type", "float_type", "decimal_parsing"):
+        if lang == "ar":
+            return f"{label}: لازم يكون رقم."
+        return f"{label} must be a number."
+
+    return None
+
 
 ARABIC_PREFIXES: tuple[tuple[str, str], ...] = (
     ("Input should be a valid integer", "لازم يكون رقم صحيح."),
@@ -238,8 +348,47 @@ ARABIC_PREFIXES: tuple[tuple[str, str], ...] = (
     ("String should have at least", "النص أقصر من المطلوب."),
     ("The file is larger than the", "الملف أكبر من الحد المسموح."),
     ("The file has more than", "الملف فيه صفوف أكتر من الحد المسموح."),
+    ("A decision is waiting for your approval: ", "فيه قرار مستني موافقتك: "),
     ("must be a date in YYYY-MM-DD format", "لازم يكون تاريخ بصيغة YYYY-MM-DD."),
 )
+
+
+NOTIFICATION_KINDS = {
+    "purchase": "شراء",
+    "pricing": "تسعير",
+    "staffing": "توظيف",
+    "inventory": "مخزون",
+    "correction": "تصحيح بيانات",
+    "budget": "ميزانية",
+}
+
+
+def localise_notification(text: Any, lang: str = "en") -> Any:
+    """A decision notification in the reader's language, line by line.
+
+    The message is written once, when the decision is proposed, and stored in
+    English; the person who reads it may be reading an Arabic page (sweep
+    item 7). The decision's own title and summary are the person's words and
+    are left exactly as they are.
+    """
+
+    if lang != "ar" or not isinstance(text, str):
+        return text
+    out: list[str] = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if not stripped:
+            out.append(line)
+            continue
+        if stripped.startswith("Kind: "):
+            kind = stripped[len("Kind: "):].strip()
+            out.append("النوع: " + NOTIFICATION_KINDS.get(kind, kind))
+            continue
+        if stripped.startswith("Proposed: "):
+            out.append("مقترح: " + stripped[len("Proposed: "):].strip())
+            continue
+        out.append(localise_error(stripped, lang))
+    return "\n".join(out)
 
 
 def localise_error(text: Any, lang: str = "en") -> Any:
@@ -252,7 +401,7 @@ def localise_error(text: Any, lang: str = "en") -> Any:
         return translated
     for prefix, arabic in ARABIC_PREFIXES:
         if text.startswith(prefix):
-            return arabic
+            return arabic + text[len(prefix):]
     return text
 
 # The short "not found" messages the services raise, without a capital or a stop.

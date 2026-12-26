@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.api.pagination import InvalidCursorError, decode_cursor, next_cursor
 from app.api.deps import get_db, require_permission
-from app.modules.data.service import DatasetNotFoundError
+from app.modules.data.service import DataError, DatasetNotFoundError
 from app.modules.identity.access import Principal
 from app.modules.reports import service
 from app.modules.reports.service import ReportNotFoundError
@@ -95,6 +95,10 @@ def generate_report(
         )
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except DataError as error:
+        raise HTTPException(
+            status_code=error.status_code, detail={"code": error.code, "message": error.message}
+        ) from error
     return _body(report)
 
 

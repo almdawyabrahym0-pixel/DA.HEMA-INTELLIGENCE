@@ -40,9 +40,21 @@
     box.textContent = message;
     box.className = "alert " + (kind === "ok" ? "ok" : kind === "info" ? "info" : "error");
   }
+  /* Latin digits everywhere. The Arabic page used to print ٩٦٤ and ٤٬٠٠٠ in a
+     table of otherwise Latin numbers, which read as two different numbers
+     beside each other (sweep item 9). */
   function number(value) {
     if (value === null || value === undefined || value === "") return "—";
-    return Number(value).toLocaleString(lang() === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 2 });
+    return Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  }
+
+  /* A level and a state are words a person reads, so they follow the page's
+     language instead of showing the code the API stores (sweep item 9). */
+  function word(prefix, value) {
+    var key = prefix + "." + value;
+    var table = dict()[lang()] || {};
+    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
+    return value;
   }
 
   function loadEvents() {
@@ -67,10 +79,10 @@
         events.forEach(function (event) {
           var row = node("tr");
           row.appendChild(node("td", null, event.kpi_name));
-          row.appendChild(node("td", null, event.level));
+          row.appendChild(node("td", null, word("alerts.level", event.level)));
           row.appendChild(node("td", "mono", number(event.observed_value)));
           row.appendChild(node("td", "mono", number(event.target)));
-          row.appendChild(node("td", null, event.state));
+          row.appendChild(node("td", null, word("alerts.state", event.state)));
           row.appendChild(node("td", "mono", window.DAHEMA_DATE.format(event.created_at)));
           var actions = node("td", "row-actions");
           if (event.state === "open") {

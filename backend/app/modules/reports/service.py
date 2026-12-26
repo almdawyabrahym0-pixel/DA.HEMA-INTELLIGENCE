@@ -8,7 +8,7 @@ the dataset has changed since, which is the whole point of keeping a report.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any
 
 from sqlalchemy import and_, or_, select
@@ -24,6 +24,30 @@ from app.modules.identity.access import Principal, enforce_permission
 
 class ReportNotFoundError(LookupError):
     """The report does not exist, or it belongs to another organisation."""
+
+
+def _local_stamp(session: Session, principal: Principal, when: datetime, fmt: str = "%Y-%m-%d %H:%M") -> str:
+    """A report's own timestamp, in the timezone saved in Settings.
+
+    The stored time is UTC, so a report generated at 17:22 in Cairo printed
+    15:22 beside a page that showed 17:22 (sweep item 8).
+    """
+
+    zone = "UTC"
+    try:
+        from app.modules.identity import preferences as preference_service
+
+        zone = str(preference_service.read(session, principal).get("timezone") or "UTC")
+    except Exception:  # noqa: BLE001 - a missing preference is UTC, never a crash
+        zone = "UTC"
+    try:
+        from zoneinfo import ZoneInfo
+
+        target = ZoneInfo(zone)
+    except Exception:  # noqa: BLE001 - an unknown zone falls back to UTC
+        target = timezone.utc
+    moment = when if when.tzinfo is not None else when.replace(tzinfo=timezone.utc)
+    return moment.astimezone(target).strftime(fmt)
 
 
 def _slug(text: str) -> str:
@@ -178,7 +202,7 @@ def to_pdf(session: Session, principal: Principal, report_id: uuid.UUID) -> tupl
     data = render_report(
         report.payload,
         report_name=report.name,
-        generated_at=report.created_at.strftime("%Y-%m-%d %H:%M"),
+        generated_at=_local_stamp(session, principal, report.created_at),
         period=period,
     )
     record_audit(
@@ -204,7 +228,14 @@ from app.modules.notifications.email import (  # noqa: E402
 )
 
 
-def _build_message(report, *, sender: str, recipient: str, note: str | None = None):
+def _build_message(
+    report,
+    *,
+    sender: str,
+    recipient: str,
+    note: str | None = None,
+    stamp: str | None = None,
+):
     from email.message import EmailMessage
 
     from app.modules.reports.pdf import render_report
@@ -218,7 +249,7 @@ def _build_message(report, *, sender: str, recipient: str, note: str | None = No
     pdf = render_report(
         payload,
         report_name=report.name,
-        generated_at=report.created_at.strftime("%Y-%m-%d %H:%M"),
+        generated_at=stamp or report.created_at.strftime("%Y-%m-%d %H:%M"),
         period=period,
     )
     message = EmailMessage()
@@ -232,7 +263,7 @@ def _build_message(report, *, sender: str, recipient: str, note: str | None = No
         "Dataset: " + str(payload.get("dataset_name", "")),
         "Source file: " + str(payload.get("source_file", "")),
         "Period: " + period,
-        "Generated: " + report.created_at.strftime("%Y-%m-%d %H:%M"),
+        "Generated: " + (stamp or report.created_at.strftime("%Y-%m-%d %H:%M")),
         "",
         "Key figures:",
     ]
@@ -275,7 +306,13 @@ def send_report(
 
     settings = get_settings()
     sender = sender_address(settings)
-    message = _build_message(report, sender=sender, recipient=recipient, note=note)
+    message = _build_message(
+        report,
+        sender=sender,
+        recipient=recipient,
+        note=note,
+        stamp=_local_stamp(session, principal, report.created_at),
+    )
     try:
         delivery = send_mail(message)
     except MailSendFailed as error:
@@ -325,7 +362,13 @@ def to_eml(
     """
 
     report = get_report(session, principal, report_id)
-    message = _build_message(report, sender=sender, recipient=recipient, note=note)
+    message = _build_message(
+        report,
+        sender=sender,
+        recipient=recipient,
+        note=note,
+        stamp=_local_stamp(session, principal, report.created_at),
+    )
     record_audit(
         session,
         action="report.exported_eml",
@@ -357,7 +400,7 @@ def to_csv(session: Session, principal: Principal, report_id: uuid.UUID) -> tupl
     rows.append(["Source file", payload["source_file"]])
     rows.append(["Period start", report.period_start or "all data"])
     rows.append(["Period end", report.period_end or "all data"])
-    rows.append(["Generated at", report.created_at.isoformat()])
+    rows.append(["Generated at", _local_stamp(session, principal, report.created_at)])
     quality = payload.get("quality") or {}
     rows.append(["Quality score", quality.get("score")])
     rows.append(["Rows", quality.get("rows")])
@@ -422,7 +465,7 @@ def to_xlsx(session: Session, principal: Principal, report_id: uuid.UUID) -> tup
     summary.append(["Source file", payload["source_file"]])
     summary.append(["Period start", report.period_start or "all data"])
     summary.append(["Period end", report.period_end or "all data"])
-    summary.append(["Generated at", report.created_at.isoformat()])
+    summary.append(["Generated at", _local_stamp(session, principal, report.created_at)])
     summary.append(["Quality score", quality.get("score")])
     summary.append(["Rows", quality.get("rows")])
     summary.append([])

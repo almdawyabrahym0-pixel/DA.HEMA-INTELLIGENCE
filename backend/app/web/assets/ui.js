@@ -30,6 +30,13 @@
     }
     box.className = "alert " + (KINDS[kind] || "info");
     box.textContent = String(message);
+    /* A message written into a box at the top of the page is missed by
+       someone working halfway down it: an error also shows as a toast, and a
+       notice scrolls the box into view. Three reports of a "silent" button
+       were this box being off-screen (sweep items 11, 12, 18). */
+    var shown = KINDS[kind] || "info";
+    if (shown === "error") toast(String(message), "error");
+    else if (box.scrollIntoView) box.scrollIntoView({ block: "center" });
   }
 
   function empty(id, message, show) {

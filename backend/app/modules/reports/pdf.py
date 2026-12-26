@@ -221,7 +221,7 @@ class PdfDocument:
             if is_rtl:
                 codes = []
                 for glyph_character, base in glyphs:
-                    identifier = font.glyph(glyph_character) or font.glyph(base)
+                    identifier = font.glyph(glyph_character) or font.glyph(base[:1])
                     if not identifier:
                         continue
                     self.glyphs.setdefault(identifier, base)
@@ -547,6 +547,8 @@ def render_report(payload: dict, *, report_name: str, generated_at: str, period:
         if item.get("formula"):
             document.text(words["formula"] + str(item["formula"]), size=9.5, indent=12, color=(0.32, 0.35, 0.42))
         columns = item.get("columns_used") or item.get("columns") or []
+        if isinstance(columns, str):
+            columns = [columns]
         if columns:
             document.text(words["columns"] + ", ".join(columns), size=9.5, indent=12, color=(0.32, 0.35, 0.42))
         document.space(4)

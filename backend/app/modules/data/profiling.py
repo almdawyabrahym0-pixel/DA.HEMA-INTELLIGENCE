@@ -535,6 +535,34 @@ def profile(table: Table) -> Profile:
         else:
             seen_rows.add(key)
 
+    # A file with no number, no date and no value that repeats is not a
+    # business table. "hello,world" was imported with a quality score of 85,
+    # which reads as "mostly fine" when it means "this is not data" (sweep
+    # item 14).
+    has_measure = any(
+        column.detected_type in {"integer", "number", "date", "boolean"} for column in columns
+    )
+    has_repeat = any(
+        column.distinct_count and row_count and column.distinct_count < row_count
+        for column in columns
+    )
+    not_business_data = bool(row_count) and not has_measure and not has_repeat
+    if not_business_data:
+        issues.append(
+            {
+                "issue_type": "not_business_data",
+                "code": "not_business_data",
+                "params": {},
+                "column_name": None,
+                "row_number": None,
+                "message": (
+                    "This file does not look like business data: no column holds a number or a "
+                    "date, and no column repeats a value. Check that it is the file you meant to "
+                    "import."
+                ),
+            }
+        )
+
     total_cells = row_count * column_count
     missing_share = (missing_cells / total_cells) if total_cells else 0.0
     duplicate_share = (duplicate_rows / row_count) if row_count else 0.0
@@ -557,6 +585,10 @@ def profile(table: Table) -> Profile:
                 "message": "The file has a header but no data rows.",
             }
         )
+    if not_business_data:
+        # The score is a judgement about the rows, and these rows are not a
+        # business table: it must not read as a healthy import.
+        score = min(score, 40.0)
     quality_score = round(max(0.0, min(100.0, score)), 1)
 
     return Profile(
