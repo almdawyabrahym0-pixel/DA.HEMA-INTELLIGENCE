@@ -525,6 +525,27 @@ def _claim_token_matches(session: Session, supplied: str | None) -> bool:
     return secrets.compare_digest(configured, (supplied or "").strip())
 
 
+def _seed_preferences(session: Session, user: User, language: str | None) -> None:
+    """Start the account in the language the visitor was reading.
+
+    A person who signs up on the Arabic site landed in an English workspace,
+    because the preference row defaulted to "en" and then overwrote the cookie
+    they arrived with (launch check, item 1).
+    """
+    from app.modules.identity.preferences import DEFAULTS, LANGUAGES
+    from app.modules.identity.models import UserPreference
+
+    chosen = (language or "").strip().lower()
+    row = UserPreference(
+        user_id=user.id,
+        language=chosen if chosen in LANGUAGES else DEFAULTS["language"],
+        timezone=DEFAULTS["timezone"],
+        date_format=DEFAULTS["date_format"],
+        currency=DEFAULTS["currency"],
+    )
+    session.add(row)
+
+
 def register_account(
     session: Session,
     *,
@@ -534,6 +555,7 @@ def register_account(
     organization_name: str | None = None,
     ip_address: str | None = None,
     claim_token: str | None = None,
+    language: str | None = None,
 ) -> tuple[User, Organization]:
     """Create a person, their own organisation, and their ownership of it.
 
@@ -619,6 +641,7 @@ def register_account(
         slug=_free_slug(session, normalized.split("@")[0]),
         owner=user,
     )
+    _seed_preferences(session, user, language)
     record_audit(
         session,
         action="auth.signup",

@@ -272,3 +272,26 @@ def test_signup_refuses_an_email_address_that_is_not_one(api_client):
     assert response.status_code == 422
     body = response.text
     assert "not valid" in body or "صحيح" in body
+
+
+def test_signup_starts_the_account_in_the_language_the_visitor_was_reading(
+    api_client, session, seeded
+):
+    """A person who signed up on the Arabic site used to land in an English
+    workspace: the preference row defaulted to "en" (launch check, item 1)."""
+    session.commit()  # persist the seeded roles and release the write lock
+    api_client.cookies.set("dahema_lang", "ar")
+    response = api_client.post(
+        "/api/v1/auth/signup",
+        json={
+            "full_name": "Arabic Reader",
+            "email": "arabic-reader@data.test",
+            "password": "a long passphrase",
+        },
+    )
+    assert response.status_code == 201, response.text
+    token = response.json()["access_token"]
+    me = api_client.get("/api/v1/me/preferences", headers={"Authorization": "Bearer " + token})
+    assert me.status_code == 200, me.text
+    assert me.json()["language"] == "ar"
+    api_client.cookies.clear()

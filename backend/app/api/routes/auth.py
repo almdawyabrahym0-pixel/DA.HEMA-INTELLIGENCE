@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.text import lang_from
 from app.api.deps import (
     CSRF_COOKIE,
     SESSION_COOKIE,
@@ -371,6 +372,7 @@ def signup(
             organization_name=payload.organization_name,
             ip_address=host,
             claim_token=payload.claim_token,
+            language=lang_from(request.cookies),
         )
     except EmailAlreadyRegisteredError as error:
         session.rollback()
