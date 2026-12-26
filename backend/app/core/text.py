@@ -86,6 +86,37 @@ ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 
+# The words a formula puts in quotes are business roles, not the reader's own
+# column names, so the Arabic sentence names them in Arabic. A column the
+# reader named themselves is left exactly as they named it.
+ROLE_WORDS: dict[str, str] = {
+    "revenue": "الإيرادات",
+    "sales": "المبيعات",
+    "cost": "التكلفة",
+    "unit_cost": "تكلفة الوحدة",
+    "total_cost": "إجمالي التكلفة",
+    "quantity": "الكمية",
+    "units": "الوحدات",
+    "stock": "المخزون",
+    "product": "الصنف",
+    "sku": "الصنف",
+    "date": "التاريخ",
+    "region": "المنطقة",
+}
+
+
+def role_words(text: str) -> str:
+    """Name the business roles in Arabic, and leave the reader's own columns alone."""
+
+    for english, arabic in ROLE_WORDS.items():
+        text = text.replace("'" + english + "'", "'" + arabic + "'")
+    return re.sub(
+        r"(عمود )([A-Za-z_][A-Za-z0-9_]*)",
+        lambda match: match.group(1) + ROLE_WORDS.get(match.group(2).lower(), match.group(2)),
+        text,
+    )
+
+
 def localise(text: Any, lang: str = "en") -> Any:
     """The same sentence in the reader's language, or the English one."""
 
@@ -96,7 +127,7 @@ def localise(text: Any, lang: str = "en") -> Any:
     for pattern, template in ARABIC_PATTERNS:
         match = pattern.match(text)
         if match:
-            return template.format(*match.groups())
+            return role_words(template.format(*match.groups()))
     return text
 
 

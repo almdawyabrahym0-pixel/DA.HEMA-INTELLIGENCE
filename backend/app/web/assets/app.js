@@ -83,10 +83,29 @@
       else dates[k].removeAttribute("lang");
     }
     var hints = document.querySelectorAll("[data-date-hint]");
+    var order = browserDateOrder();
     for (var h = 0; h < hints.length; h += 1) {
-      hints[h].textContent = current === "ar" ? t("analytics.dateHint") : "";
+      hints[h].textContent = order ? t("date.format." + order) : "";
     }
     if (page === "home") renderIndustries();
+  }
+
+  /* The order a native date field prints, taken from the browser's own locale.
+     Setting the element's language does not change it in Chrome, so the page
+     says what the field does instead of promising a different order. */
+  function browserDateOrder() {
+    try {
+      var parts = new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(new Date(2026, 10, 22));
+      var order = parts
+        .filter(function (part) { return part.type === "year" || part.type === "month" || part.type === "day"; })
+        .map(function (part) { return part.type.charAt(0); })
+        .join("");
+      return order === "mdy" || order === "dmy" || order === "ymd" ? order : "";
+    } catch (error) {
+      return "";
+    }
   }
 
   function renderIndustries() {

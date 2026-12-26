@@ -30,12 +30,21 @@ def test_a_known_sentence_is_translated():
 
 
 def test_a_formula_that_carries_a_column_name_is_translated():
+    """A role is named in Arabic; a column the reader named is left alone."""
+
     from app.modules.analytics.kpis import localise
 
     arabic = localise("Sum of 'revenue' over the rows in the period.", "ar")
-    assert "revenue" in arabic, "the column name must survive the translation"
     assert "مجموع" in arabic
     assert "Sum of" not in arabic
+    # "revenue" is the business role, so the Arabic sentence names it in
+    # Arabic: a formula that mixes the two languages reads like a defect.
+    assert "الإيرادات" in arabic
+    assert "revenue" not in arabic
+
+    # A column the reader named themselves keeps its own name.
+    own = localise("Sum of 'amount_egp' over the rows in the period.", "ar")
+    assert "amount_egp" in own
 
 
 def test_a_sentence_with_no_translation_is_returned_unchanged():

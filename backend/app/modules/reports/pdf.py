@@ -5,11 +5,30 @@ nothing has to be embedded), uncompressed content streams, a cross-reference
 table and a trailer with the byte offsets the format requires. It is not a
 typesetting engine; it draws text lines at coordinates, wraps words to a width
 and starts a new page when the page is full.
+
+Arabic is the exception to "nothing has to be embedded": no base-14 font has an
+Arabic glyph, so a report named in Arabic printed question marks. The bundled
+Noto Sans Arabic is embedded in the file when a line needs it, shaped and drawn
+right to left by ``arabic`` and read out of the file by ``truetype``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+from app.modules.reports import arabic
+from app.modules.reports import truetype
+
+ARABIC_FONT_PATH = Path(__file__).resolve().parent / "fonts" / "NotoSansArabic-Regular.ttf"
+
+
+@lru_cache(maxsize=1)
+def arabic_font() -> "truetype.TrueTypeFont":
+    """The bundled Arabic font, read once per process."""
+
+    return truetype.load(ARABIC_FONT_PATH.read_bytes(), name="NotoSansArabic")
 
 PAGE_WIDTH = 595.0  # A4 at 72 dpi
 PAGE_HEIGHT = 842.0
@@ -18,6 +37,33 @@ LINE_GAP = 1.45
 # Helvetica average glyph width is a little under half the point size; using 0.5
 # makes the wrap conservative, which is the safe direction.
 CHAR_WIDTH = 0.5
+
+# Helvetica's own widths for ASCII (the standard AFM table), in 1000-unit text
+# space. The old estimate of half an em per character is close for letters and
+# wrong for digits, which made a line of mixed Arabic and numbers overlap.
+_HELVETICA_WIDTH_LIST = (
+    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278,  # 32-46
+    278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584,  # 47-61
+    584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667,     # 62-74
+    556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611,  # 75-89
+    278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222,  # 90-104
+    222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500,  # 105-119
+    500, 500, 334, 260, 334, 584,                                               # 120-126
+)
+HELVETICA_WIDTHS: dict[str, int] = {
+    chr(32 + index): width for index, width in enumerate(_HELVETICA_WIDTH_LIST)
+}
+if len(HELVETICA_WIDTHS) != 95:  # a shifted table would misplace every line
+    raise RuntimeError("The Helvetica width table must cover ASCII 32 to 126.")
+
+
+def _latin_width(text: str, size: float) -> float:
+    """How wide a run of Latin text is, in points."""
+
+    total = 0
+    for character in text:
+        total += HELVETICA_WIDTHS.get(character, 556)
+    return total / 1000.0 * size
 
 
 def _escape(text: str) -> str:
@@ -46,22 +92,30 @@ def _latin(text: str) -> str:
 def wrap(text: str, size: float, width: float) -> list[str]:
     """Split ``text`` into lines that fit ``width`` points at ``size``."""
 
-    usable = max(1, int(width / (size * CHAR_WIDTH)))
-    words = _latin(text).split()
+    words = text.split() if arabic.has_arabic(text) else _latin(text).split()
     if not words:
         return [""]
+
+    def measured(candidate: str) -> float:
+        # Arabic glyphs are about half an em; Latin text uses Helvetica's own
+        # widths. Only the break point depends on this, so close is enough.
+        arabic_part = sum(1 for character in candidate if arabic.is_arabic(character))
+        latin_part = "".join(character for character in candidate if not arabic.is_arabic(character))
+        return arabic_part * size * CHAR_WIDTH + _latin_width(latin_part, size)
+
     lines: list[str] = []
     current = ""
     for word in words:
         candidate = word if not current else current + " " + word
-        if len(candidate) <= usable:
+        if measured(candidate) <= width:
             current = candidate
         else:
             if current:
                 lines.append(current)
-            while len(word) > usable:  # a single long token
-                lines.append(word[:usable])
-                word = word[usable:]
+            while len(word) > 1 and measured(word) > width:  # a single long token
+                cut = max(1, int(len(word) * width / max(measured(word), 1)))
+                lines.append(word[:cut])
+                word = word[cut:]
             current = word
     if current:
         lines.append(current)
@@ -77,6 +131,9 @@ class PdfDocument:
     def __init__(self) -> None:
         self.pages: list[Page] = []
         self.y = PAGE_HEIGHT - MARGIN
+        # glyph id -> the letter it was shaped from, for the ToUnicode table
+        self.glyphs: dict[int, str] = {}
+        self.arabic_used = False
         self._new_page()
 
     def _new_page(self) -> None:
@@ -105,11 +162,69 @@ class PdfDocument:
         for line in wrap(value, size, PAGE_WIDTH - 2 * MARGIN - indent):
             if self.y < MARGIN + size:
                 self._new_page()
-            self.page.commands.append(
-                "BT /%s %.2f Tf %.3f %.3f %.3f rg %.2f %.2f Td (%s) Tj ET"
-                % (font, size, color[0], color[1], color[2], MARGIN + indent, self.y, _escape(line))
-            )
+            if arabic.has_arabic(line):
+                self._arabic_line(line, size=size, color=color, indent=indent)
+            else:
+                self.page.commands.append(
+                    "BT /%s %.2f Tf %.3f %.3f %.3f rg %.2f %.2f Td (%s) Tj ET"
+                    % (font, size, color[0], color[1], color[2], MARGIN + indent, self.y, _escape(line))
+                )
             self.y -= size * LINE_GAP
+
+    def _arabic_line(
+        self,
+        line: str,
+        *,
+        size: float,
+        color: tuple[float, float, float],
+        indent: float,
+    ) -> None:
+        """Draw a line that contains Arabic, one run at a time.
+
+        The bundled font has no Latin glyphs and Helvetica has no Arabic ones,
+        so a mixed line is drawn run by run: Arabic from the embedded font,
+        Latin and digits from Helvetica. A right-to-left line starts at the
+        right margin and is laid out towards the left.
+        """
+
+        font = arabic_font()
+        runs = arabic.visual(line)
+        gap = size * 0.26  # a word space, which the runs no longer carry
+        widths: list[float] = []
+        for is_rtl, glyphs, space in runs:
+            if is_rtl:
+                width = sum(font.width(font.glyph(glyph), size) for glyph, _base in glyphs)
+            else:
+                width = _latin_width("".join(base for _glyph, base in glyphs), size)
+            widths.append(width + (gap if space else 0.0))
+
+        right_to_left = arabic.is_rtl_line(line)
+        left = PAGE_WIDTH - MARGIN - indent
+        x = (left - sum(widths)) if right_to_left else (MARGIN + indent)
+        prefix = "%.3f %.3f %.3f rg" % color
+        for (is_rtl, glyphs, _space), width in zip(runs, widths):
+            if is_rtl:
+                codes = []
+                for glyph_character, base in glyphs:
+                    identifier = font.glyph(glyph_character) or font.glyph(base)
+                    if not identifier:
+                        continue
+                    self.glyphs.setdefault(identifier, base)
+                    codes.append("%04X" % identifier)
+                if codes:
+                    self.page.commands.append(
+                        "BT /F3 %.2f Tf %s %.2f %.2f Td <%s> Tj ET"
+                        % (size, prefix, x, self.y, "".join(codes))
+                    )
+            else:
+                text = _escape("".join(base for _glyph, base in glyphs))
+                if text:
+                    self.page.commands.append(
+                        "BT /F1 %.2f Tf %s %.2f %.2f Td (%s) Tj ET"
+                        % (size, prefix, x, self.y, text)
+                    )
+            x += width
+        self.arabic_used = self.arabic_used or any(is_rtl for is_rtl, _glyphs, _space in runs)
 
     def rule(self, color: tuple[float, float, float] = (0.75, 0.78, 0.84)) -> None:
         if self.y < MARGIN:
@@ -120,6 +235,88 @@ class PdfDocument:
         )
         self.y -= 8
 
+    def _embed_arabic_font(self, add) -> int:
+        """Write the embedded Arabic font, or return 0 when nothing needed it."""
+
+        if not self.arabic_used:
+            return 0
+        font = arabic_font()
+        data = font.data
+        file_id = add(
+            b"<< /Length " + str(len(data)).encode() + b" /Length1 " + str(len(data)).encode()
+            + b" >>\nstream\n" + data + b"\nendstream"
+        )
+        descriptor = add(
+            (
+                "<< /Type /FontDescriptor /FontName /%s /Flags 4 "
+                "/FontBBox [%d %d %d %d] /ItalicAngle 0 /Ascent %d /Descent %d "
+                "/CapHeight %d /StemV 80 /FontFile2 %d 0 R >>"
+                % (
+                    font.name,
+                    int(font.bbox[0] * font.scale),
+                    int(font.bbox[1] * font.scale),
+                    int(font.bbox[2] * font.scale),
+                    int(font.bbox[3] * font.scale),
+                    int(font.ascent * font.scale),
+                    int(font.descent * font.scale),
+                    int(font.ascent * font.scale),
+                    file_id,
+                )
+            ).encode()
+        )
+        highest = max(self.glyphs) if self.glyphs else 0
+        widths = " ".join(str(font.pdf_width(glyph)) for glyph in range(highest + 1))
+        cid = add(
+            (
+                "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /%s "
+                "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> "
+                "/FontDescriptor %d 0 R /DW 1000 /W [0 [%s]] /CIDToGIDMap /Identity >>"
+                % (font.name, descriptor, widths)
+            ).encode()
+        )
+        tounicode = add(self._tounicode())
+        return add(
+            (
+                "<< /Type /Font /Subtype /Type0 /BaseFont /%s /Encoding /Identity-H "
+                "/DescendantFonts [%d 0 R] /ToUnicode %d 0 R >>"
+                % (font.name, cid, tounicode)
+            ).encode()
+        )
+
+    def _tounicode(self) -> bytes:
+        """A table from glyph id back to the letter, so the text can be copied."""
+
+        pairs = sorted(self.glyphs.items())
+        lines = [
+            "/CIDInit /ProcSet findresource begin",
+            "12 dict begin",
+            "begincmap",
+            "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def",
+            "/CMapName /Adobe-Identity-UCS def",
+            "/CMapType 2 def",
+            "1 begincodespacerange",
+            "<0000> <FFFF>",
+            "endcodespacerange",
+        ]
+        for start in range(0, len(pairs), 100):
+            chunk = pairs[start:start + 100]
+            lines.append("%d beginbfchar" % len(chunk))
+            for glyph, character in chunk:
+                lines.append("<%04X> <%s>" % (glyph, character.encode("utf-16-be").hex().upper()))
+            lines.append("endbfchar")
+        lines.extend(
+            [
+                "endcmap",
+                "CMapName currentdict /CMap defineresource pop",
+                "end",
+                "end",
+            ]
+        )
+        body = "\n".join(lines).encode("ascii")
+        return (
+            b"<< /Length " + str(len(body)).encode() + b" >>\nstream\n" + body + b"\nendstream"
+        )
+
     def to_bytes(self, *, title: str, author: str = "DA.HEMA Intelligence") -> bytes:
         objects: list[bytes] = []
 
@@ -129,6 +326,7 @@ class PdfDocument:
 
         font_regular = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
         font_bold = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+        arabic_font_id = self._embed_arabic_font(add)
         catalog = add(b"")  # filled in below
         pages_object = add(b"")
         page_ids: list[int] = []
@@ -148,12 +346,15 @@ class PdfDocument:
             content_id = add(
                 b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"
             )
+            fonts = "/F1 %d 0 R /F2 %d 0 R" % (font_regular, font_bold)
+            if arabic_font_id:
+                fonts += " /F3 %d 0 R" % arabic_font_id
             page_ids.append(
                 add(
                     (
                         "<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %.0f %.0f] "
-                        "/Resources << /Font << /F1 %d 0 R /F2 %d 0 R >> >> /Contents %d 0 R >>"
-                        % (pages_object, PAGE_WIDTH, PAGE_HEIGHT, font_regular, font_bold, content_id)
+                        "/Resources << /Font << %s >> >> /Contents %d 0 R >>"
+                        % (pages_object, PAGE_WIDTH, PAGE_HEIGHT, fonts, content_id)
                     ).encode()
                 )
             )
@@ -164,8 +365,15 @@ class PdfDocument:
         )
         objects[catalog - 1] = b"<< /Type /Catalog /Pages %d 0 R >>" % pages_object
 
+        # A PDF text string is either a byte string or UTF-16BE with a byte
+        # order mark; an Arabic title goes in the second form, so the name the
+        # reader sees in the window is the name that was written.
+        try:
+            title_bytes = b"(" + _escape(title).encode("cp1252") + b")"
+        except UnicodeEncodeError:
+            title_bytes = b"<FEFF" + title.encode("utf-16-be").hex().upper().encode() + b">"
         info_id = add(
-            b"<< /Title (" + _escape(_latin(title)).encode("cp1252") + b") /Producer (DA.HEMA Intelligence) >>"
+            b"<< /Title " + title_bytes + b" /Producer (DA.HEMA Intelligence) >>"
         )
 
         out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
@@ -198,6 +406,8 @@ def _figure(value, unit) -> str:
     except (TypeError, ValueError):
         return str(value)
     text = ("%d" % number) if abs(number - round(number)) < 1e-9 else ("%.2f" % number)
+    if unit == "percent":
+        return text + "%"
     if unit and unit not in ("money", "ratio"):
         label = str(unit)
         if abs(number - 1) < 1e-9 and label.endswith("s") and not label.endswith("ss"):
