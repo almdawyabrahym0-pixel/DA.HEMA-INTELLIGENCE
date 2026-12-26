@@ -103,4 +103,7 @@ def test_every_image_on_the_landing_page_is_a_file_that_exists(client):
     markup = client.get("/").text
     assets = Path(__file__).resolve().parents[1] / "app" / "web"
     for src in re.findall(r'src="(/assets/[^"]+)"', markup):
-        assert (assets / src.lstrip("/")).exists(), f"the landing page points at a missing file: {src}"
+        # A script carries a ?v= so a deploy reaches the browser; the file it
+        # names is the part before the query.
+        path = src.split("?", 1)[0]
+        assert (assets / path.lstrip("/")).exists(), f"the landing page points at a missing file: {src}"

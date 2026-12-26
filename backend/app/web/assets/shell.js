@@ -9,11 +9,12 @@
   if (window.DAHEMA_PAGE === "app") return; // app.js already owns this page
 
   function lang() {
-    var saved = localStorage.getItem("dahema_lang");
-    if (!saved) {
-      var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
-      saved = match ? decodeURIComponent(match[1]) : "";
-    }
+    /* One source of truth: the cookie (see app.js). A stored copy in
+       localStorage made a page paint English labels inside an Arabic shell
+       whenever the two disagreed (BUG-QA-008). */
+    if (window.DAHEMA_LANG) return window.DAHEMA_LANG();
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var saved = match ? decodeURIComponent(match[1]) : "";
     return saved === "ar" ? "ar" : "en";
   }
 
@@ -28,8 +29,7 @@
     if (!button) return;
     button.addEventListener("click", function () {
       var next = lang() === "ar" ? "en" : "ar";
-      localStorage.setItem("dahema_lang", next);
-      document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
+        document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
       applyLanguage();
       // Page scripts read the dictionary when they render, so re-render them.
       window.location.reload();
