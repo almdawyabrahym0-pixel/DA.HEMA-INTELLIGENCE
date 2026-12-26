@@ -129,3 +129,18 @@ def test_a_bad_recipient_is_refused(api_client, owner_headers, report_id, smtp_s
         f"/api/v1/reports/{report_id}/send", headers=owner_headers, json={"to": "nonsense"}
     )
     assert response.status_code in (400, 422)
+
+
+def test_an_app_password_keeps_working_when_it_is_pasted_in_groups():
+    """Google prints an app password as four groups of four, with spaces.
+
+    SMTP wants the sixteen characters, so the spaces are dropped before the
+    login rather than being left to fail as an authentication error.
+    """
+
+    from app.core.config import Settings
+    from app.modules.notifications.email import smtp_password
+
+    settings = Settings(smtp_host="smtp.gmail.com", smtp_from="me@example.test", smtp_password="abcd efgh ijkl mnop")
+    assert smtp_password(settings) == "abcdefghijklmnop"
+    assert smtp_password(Settings(smtp_host="smtp.gmail.com", smtp_from="me@example.test")) == ""

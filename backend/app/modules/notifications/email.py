@@ -91,13 +91,24 @@ def _send_resend(message: EmailMessage, settings: Settings) -> None:
         raise MailSendFailed("the email API could not be reached: " + str(error.reason)) from error
 
 
+def smtp_password(settings: Settings) -> str:
+    """The password as SMTP expects it, without the spaces it is printed with.
+
+    Google shows an app password as four groups of four, and pasting it that way
+    is the natural thing to do. The server wants the sixteen characters, so the
+    spaces are removed here rather than in a document nobody reads.
+    """
+
+    return "".join((settings.smtp_password or "").split())
+
+
 def _send_smtp(message: EmailMessage, settings: Settings) -> None:
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as client:
             if settings.smtp_starttls:
                 client.starttls()
             if settings.smtp_user:
-                client.login(settings.smtp_user, settings.smtp_password)
+                client.login(settings.smtp_user, smtp_password(settings))
             client.send_message(message)
     except Exception as error:  # the reason matters more than the class
         raise MailSendFailed("the mail server refused the message: " + str(error)[:200]) from error
