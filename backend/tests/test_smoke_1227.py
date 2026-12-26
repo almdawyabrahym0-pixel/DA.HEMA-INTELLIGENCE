@@ -73,8 +73,8 @@ def test_an_impossible_margin_carries_a_warning(api_client, owner_headers):
     assert margin["warning"], "a 99.9% margin must be flagged"
 
 
-def test_deleting_a_dataset_takes_its_decisions_with_it(api_client, owner_headers):
-    """The delete dialog counts affected decisions, so they must go (item 4)."""
+def test_deleting_a_dataset_keeps_its_decisions_and_says_so(api_client, owner_headers):
+    """The dialog must not promise to delete a decision it keeps (item 4)."""
     rows = [f"2026-{month:02d}-01,Tea,10,25,20,5" for month in range(1, 13)]
     dataset = _upload(
         api_client, owner_headers, "withdecision", _csv(rows, "date,item,units,unit_price,cost,stock")
@@ -115,7 +115,12 @@ def test_deleting_a_dataset_takes_its_decisions_with_it(api_client, owner_header
     assert deleted.status_code in (200, 204), deleted.text
     listing = api_client.get("/api/v1/decisions", headers=owner_headers).json()
     rows = listing["decisions"] if isinstance(listing, dict) else listing
-    assert rows == []
+    kept = [row for row in rows if row.get("id") == decision.json()["id"]]
+    assert kept, "the decision record must not disappear with the data"
+    assert kept[0].get("dataset_id") in (None, "")
+    labels = (open("app/web/assets/i18n.js", encoding="utf-8").read())
+    assert "قرارات هتفضل موجودة بس من غير ربط بالملف:" in labels
+    assert "قرارات متأثرة:" not in labels
 
 
 def test_a_reorder_point_says_which_column_is_missing_in_arabic(api_client, owner_headers):
