@@ -17,7 +17,7 @@
 .auth-split {
   width: min(980px, 100%);
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: 2fr 0.95fr;
   background: #0b0b0d;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 22px;
@@ -168,24 +168,24 @@
   flex-direction: column;
   justify-content: center;
   gap: 14px;
-  padding: 46px 44px;
-  clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%);
-  margin-inline-start: -12%;
-  padding-inline-start: calc(44px + 12%);
+  padding: 44px 38px;
+  clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%);
+  margin-inline-start: -10%;
+  padding-inline-start: calc(38px + 10%);
 }
 .auth-panel h2 {
   margin: 0;
-  font-size: clamp(24px, 2.6vw, 32px);
-  line-height: 1.1;
+  font-size: clamp(20px, 1.9vw, 27px);
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: #1a0d02;
 }
 .auth-panel p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: rgba(26, 13, 2, 0.78);
-  max-width: 30ch;
+  max-width: 28ch;
 }
 .auth-panel .panel-mark {
   width: 34px;
@@ -198,7 +198,7 @@
    padding above are already logical, so they follow the direction on their own:
    only the corner that gets cut has to be mirrored here. */
 [dir="rtl"] .auth-panel {
-  clip-path: polygon(0 0, 82% 0, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, 85% 0, 100% 100%, 0 100%);
 }
 
 /* ---------- the optional claim token ---------- */
@@ -238,17 +238,19 @@
     order: -1;
     clip-path: none;
     margin: 0;
-    padding: 30px 24px 34px;
-    padding-inline-start: 24px;
-    padding-inline-end: 24px;
-    min-height: 190px;
+    padding: 20px 20px 24px;
+    padding-inline-start: 20px;
+    padding-inline-end: 20px;
+    min-height: 138px;
   }
   [dir="rtl"] .auth-panel {
     clip-path: none;
     margin: 0;
-    padding: 30px 24px 34px;
+    padding: 20px 20px 24px;
   }
-  .auth-panel h2 { font-size: 26px; }
+  .auth-panel h2 { font-size: 20px; }
+  .auth-panel p { font-size: 12.5px; }
+  .auth-panel .panel-mark { width: 26px; }
   .auth-panel p { max-width: none; }
   .auth-form { padding: 30px 22px 34px; }
   .auth-brand { margin-bottom: 22px; }
