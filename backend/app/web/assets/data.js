@@ -658,6 +658,12 @@
 
       if (!kpi.available) {
         card.appendChild(node("div", "kpi-value faint", t("analytics.unavailable")));
+        /* "Not available" on its own left a person with the equation and no
+           way forward: say where the column is mapped, and link there
+           (launch check, item 3). */
+        var fix = node("a", "kpi-fix", t("analytics.unavailable.fix"));
+        fix.href = "/app#data";
+        card.appendChild(fix);
       } else {
         card.appendChild(node("div", "kpi-value", number(kpi.value)));
         if (kpi.change_percent !== null && kpi.change_percent !== undefined) {
@@ -795,6 +801,11 @@
     if (!grid) return;
     grid.innerHTML = "";
     var current = dataset.column_roles || {};
+    /* What the engine is really using: the saved mapping, plus the column the
+       name detection picks for every role left alone. Showing an empty
+       dropdown while the dashboard reads that column made the page look like
+       it had not understood the file (launch check, item 3). */
+    var detected = dataset.detected_roles || {};
     var columns = dataset.column_profiles || [];
     MAPPABLE.forEach(function (role) {
       var cell = node("div", "map-cell");
@@ -809,6 +820,7 @@
         var option = node("option", null, column.name);
         option.value = column.name;
         if (current[role] === column.name) option.selected = true;
+        else if (!current[role] && detected[role] === column.name) option.selected = true;
         select.appendChild(option);
       });
       cell.appendChild(select);

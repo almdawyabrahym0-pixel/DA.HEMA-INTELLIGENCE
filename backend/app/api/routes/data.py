@@ -90,6 +90,9 @@ class DatasetDetail(DatasetSummary):
     # Which column plays which business role, so the dataset page can show the
     # mapping it saved instead of an empty grid (BUG-QA-021).
     column_roles: dict[str, str] = {}
+    # The roles the engine will use, mapping plus name detection, so the
+    # dropdowns show what is really in force (launch check, item 3).
+    detected_roles: dict[str, str] = {}
 
 
 class DatasetListResponse(BaseModel):
@@ -171,7 +174,21 @@ def _detail(session: Session, dataset, run) -> DatasetDetail:
         issues=issues,
         stored_rows=int(report.get("stored_rows", 0)),
         column_roles=dict(dataset.column_roles or {}),
+        detected_roles=_detected_roles(columns, dataset.column_roles or {}),
     )
+
+
+def _detected_roles(columns, override: dict) -> dict[str, str]:
+    """The roles the engine will actually use: the mapping the person set, and
+    for every role they left alone, the column the name hints pick.
+
+    The page used to show "not mapped" for every dropdown while the dashboard
+    was already reading those columns, which read as "the system did not
+    understand my file" (launch check, item 3).
+    """
+    from app.modules.optimization.service import _resolve_roles
+
+    return _resolve_roles(columns, override or None)
 
 
 class DatasetBundle(BaseModel):

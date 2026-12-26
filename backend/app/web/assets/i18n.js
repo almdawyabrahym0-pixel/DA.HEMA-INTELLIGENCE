@@ -1062,7 +1062,8 @@ window.DAHEMA_I18N = {
       "analytics.columns": "Columns",
       "analytics.source": "Source",
       "analytics.vs.previous": "vs previous period",
-      "analytics.unavailable": "Not available"
+      "analytics.unavailable": "Not available",
+      "analytics.unavailable.fix": "Map the column, or press Save mapping"
     },
     ar: {
       "analytics.title": "التحليلات",
@@ -1076,7 +1077,8 @@ window.DAHEMA_I18N = {
       "analytics.columns": "الأعمدة",
       "analytics.source": "المصدر",
       "analytics.vs.previous": "مقارنة بالفترة السابقة",
-      "analytics.unavailable": "غير متاح"
+      "analytics.unavailable": "غير متاح",
+      "analytics.unavailable.fix": "اربط العمود، أو دوس احفظ الربط"
     }
   };
   Object.keys(extra).forEach(function (lang) {

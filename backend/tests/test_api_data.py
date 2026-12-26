@@ -978,3 +978,19 @@ def test_export_is_scoped_to_the_organisation(api_client, owner_headers, session
         ).status_code
         == 404
     )
+
+
+def test_the_dataset_says_which_roles_the_engine_will_use(api_client, owner_headers):
+    """The mapping dropdowns showed "not mapped" while the dashboard was
+    already reading those columns, so the payload carries the effective roles
+    (launch check, item 3)."""
+    files = {"file": ("sales.csv", b"date,product,quantity,unit_price,unit_cost\n2026-01-05,Tea,3,10,6\n", "text/csv")}
+    created = api_client.post(
+        "/api/v1/data/datasets", headers=owner_headers, files=files, data={"name": "Sales"}
+    ).json()
+    detail = api_client.get("/api/v1/data/datasets/%s" % created["id"], headers=owner_headers).json()
+    assert detail["column_roles"] == {}
+    detected = detail["detected_roles"]
+    assert detected.get("date") == "date"
+    assert detected.get("units") == "quantity"
+    assert detected.get("cost") == "unit_cost"
