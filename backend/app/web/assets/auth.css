@@ -172,13 +172,11 @@
   background: rgba(26, 13, 2, 0.35);
 }
 
-/* mirror the diagonal in Arabic so the form stays on the right */
+/* mirror the diagonal in Arabic so the form stays on the right. The margin and
+   padding above are already logical, so they follow the direction on their own:
+   only the corner that gets cut has to be mirrored here. */
 [dir="rtl"] .auth-panel {
   clip-path: polygon(0 0, 82% 0, 100% 100%, 0 100%);
-  margin-inline-start: 0;
-  margin-inline-end: -12%;
-  padding-inline-start: 44px;
-  padding-inline-end: calc(44px + 12%);
 }
 
 /* ---------- narrow screens ---------- */
