@@ -8,9 +8,9 @@
 (function () {
   "use strict";
 
-  var VIDEO_SRC_MP4 = "/assets/demo.mp4?v=3";
+  var VIDEO_SRC_MP4 = "/assets/walkthrough-ar-720.mp4?v=1";
   var VIDEO_SRC_WEBM = ""; /* one source only: every current browser plays H.264 */
-  var POSTER_SRC = "/assets/demo-poster.jpg?v=3";
+  var POSTER_SRC = "/assets/walkthrough-poster.jpg?v=1";
 
   var modal = document.getElementById("video-modal");
   var openers = [].slice.call(document.querySelectorAll("[data-video-open]"));
