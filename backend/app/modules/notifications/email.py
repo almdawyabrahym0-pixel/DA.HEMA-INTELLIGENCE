@@ -130,6 +130,10 @@ def _send_brevo(message: EmailMessage, settings: Settings) -> None:
         "to": [{"email": str(message["To"])}],
         "subject": message["Subject"],
         "textContent": message.get_body(preferencelist=("plain",)).get_content(),
+        # Brevo sends a freemail sender (a gmail.com address) from its own relay
+        # domain so the message passes SPF and DKIM. The reply address is set
+        # back to the sender, so a reply reaches a person and not the relay.
+        "replyTo": sender,
     }
     attachments = []
     for part in message.iter_attachments():
