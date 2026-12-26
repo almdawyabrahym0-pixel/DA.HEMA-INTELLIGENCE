@@ -25,8 +25,10 @@
   }
 
   function wireLanguage() {
+    if (window.DAHEMA_LANG_WIRED) return;
     var button = document.getElementById("lang");
     if (!button) return;
+    window.DAHEMA_LANG_WIRED = true;
     button.addEventListener("click", function () {
       var next = lang() === "ar" ? "en" : "ar";
         document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";

@@ -437,7 +437,10 @@
   applyLanguage();
   adoptSavedLanguage();
   var langButton = document.getElementById("lang");
-  if (langButton) langButton.addEventListener("click", toggleLanguage);
+  if (langButton && !window.DAHEMA_LANG_WIRED) {
+    window.DAHEMA_LANG_WIRED = true;
+    langButton.addEventListener("click", toggleLanguage);
+  }
 
   if (page === "home") renderIndustries();
   if (page === "login") initLogin();

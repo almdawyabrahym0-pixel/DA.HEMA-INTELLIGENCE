@@ -312,6 +312,14 @@ def test_the_language_switch_is_wired_where_app_js_is_not_loaded(api_client):
     assert "/api/v1/me/preferences" in body, "the choice is saved, not only shown"
 
 
+def test_the_language_switch_is_wired_once_per_page(api_client):
+    """Two handlers flipped it twice: the cookie ended where it started."""
+
+    for name in ("lang.js", "shell.js", "app.js"):
+        body = _asset(api_client, name)
+        assert "DAHEMA_LANG_WIRED" in body, name
+
+
 def test_the_alert_table_uses_latin_digits_and_translated_words(api_client):
     body = _asset(api_client, "alerts.js")
     assert "ar-EG" not in body, "Arabic-Indic digits beside Latin ones read as another number"

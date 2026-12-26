@@ -73,8 +73,15 @@
   window.DAHEMA_APPLY_LANG = translate;
   function start() {
     translate();
+    /* Three files can be on the same page and each used to bind this button:
+       two handlers flipped the language twice, so the cookie ended where it
+       started and the page reloaded in the same language - the switch looked
+       dead on /alerts (sweep item 4). Whoever gets here first owns it. */
+    if (window.DAHEMA_LANG_WIRED) return;
     var button = document.getElementById("lang");
-    if (button) button.addEventListener("click", toggle);
+    if (!button) return;
+    window.DAHEMA_LANG_WIRED = true;
+    button.addEventListener("click", toggle);
   }
 
   if (document.readyState === "loading") {
