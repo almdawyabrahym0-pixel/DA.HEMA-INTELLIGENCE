@@ -8,9 +8,9 @@
 (function () {
   "use strict";
 
-  var VIDEO_SRC_MP4 = ""; /* e.g. "/assets/demo.mp4" */
-  var VIDEO_SRC_WEBM = ""; /* e.g. "/assets/demo.webm" */
-  var POSTER_SRC = ""; /* e.g. "/assets/demo-poster.jpg" */
+  var VIDEO_SRC_MP4 = "/assets/demo.mp4";
+  var VIDEO_SRC_WEBM = "/assets/demo.webm";
+  var POSTER_SRC = "/assets/demo-poster.jpg";
 
   var modal = document.getElementById("video-modal");
   var openers = [].slice.call(document.querySelectorAll("[data-video-open]"));
