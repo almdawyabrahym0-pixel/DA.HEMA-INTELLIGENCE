@@ -260,3 +260,15 @@ def test_a_page_read_gives_back_a_missing_csrf_cookie(api_client, owner_credenti
     assert page.status_code == 200
     issued = page.headers.get_list("set-cookie")
     assert any(cookie.startswith("dahema_csrf=" + good) for cookie in issued), issued
+
+
+def test_signup_refuses_an_email_address_that_is_not_one(api_client):
+    """A typo used to reach the database and come back as "Unexpected server
+    error" in English, with nothing saying what was wrong (launch check, item 4)."""
+    response = api_client.post(
+        "/api/v1/auth/signup",
+        json={"full_name": "Typo Person", "email": "not-an-email", "password": "a long passphrase"},
+    )
+    assert response.status_code == 422
+    body = response.text
+    assert "not valid" in body or "صحيح" in body

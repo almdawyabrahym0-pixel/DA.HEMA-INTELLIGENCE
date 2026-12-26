@@ -9,6 +9,8 @@ order stays confirmed and its message is available as a file to send by hand.
 
 from __future__ import annotations
 
+import re
+
 import uuid
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -60,6 +62,19 @@ def get_for_decision(
     return session.scalars(statement).first()
 
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
+
+
+def _checked_email(value: str | None) -> str | None:
+    """A supplier address is a delivery destination, so it is checked before it
+    is stored: a typo used to be accepted and the order went out to nowhere
+    (launch check, item 8)."""
+    email = (value or "").strip() or None
+    if email and not _EMAIL_RE.match(email):
+        raise DecisionError("The supplier email address is not valid. Check it and try again.")
+    return email
+
+
 def prepare(
     session: Session,
     principal: Principal,
@@ -86,7 +101,7 @@ def prepare(
         organization_id=principal.organization_id,
         decision_id=decision.id,
         supplier_name=supplier_name.strip()[:200],
-        supplier_email=(supplier_email or "").strip() or None,
+        supplier_email=_checked_email(supplier_email),
         lines=lines,
         total_cost=round(sum(line["line_total"] for line in lines), 2),
         note=(note or "").strip() or None,

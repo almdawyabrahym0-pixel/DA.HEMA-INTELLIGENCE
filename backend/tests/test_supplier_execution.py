@@ -164,3 +164,17 @@ def test_an_order_with_no_lines_is_refused(api_client, owner_headers):
     )
     assert response.status_code == 400
     assert "no purchase lines" in response.text
+
+
+def test_an_order_refuses_a_supplier_email_that_is_not_one(
+    api_client, owner_headers, approved_decision
+):
+    """The address is where the order goes, so a typo is refused instead of
+    stored and used later (launch check, item 8)."""
+    response = api_client.post(
+        "/api/v1/decisions/%s/order" % approved_decision["id"],
+        headers=owner_headers,
+        json={"supplier_name": "Acme Supply", "supplier_email": "not-an-email"},
+    )
+    assert response.status_code in (400, 422), response.text
+    assert "not valid" in response.text or "صحيح" in response.text

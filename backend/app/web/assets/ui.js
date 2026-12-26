@@ -63,6 +63,22 @@
   function toast(message, kind, options) {
     if (!message) return;
     var opts = options || {};
+    /* The same message used to stack three or four deep: one action fired the
+       inline box, the page's own notice and the request error, and a person saw
+       a wall of identical toasts (launch check, item 7). One message, one
+       toast: an identical live toast is reused and its timer restarted. */
+    var existing = stack().querySelectorAll(".toast");
+    for (var i = 0; i < existing.length; i += 1) {
+      var label = existing[i].querySelector(".toast-text");
+      if (label && label.textContent === String(message)) {
+        if (existing[i].dataset && existing[i].dataset.timer) clearTimeout(Number(existing[i].dataset.timer));
+        existing[i].classList.remove("toast-out");
+        if (existing[i].dataset) {
+          existing[i].dataset.timer = String(setTimeout(function () { existing[i].classList.add("toast-out"); }, opts.duration || 5000));
+        }
+        return existing[i];
+      }
+    }
     var box = document.createElement("div");
     box.className = "toast toast-" + (KINDS[kind] || "info");
     var text = document.createElement("span");

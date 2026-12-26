@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
+
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -35,6 +37,8 @@ from app.modules.identity.auth import (
     register_account,
     request_password_reset,
 )
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -313,6 +317,17 @@ def password_reset_confirm(
 class SignupRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=200, examples=["Nour Hassan"])
     email: str = Field(min_length=3, max_length=320, examples=["nour@example.com"])
+
+    @field_validator("email")
+    @classmethod
+    def _valid_email(cls, value: str) -> str:
+        """A typo here locks the person out of their own account, and it used to
+        reach the database and surface as "Unexpected server error" in English
+        (launch check, item 4)."""
+        text = value.strip()
+        if not _EMAIL_RE.match(text):
+            raise ValueError("That email address is not valid.")
+        return text.lower()
     password: str = Field(min_length=10, max_length=256, examples=["a long passphrase"])
     organization_name: str | None = Field(default=None, max_length=200)
     claim_token: str | None = Field(default=None, max_length=200)

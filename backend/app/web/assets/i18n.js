@@ -179,7 +179,7 @@ window.DAHEMA_I18N = {
     "guide.title": "دليل الاستخدام",
     "guide.sub": "كل صفحة بتعمل إيه، بالترتيب اللي هتقابلها بيه. كل حاجة هنا بتوصف المنتج اللي شغال فعلًا، مش خطة.",
     "guide.start.title": "ابدأ من هنا: استورد ملف",
-    "guide.start.1": "افتح Overview وارمي ملف CSV أو Excel أو JSON على مربع الاستيراد. المعادلات مش بتتنفذ؛ الملف بيتقرا كبيانات.",
+    "guide.start.1": "افتح نظرة عامة وارمي ملف CSV أو Excel أو JSON على مربع الاستيراد. المعادلات مش بتتنفذ؛ الملف بيتقرا كبيانات.",
     "guide.start.2": "بتشوف تقرير الجودة قبل أي تحليل: صفوف مقروءة، وصفوف مرفوضة وليه، وخلايا ناقصة، وصفوف مكررة، ونوع كل عمود زي ما اتعرّف.",
     "guide.start.3": "اربط الأعمدة المهمة (التكلفة، المخزون، الكميات، الإيراد) عشان المحركات تعرف تستخدم إيه. أي رقم عموده مش مربوط بيقول «غير متاح» مش صفر.",
     "guide.start.where": "ملفك في قاعدة بيانات مؤسستك على السيرفر ده، معزول عن أي مؤسسة تانية، وتقدر تحذفه في أي وقت.",
@@ -992,7 +992,8 @@ window.DAHEMA_I18N = {
       "issue.mixed_type": "The column \"{column}\" mixes numbers, dates or text, so it cannot be treated as one type.",
       "issue.negative_values": "{count} rows in \"{column}\" are negative.",
       "issue.duplicate_row": "Row {row} repeats an earlier row exactly.",
-      "issue.no_rows": "The file has a header but no data rows."
+      "issue.no_rows": "The file has a header but no data rows.",
+      "issue.not_business_data": "This file does not look like business data: no column holds a number or a date, and no column repeats a value. Check that it is the file you meant to import."
     },
     ar: {
       "issue.column_empty": "العمود \"{column}\" فاضي في كل الصفوف.",
@@ -1000,7 +1001,8 @@ window.DAHEMA_I18N = {
       "issue.mixed_type": "العمود \"{column}\" فيه أرقام وتواريخ ونصوص مخلوطة، فمينفعش يتعامل كنوع واحد.",
       "issue.negative_values": "{count} صف في \"{column}\" بقيم سالبة.",
       "issue.duplicate_row": "الصف {row} مكرر نسخة طبق الأصل من صف سابق.",
-      "issue.no_rows": "الملف فيه عناوين أعمدة بس مفيش صفوف بيانات."
+      "issue.no_rows": "الملف فيه عناوين أعمدة بس مفيش صفوف بيانات.",
+      "issue.not_business_data": "الملف ده مش باين عليه إنه بيانات أعمال: مفيش عمود فيه أرقام ولا تواريخ، ومفيش عمود بتتكرر فيه نفس القيمة. اتأكد إنه الملف اللي كنت عايز ترفعه."
     }
   };
   Object.keys(extra).forEach(function (lang) {
@@ -1492,6 +1494,7 @@ Object.assign(window.DAHEMA_I18N["en"], {
   "opt.capacity_plus_10_percent": "With 10% more storage",
   "opt.propose": "Propose as a decision",
   "opt.proposed": "Proposed. It waits for someone with approval rights.",
+  "opt.needsColumn": "This plan needs a column your file does not have yet: stock, cost or units. Map it on the import page, then run the plan again.",
   "opt.mapColumns": "Open the dataset and map the column",
   "opt.pickDataset": "Choose a dataset first.",
   "opt.failed": "The optimisation failed.",
@@ -1705,6 +1708,7 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   "opt.capacity_plus_10_percent": "بتخزين أكبر ١٠٪",
   "opt.propose": "قدّمها كقرار",
   "opt.proposed": "اتقدمت. مستنية حد عنده صلاحية موافقة.",
+  "opt.needsColumn": "الخطة دي محتاجة عمود لسه مش مربوط في ملفك: المخزون أو التكلفة أو الوحدات. اربطه من صفحة الاستيراد وبعدين شغّل الخطة تاني.",
   "opt.mapColumns": "افتح الملف واربط العمود",
   "opt.pickDataset": "اختار ملف الأول.",
   "opt.failed": "التحسين فشل.",

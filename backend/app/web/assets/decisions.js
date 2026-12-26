@@ -162,10 +162,16 @@
           if (!response.ok) {
             var error = body.error || {};
             var detail = error.details || error.detail;
-            var text = (typeof detail === "object" && detail && detail.message) || error.message ||
+            /* The reason lives in the detail, not in the envelope: the
+               envelope only carries the HTTP status (http_400), so reading the
+               code from it made every refusal look alike and the "map the
+               column" way out never appeared (launch check, item 2). */
+            var code = (detail && typeof detail === "object" && detail.code) || error.code || "";
+            var text = (detail && typeof detail === "object" && detail.message) || error.message ||
               (typeof detail === "string" ? detail : "") || t("opt.failed");
+            if (code === "missing_role") text = t("opt.needsColumn");
             var failure = new Error(text);
-            failure.code = error.code || "";
+            failure.code = code;
             throw failure;
           }
           return body;

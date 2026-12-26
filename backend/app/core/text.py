@@ -229,6 +229,9 @@ ARABIC.update({
     "date, and no column repeats a value. Check that it is the file you meant to import.":
         "الملف ده مش باين عليه إنه بيانات أعمال: مفيش عمود فيه أرقام ولا تواريخ، ومفيش عمود "
         "بتتكرر فيه نفس القيمة. اتأكد إنه الملف اللي كنت عايز ترفعه.",
+    "That email address is not valid.": "الإيميل ده مش صحيح. اتأكد منه وجرب تاني.",
+    "The supplier email address is not valid. Check it and try again.":
+        "إيميل المورد مش صحيح. اتأكد منه وجرب تاني.",
     "A decision is waiting for your approval": "فيه قرار مستني موافقتك",
     "Kind": "النوع",
     "Proposed": "مقترح",
