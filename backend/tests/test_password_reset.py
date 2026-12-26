@@ -8,6 +8,7 @@ have accounts.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -189,7 +190,11 @@ def test_the_page_says_so_when_no_mail_sender_is_configured(api_client):
     response = api_client.get("/reset")
     assert response.status_code == 200
     page = response.text
-    assert 'id="request-form" autocomplete="on" class="hidden"' in page
+    form = _form_tag(page, "request-form")
+    assert form, "the reset request form is missing from the page"
+    # The browser's own "Please fill out this field" is turned off so the page
+    # answers instead (final review, item 11).
+    assert "novalidate" in form
     assert '<p class="alert error" id="request-nomail"' in page
     assert '<p class="sub hidden" id="request-sub"' in page
 
@@ -201,6 +206,33 @@ def test_the_page_serves_the_form_when_a_sender_exists(api_client, monkeypatch):
     response = api_client.get("/reset")
     assert response.status_code == 200
     page = response.text
-    assert '<form id="request-form" autocomplete="on">' in page
+    form = _form_tag(page, "request-form")
+    assert form, "the reset request form is missing from the page"
+    assert "novalidate" in form
+    assert 'autocomplete="on"' in form
     assert 'id="request-nomail"' in page
     assert '<p class="alert error hidden" id="request-nomail"' in page
+
+
+def _form_tag(page: str, form_id: str) -> str:
+    """The opening tag of one form, whatever order its attributes come in."""
+
+    match = re.search(r"<form[^>]*id=\"%s\"[^>]*>" % re.escape(form_id), page)
+    return match.group(0) if match else ""
+
+
+def test_the_reset_form_is_hidden_whatever_attributes_it_carries():
+    """The served page hides the form when no sender exists, not by script.
+
+    Matching the whole tag once stopped hiding it the day ``novalidate`` was
+    added, so the tag is found by its id instead.
+    """
+
+    from app.main import _hide_reset_form
+
+    html = '<form novalidate id="request-form" autocomplete="on">'
+    assert _hide_reset_form(html) == (
+        '<form novalidate id="request-form" autocomplete="on" class="hidden">'
+    )
+    already = '<form id="request-form" class="hidden">'
+    assert _hide_reset_form(already) == already

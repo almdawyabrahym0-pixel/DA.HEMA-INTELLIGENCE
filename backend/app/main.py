@@ -6,6 +6,7 @@ request correlation, a consistent error envelope and health probes.
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 
@@ -53,6 +54,23 @@ DESCRIPTION = (
     "DA.HEMA Intelligence - Decision Intelligence Operating System. "
     "Phase 0 foundation: health probes, configuration and error handling."
 )
+
+
+def _hide_reset_form(html: str) -> str:
+    """Hide the reset request form in the served page, whatever its attributes.
+
+    The tag carries more attributes than it used to (``novalidate`` came with
+    the app's own messages), and matching the whole tag meant the form silently
+    stopped being hidden when no mail sender is configured.
+    """
+
+    def add_class(match: "re.Match[str]") -> str:
+        tag = match.group(0)
+        if "class=" in tag:
+            return tag
+        return tag[:-1].rstrip() + ' class="hidden">'
+
+    return re.sub(r'<form[^>]*id="request-form"[^>]*>', add_class, html)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -249,10 +267,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         html = (WEB_DIR / "reset.html").read_text(encoding="utf-8")
         if not mail.configured():
-            html = html.replace(
-                '<form id="request-form" autocomplete="on">',
-                '<form id="request-form" autocomplete="on" class="hidden">',
-            )
+            # The form's own attributes change as the page is edited (novalidate
+            # came later), so the tag is found by its id and hidden in place.
+            # Matching the whole tag once stopped hiding it without a word.
+            html = _hide_reset_form(html)
             html = html.replace(
                 '<p class="sub" id="request-sub"',
                 '<p class="sub hidden" id="request-sub"',
