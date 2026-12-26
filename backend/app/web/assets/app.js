@@ -25,6 +25,11 @@
      their choice. */
   function adoptSavedLanguage() {
     if (hasExplicitLang()) return;
+    // Only a signed-in visitor has saved preferences. Asking on the public site
+    // sent an unauthenticated request that answered 401 on every visit, which
+    // showed up as an error in the browser console of a page nobody is signed
+    // in on.
+    if (!token()) return;
     fetch("/api/v1/me/preferences", { headers: { Accept: "application/json" }, credentials: "same-origin" })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (prefs) {

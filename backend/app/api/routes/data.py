@@ -6,6 +6,7 @@ every query is scoped to the caller's organisation in the service layer.
 
 from __future__ import annotations
 
+import logging
 import uuid
 
 from fastapi import (
@@ -30,6 +31,8 @@ from app.modules.data import service, sources
 from app.modules.data.models import Dataset
 from app.modules.data.service import DataError, DatasetNotFoundError
 from app.modules.identity.access import Principal
+
+_forecast_log = logging.getLogger("dahema.forecast")
 
 router = APIRouter(prefix="/data", tags=["data"])
 
@@ -970,6 +973,26 @@ def dataset_forecast(
         )
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except Exception as error:  # noqa: BLE001 - a page must not answer with a bare 500
+        # The forecast is the one screen a visitor may have seen working in the
+        # walkthrough, so a crash here is worse than an honest refusal. Everything
+        # needed to diagnose it is written to the log, and the person gets a
+        # sentence instead of a server error.
+        _forecast_log.exception(
+            "forecast failed: dataset=%s org=%s periods=%s holdout=%s",
+            dataset_id,
+            principal.organization_id,
+            periods,
+            holdout,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "The forecast could not be computed for this dataset. The problem has "
+                "been recorded with its details; try a different dataset, or the same "
+                "one with fewer forecast periods."
+            ),
+        ) from error
     return ForecastResponse(**localise_payload(payload, lang_from(request.cookies)))
 
 
