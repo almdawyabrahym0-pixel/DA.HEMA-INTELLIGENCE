@@ -148,3 +148,25 @@ def test_arabic_indic_digits_keep_their_order():
     # The font has no Arabic-Indic digit glyphs, so they print as digits, in
     # order, instead of "????" or a reversed number.
     assert drawn.startswith("1227"), drawn
+
+def test_the_saved_basis_travels_with_the_column_and_is_read_back(api_client, owner_headers):
+    """The grid saves "unit:cost"; the server reads it, and the grid must show
+    the column (not "not mapped") when the page reloads."""
+    rows = [f"2026-01-{day:02d},Tea,10,25,20" for day in range(1, 11)]
+    dataset = _upload(api_client, owner_headers, "basisround", _csv(rows))
+    saved = api_client.post(
+        "/api/v1/data/datasets/%s/mapping" % dataset["id"],
+        headers=owner_headers,
+        json={"mapping": {"revenue": "units*unit_price", "units": "units", "cost": "unit:cost", "sku": "item", "date": "date"}},
+    )
+    assert saved.status_code in (200, 204), saved.text
+    detail = api_client.get(
+        "/api/v1/data/datasets/%s" % dataset["id"], headers=owner_headers
+    ).json()
+    assert (detail.get("column_roles") or {}).get("cost") == "unit:cost"
+    kpis = api_client.get(
+        "/api/v1/data/datasets/%s/analytics" % dataset["id"], headers=owner_headers
+    ).json()
+    margin = {kpi["code"]: kpi for kpi in kpis["kpis"]}["gross_margin"]
+    assert margin["value"] == pytest.approx(20.0, abs=0.1)
+    assert margin["warning"] is None

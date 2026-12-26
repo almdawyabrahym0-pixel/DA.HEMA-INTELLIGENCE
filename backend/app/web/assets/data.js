@@ -780,6 +780,12 @@
     return null;
   }
 
+  /* "unit:cost" in the saved mapping is the cost column read per unit; the
+     dropdown shows the column itself. */
+  function stripBasis(spec) {
+    return String(spec || "").replace(/^(unit|total):/i, "");
+  }
+
   function basisOf(name) {
     var lowered = String(name || "").toLowerCase();
     var total = ["total", "cogs", "line", "amount", "sum", "اجمالي", "إجمالي", "مجموع"];
@@ -827,11 +833,12 @@
       var none = node("option", null, t("data.map.none"));
       none.value = "";
       select.appendChild(none);
+      var saved = stripBasis(current[role]);
       columns.forEach(function (column) {
         var option = node("option", null, column.name);
         option.value = column.name;
-        if (current[role] === column.name) option.selected = true;
-        else if (!current[role] && detected[role] === column.name) option.selected = true;
+        if (saved === column.name) option.selected = true;
+        else if (!saved && detected[role] === column.name) option.selected = true;
         select.appendChild(option);
       });
       cell.appendChild(select);
