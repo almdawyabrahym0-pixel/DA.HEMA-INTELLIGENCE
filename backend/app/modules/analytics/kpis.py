@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, Sequence
 
+from app.core.text import role_words
 from app.modules.analytics.measures import (
     MONEY_ROLES,
     basis,
@@ -115,10 +116,10 @@ ARABIC: dict[str, str] = {
 ARABIC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"^Sum of '([^']+)' over the rows in the period\.$"),
      "مجموع '{0}' على صفوف الفترة."),
-    (re.compile(r"^Sum of '(.+)' minus the sum of '(.+)' over the rows in the period\.$"),
-     "مجموع '{0}' ناقص مجموع '{1}' على صفوف الفترة."),
     (re.compile(r"^Sum of '(.+)' minus the sum of '(.+)' times '(.+)' over the rows in the period\.$"),
      "مجموع '{0}' ناقص مجموع '{1}' في '{2}' على صفوف الفترة."),
+    (re.compile(r"^Sum of '(.+)' minus the sum of '(.+)' over the rows in the period\.$"),
+     "مجموع '{0}' ناقص مجموع '{1}' على صفوف الفترة."),
     (re.compile(r"^Count of distinct values of '(.+)' in the period\.$"),
      "عدّ القيم المختلفة في '{0}' خلال الفترة."),
     (re.compile(r"^Count of items where the latest '(.+)' is less than the latest '(.+)'\.$"),
@@ -139,7 +140,7 @@ def localise(text: str, lang: str = "en") -> str:
     for pattern, template in ARABIC_PATTERNS:
         match = pattern.match(text)
         if match:
-            return template.format(*match.groups())
+            return role_words(template.format(*match.groups()))
     return text
 
 MAPPABLE_ROLES = ("date", "revenue", "units", "stock", "reorder", "cost", "sku", "region")

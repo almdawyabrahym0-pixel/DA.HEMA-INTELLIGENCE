@@ -194,4 +194,7 @@ def render(page: str, active: str) -> HTMLResponse:
     if TOPLINE_PLACEHOLDER in markup:
         markup = markup.replace(TOPLINE_PLACEHOLDER, topline(active))
 
-    return HTMLResponse(markup)
+    # A page carries the asset versions it was built with, so a cached copy of
+    # it can keep a browser on old JavaScript after a deploy. The pages are
+    # per-session HTML; nothing may cache them.
+    return HTMLResponse(markup, headers={"Cache-Control": "no-store"})

@@ -133,6 +133,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     assert_schema_present(app.state.engine, settings)
 
+    def _html(name: str) -> FileResponse:
+        """A page file, marked so no cache keeps an old copy after a deploy."""
+
+        return FileResponse(WEB_DIR / name, headers={"Cache-Control": "no-store"})
+
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
     # The tab icon and the icons a phone uses when the site is saved to a home
@@ -222,11 +227,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def site() -> FileResponse:
-        return FileResponse(WEB_DIR / "index.html")
+        return _html("index.html")
 
     @app.get("/signup", response_class=HTMLResponse, include_in_schema=False)
     def signup_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "signup.html")
+        return _html("signup.html")
 
     @app.get("/reset", response_class=HTMLResponse, include_in_schema=False)
     def reset_page() -> HTMLResponse:
@@ -260,7 +265,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
     def login_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "login.html")
+        return _html("login.html")
 
     # An internal page needs a session before the browser is given any of it.
     # Until this existed the shell was served to anybody and a script sent the
@@ -294,7 +299,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/invite/{token}", include_in_schema=False)
     def invite_page(token: str) -> FileResponse:
-        return FileResponse(WEB_DIR / "invite.html")
+        return _html("invite.html")
 
     @app.get("/settings", include_in_schema=False)
     def settings_page(request: Request) -> Response:
@@ -302,7 +307,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/setup", include_in_schema=False)
     def setup_page() -> FileResponse:
-        return FileResponse(WEB_DIR / "setup.html")
+        return _html("setup.html")
 
     @app.get("/decisions", include_in_schema=False)
     def decisions_page(request: Request) -> Response:

@@ -2054,3 +2054,24 @@ Object.assign(window.DAHEMA_I18N["ar"], {
     Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
   });
 })();
+
+/* The date fields show whatever order the browser is set to, so the line
+   beside them names that order instead of promising one the field does not
+   keep (QA item 5). */
+(function () {
+  var extra = {
+    en: {
+      "date.format.mdy": "The date fields read month/day/year, following this browser's setting.",
+      "date.format.dmy": "The date fields read day/month/year, following this browser's setting.",
+      "date.format.ymd": "The date fields read year/month/day, following this browser's setting."
+    },
+    ar: {
+      "date.format.mdy": "خانات التاريخ بتتقرا شهر/يوم/سنة، حسب إعداد المتصفح.",
+      "date.format.dmy": "خانات التاريخ بتتقرا يوم/شهر/سنة، حسب إعداد المتصفح.",
+      "date.format.ymd": "خانات التاريخ بتتقرا سنة/شهر/يوم، حسب إعداد المتصفح."
+    }
+  };
+  Object.keys(extra).forEach(function (lang) {
+    Object.assign(window.DAHEMA_I18N[lang], extra[lang]);
+  });
+})();
