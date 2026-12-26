@@ -145,3 +145,29 @@ def test_a_daily_dataset_is_forecast_by_month():
     assert all(len(point["period"]) == 7 for point in result["history"])
     assert result["chosen"]
     assert [point["period"] for point in result["forecast"]] == ["2026-01", "2026-02", "2026-03"]
+
+
+def test_a_long_history_forecasts(api_client, owner_headers):
+    lines = ["date,item,units,revenue"]
+    for month in range(1, 25):
+        year = 2025 + (month - 1) // 12
+        lines.append(f"{year}-{(month-1)%12+1:02d}-01,A,{month},{100 + 10 * month}")
+    body = ("\n".join(lines) + "\n").encode()
+    dataset = api_client.post(
+        "/api/v1/data/datasets",
+        headers=owner_headers,
+        files={"file": ("long.csv", body, "text/csv")},
+        data={"name": "Long"},
+    ).json()
+    r = api_client.get("/api/v1/data/datasets/%s/forecast" % dataset["id"], headers=owner_headers)
+    print("STATUS", r.status_code, r.text[:400])
+    assert r.status_code == 200
+
+
+def test_a_non_finite_number_never_reaches_the_page():
+    """JSON has no NaN: one in a fitted parameter used to raise after the handler
+    had returned, and the page answered "Unexpected server error"."""
+    from app.api.routes.data import _finite
+
+    cleaned = _finite({"a": float("nan"), "b": [1.0, float("inf")], "c": {"d": float("-inf")}})
+    assert cleaned == {"a": None, "b": [1.0, None], "c": {"d": None}}

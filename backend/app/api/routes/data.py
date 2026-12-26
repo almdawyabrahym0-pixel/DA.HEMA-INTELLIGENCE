@@ -993,6 +993,23 @@ def _view_body(view) -> ViewBody:
     )
 
 
+def _finite(value):
+    """Replace NaN and infinities anywhere in a payload with None.
+
+    JSON has no NaN, and Python's encoder refuses it, so a single non-finite
+    number in a model's parameters turned a working page into a 500.
+    """
+    import math
+
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {key: _finite(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_finite(item) for item in value]
+    return value
+
+
 @router.get(
     "/datasets/{dataset_id}/forecast",
     summary="Monthly forecast with every model scored on a holdout window",
@@ -1032,7 +1049,29 @@ def dataset_forecast(
                 "one with fewer forecast periods."
             ),
         ) from error
-    return ForecastResponse(**localise_payload(payload, lang_from(request.cookies)))
+    # The response model is validated here, inside the guard, and non-finite
+    # numbers are cleared first: a NaN or an infinity in a fitted parameter made
+    # the JSON encoder raise after the handler had returned, so the page showed
+    # "Unexpected server error" with nothing in the log to say why.
+    try:
+        clean = _finite(localise_payload(payload, lang_from(request.cookies)))
+        return ForecastResponse(**clean)
+    except Exception as error:  # noqa: BLE001 - never answer a page with a bare 500
+        _forecast_log.exception(
+            "forecast response could not be built: dataset=%s org=%s periods=%s holdout=%s",
+            dataset_id,
+            principal.organization_id,
+            periods,
+            holdout,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "The forecast could not be computed for this dataset. The problem has "
+                "been recorded with its details; try a different dataset, or the same "
+                "one with fewer forecast periods."
+            ),
+        ) from error
 
 
 @router.get(
