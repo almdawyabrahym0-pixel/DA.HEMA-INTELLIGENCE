@@ -51,6 +51,13 @@ window.DAHEMA_I18N = {
     "guide.more.api": "API reference",
 
     "nav.signin": "Sign in",
+    "hero.chip": "New",
+    "hero.announce": "The forecast now reports its own measured error.",
+    "hero.play": "Play the product walkthrough",
+    "hero.scroll": "Scroll to the product",
+    "hero.dock": "Product areas",
+    "hero.video.title": "Product walkthrough",
+    "hero.video.empty": "The recording is not attached yet. The player and this window are wired; the source is still empty.",
     "hero.eyebrow": "Decision Intelligence Operating System",
     "hero.title": "Turn business data into smarter decisions.",
     "hero.body": "DA.HEMA Intelligence sits above the systems you already run. It reads your operational data, forecasts what is coming, computes the best feasible action under your real constraints, and puts that decision in front of a named person to approve.",
@@ -133,6 +140,14 @@ window.DAHEMA_I18N = {
     "app.lang": "العربية"
   },
   ar: {
+  "hero.chip": "جديد",
+  "hero.announce": "التوقع بقى بيعرض نسبة خطأه المحسوبة.",
+  "hero.play": "شغّل جولة في المنتج",
+  "hero.scroll": "انزل على المنتج",
+  "hero.dock": "أقسام المنتج",
+  "hero.video.title": "جولة في المنتج",
+  "hero.video.empty": "التسجيل لسه مش مرفق. المشغل والنافذة جاهزين، والمصدر فاضي.",
+
     "nav.platform": "المنصة",
     "nav.industries": "القطاعات",
     "nav.how": "كيف نبني",
