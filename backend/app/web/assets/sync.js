@@ -4,6 +4,19 @@
 
   var schedules = [];
 
+  /* This page had no dictionary lookup of its own, so a message it asked for
+     threw "t is not defined" and the whole script stopped there. */
+  function lang() {
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    return match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+  }
+  function t(key) {
+    var dict = window.DAHEMA_I18N || { en: {}, ar: {} };
+    var table = dict[lang()] || dict.en || {};
+    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
+    var fallback = dict.en || {};
+    return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key;
+  }
   function csrf() {
     var match = document.cookie.match(/(?:^|;\s*)dahema_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
@@ -34,6 +47,7 @@
 
   function when(iso) {
     if (!iso) return "—";
+    if (window.DAHEMA_DATE && window.DAHEMA_DATE.format) return window.DAHEMA_DATE.format(iso);
     var date = new Date(iso);
     return isNaN(date.getTime()) ? "—" : date.toLocaleString();
   }
