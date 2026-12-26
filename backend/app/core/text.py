@@ -186,6 +186,7 @@ ARABIC_PREFIXES: tuple[tuple[str, str], ...] = (
     ("String should have at most", "النص أطول من المسموح."),
     ("String should have at least", "النص أقصر من المطلوب."),
     ("The file is larger than the", "الملف أكبر من الحد المسموح."),
+    ("The file has more than", "الملف فيه صفوف أكتر من الحد المسموح."),
     ("must be a date in YYYY-MM-DD format", "لازم يكون تاريخ بصيغة YYYY-MM-DD."),
 )
 
