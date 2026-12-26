@@ -6,34 +6,54 @@
 <title>Sign in - DA.HEMA Intelligence</title>
 <link rel="stylesheet" href="/assets/styles.css" />
 <link rel="stylesheet" href="/assets/theme.css" />
+<link rel="stylesheet" href="/assets/auth.css" />
 </head>
 <body>
-<div class="center-page">
-  <div class="auth-card">
-    <a class="brand" href="/"><span class="dot"></span> DA.HEMA Intelligence</a>
-    <h1 data-i18n="login.title">Sign in</h1>
-    <p class="sub" data-i18n="login.sub">Sign in with your email and password.</p>
+<div class="auth-shell">
+  <div class="auth-split">
 
-    <div class="alert error hidden" id="error"></div>
+    <div class="auth-form">
+      <a class="auth-brand" href="/"><span class="dot"></span> DA.HEMA INTELLIGENCE</a>
+      <h1 data-i18n="login.title">Sign in</h1>
+      <p class="sub" data-i18n="login.sub">Sign in with your email and password.</p>
 
-    <form id="login-form" autocomplete="on">
-      <label class="field">
-        <span data-i18n="login.email">Email</span>
-        <input type="email" id="email" name="email" required dir="ltr" autocomplete="username" />
-      </label>
-      <label class="field">
-        <span data-i18n="login.password">Password</span>
-        <input type="password" id="password" name="password" required dir="ltr" autocomplete="current-password" />
-      </label>
-      <button class="btn btn-primary" type="submit" style="width:100%" id="submit" data-i18n="login.submit">Sign in</button>
-    </form>
-    <p style="margin-block-start:14px"><a class="link-quiet" href="/reset" data-i18n="login.forgot">Forgot your password?</a></p>
-    <a class="btn btn-ghost" href="/signup" style="width:100%;margin-block-start:10px" data-i18n="login.create">Create an account</a>
+      <div class="alert error hidden" id="error"></div>
 
-    <p style="margin-block-start:22px;display:flex;justify-content:space-between;align-items:center">
-      <a class="link-quiet" href="/" data-i18n="login.back">Back to the site</a>
-      <button class="btn btn-ghost" id="lang" type="button" style="padding:8px 14px">العربية</button>
-    </p>
+      <form id="login-form" autocomplete="on">
+        <label class="auth-field">
+          <span data-i18n="login.email">Email</span>
+          <span class="auth-input">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
+            <input type="email" id="email" name="email" required dir="ltr" autocomplete="username" placeholder="you@company.com" />
+          </span>
+        </label>
+        <label class="auth-field">
+          <span data-i18n="login.password">Password</span>
+          <span class="auth-input">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+            <input type="password" id="password" name="password" required dir="ltr" autocomplete="current-password" placeholder="••••••••" />
+          </span>
+        </label>
+        <button class="btn btn-primary auth-submit" type="submit" id="submit" data-i18n="login.submit">Sign in</button>
+      </form>
+
+      <div class="auth-links">
+        <a href="/reset" data-i18n="login.forgot">Forgot your password?</a>
+        <a href="/signup" data-i18n="login.create">Create an account</a>
+      </div>
+
+      <div class="auth-foot">
+        <a href="/" data-i18n="login.back">Back to the site</a>
+        <button class="btn btn-ghost lang-btn" id="lang" type="button">العربية</button>
+      </div>
+    </div>
+
+    <aside class="auth-panel" aria-hidden="true">
+      <span class="panel-mark"></span>
+      <h2 data-i18n="login.welcome">Welcome back</h2>
+      <p data-i18n="login.welcomeSub">Your workspace, your files and the decisions waiting for you are where you left them.</p>
+    </aside>
+
   </div>
 </div>
 <script src="/assets/i18n.js"></script>

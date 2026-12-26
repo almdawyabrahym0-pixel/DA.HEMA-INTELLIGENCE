@@ -1,5 +1,7 @@
 window.DAHEMA_I18N = {
   en: {
+    "login.welcome": "Welcome back",
+    "login.welcomeSub": "Your workspace, your files and the decisions waiting for you are where you left them.",
     "nav.platform": "Platform",
     "nav.industries": "Industries",
     "nav.how": "How we build",
@@ -140,6 +142,9 @@ window.DAHEMA_I18N = {
     "app.lang": "العربية"
   },
   ar: {
+  "login.welcome": "أهلاً بعودتك",
+  "login.welcomeSub": "مساحتك وملفاتك والقرارات اللي مستنياك زي ما سيبتهم.",
+
   "quality.replaceFile": "استبدل الملف",
   "exec.dateHint": "التاريخ بصيغة يوم/شهر/سنة",
   "hero.chip": "جديد",
