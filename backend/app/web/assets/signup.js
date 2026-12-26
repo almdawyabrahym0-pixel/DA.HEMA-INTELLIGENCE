@@ -52,6 +52,13 @@
         if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", t("signup.needFields"), "error");
         return;
       }
+      /* The server refuses a bad address too, but a person reading the page
+         should be told before the round trip, in their own language
+         (launch check, item 4). */
+      if (!/^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(email)) {
+        if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", t("signup.badEmail"), "error");
+        return;
+      }
       if (password.length < 10) {
         if (window.DAHEMA_UI) window.DAHEMA_UI.alert("error", t("signup.short"), "error");
         return;
