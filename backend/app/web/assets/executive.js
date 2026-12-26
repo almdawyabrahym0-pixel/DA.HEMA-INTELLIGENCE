@@ -107,6 +107,16 @@
       card.appendChild(node("div", "kpi-name", kpi.name));
       if (!kpi.available) {
         card.appendChild(node("div", "kpi-value faint", t("analytics.unavailable")));
+        /* "Not available" on its own leaves the reader guessing. A file with no
+           revenue column can still have one: mapped, or computed from the
+           quantity and the price on the dataset page (QA item 4). */
+        if (kpi.code === "revenue" || kpi.code === "gross_profit") {
+          var hint = node("div", "kpi-hint muted", t("exec.revenue.hint") + " ");
+          var open = node("a", null, t("plan.compare.openDataset"));
+          open.href = "/app";
+          hint.appendChild(open);
+          card.appendChild(hint);
+        }
       } else {
         card.appendChild(node("div", "kpi-value", number(kpi.value) + (kpi.unit === "percent" ? "%" : "")));
         if (kpi.change_percent !== null && kpi.change_percent !== undefined) {

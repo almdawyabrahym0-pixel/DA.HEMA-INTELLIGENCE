@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import quote
 
 ARABIC: dict[str, str] = {
     # forecast
@@ -240,3 +241,23 @@ ARABIC.update({
     "source not found": "المصدر مش موجود.",
     "webhook not found": "الويب هوك مش موجود.",
 })
+
+
+# --- file downloads ----------------------------------------------------------
+# An HTTP header is latin-1, so a file named in Arabic raised
+# UnicodeEncodeError inside the response and the download answered 500. The
+# name goes in the header twice, the way RFC 5987 says: an ASCII fallback a
+# client can always read, and the real name, percent-encoded as UTF-8. A
+# browser picks the second one, so a report called "تقرير QA - ديسمبر 2026"
+# downloads with its own name.
+def content_disposition(filename: str, fallback: str = "download") -> str:
+    """A Content-Disposition value that survives a non-ASCII file name."""
+
+    name = (filename or "").strip() or fallback
+    stem, dot, extension = name.rpartition(".")
+    if not dot or not stem:
+        stem, extension = name, ""
+    ascii_stem = re.sub(r"[^A-Za-z0-9._-]+", "-", stem.encode("ascii", "ignore").decode())
+    ascii_stem = re.sub(r"-{2,}", "-", ascii_stem).strip("-.")
+    ascii_name = (ascii_stem or fallback) + ("." + extension if extension else "")
+    return 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (ascii_name, quote(name, safe=""))

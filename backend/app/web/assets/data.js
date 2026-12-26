@@ -720,11 +720,42 @@
 
   var MAPPABLE = ["date", "revenue", "units", "stock", "reorder", "cost", "sku", "region"];
 
+  /* How a money column is read. The same rule the server applies: an explicit
+     word in the name decides, and anything else is a line total. Shown beside
+     the mapping so nobody has to guess which reading the figures used. */
+  function basisOf(name) {
+    var lowered = String(name || "").toLowerCase();
+    var total = ["total", "cogs", "line", "amount", "sum", "اجمالي", "إجمالي", "مجموع"];
+    var unit = ["unit", "per unit", "per_unit", "perunit", "each", "price", "سعر", "للوحدة", "للوحده", "الوحدة"];
+    var hasUnit = unit.some(function (word) { return lowered.indexOf(word) !== -1; });
+    var hasTotal = total.some(function (word) { return lowered.indexOf(word) !== -1; });
+    if (hasTotal && lowered.indexOf("unit") === -1) return "total";
+    if (hasUnit) return "per_unit";
+    return "total";
+  }
+
+  function fillColumnSelect(select, columns, preferred) {
+    if (!select) return;
+    select.innerHTML = "";
+    columns.forEach(function (column) {
+      var option = node("option", null, column.name);
+      option.value = column.name;
+      select.appendChild(option);
+    });
+    if (preferred) select.value = preferred;
+  }
+
+  function looksLike(name, words) {
+    var lowered = String(name || "").toLowerCase();
+    return words.some(function (word) { return lowered.indexOf(word) !== -1; });
+  }
+
   function renderMapping(dataset) {
     var grid = document.getElementById("map-grid");
     if (!grid) return;
     grid.innerHTML = "";
     var current = dataset.column_roles || {};
+    var columns = dataset.column_profiles || [];
     MAPPABLE.forEach(function (role) {
       var cell = node("div", "map-cell");
       cell.appendChild(node("span", "map-role", t("data.role." + role)));
@@ -734,15 +765,56 @@
       var none = node("option", null, t("data.map.none"));
       none.value = "";
       select.appendChild(none);
-      (dataset.column_profiles || []).forEach(function (column) {
+      columns.forEach(function (column) {
         var option = node("option", null, column.name);
         option.value = column.name;
         if (current[role] === column.name) option.selected = true;
         select.appendChild(option);
       });
       cell.appendChild(select);
+      if (role === "revenue" || role === "cost") {
+        var hint = node("span", "map-hint muted",
+          t(basisOf(current[role] || "") === "per_unit" ? "data.map.perUnit" : "data.map.lineTotal"));
+        hint.setAttribute("data-basis-for", role);
+        cell.appendChild(hint);
+      }
       grid.appendChild(cell);
     });
+
+    /* Revenue can be computed when the file has a quantity and a price but no
+       revenue column: quantity times price is the line's revenue. */
+    var deriveBox = document.getElementById("map-derive-on");
+    var unitsSelect = document.getElementById("map-derive-units");
+    var priceSelect = document.getElementById("map-derive-price");
+    if (!deriveBox || !unitsSelect || !priceSelect) return;
+    var spec = String(current.revenue || "");
+    var parts = spec.indexOf("*") !== -1 ? spec.split("*") : null;
+    var quantityGuess = (columns.filter(function (column) {
+      return looksLike(column.name, ["quantity", "units", "qty", "sold", "كمية", "وحدات"]);
+    })[0] || {}).name;
+    var priceGuess = (columns.filter(function (column) {
+      return looksLike(column.name, ["price", "سعر"]);
+    })[0] || {}).name;
+    fillColumnSelect(unitsSelect, columns, parts ? parts[0].trim() : quantityGuess);
+    fillColumnSelect(priceSelect, columns, parts ? parts[1].trim() : priceGuess);
+    var hasRevenueColumn = columns.some(function (column) {
+      return looksLike(column.name, ["revenue", "sales", "amount", "income", "ايراد", "إيراد", "مبيعات"]);
+    });
+    deriveBox.checked = parts !== null || (!current.revenue && !hasRevenueColumn && !!(quantityGuess && priceGuess));
+  }
+
+  function refreshBasisHints() {
+    var grid = document.getElementById("map-grid");
+    if (!grid) return;
+    var selects = grid.querySelectorAll("select[data-role]");
+    for (var index = 0; index < selects.length; index += 1) {
+      var role = selects[index].getAttribute("data-role");
+      if (role !== "revenue" && role !== "cost") continue;
+      var hint = grid.querySelector('[data-basis-for="' + role + '"]');
+      if (hint) {
+        hint.textContent = t(basisOf(selects[index].value) === "per_unit" ? "data.map.perUnit" : "data.map.lineTotal");
+      }
+    }
   }
 
   function applyFill() {
@@ -782,6 +854,16 @@
     for (var index = 0; index < selects.length; index += 1) {
       var role = selects[index].getAttribute("data-role");
       if (selects[index].value) mapping[role] = selects[index].value;
+    }
+    /* A computed revenue replaces whatever column was chosen for it: the file
+       has no revenue column, so quantity times price is the revenue. */
+    var deriveBox = document.getElementById("map-derive-on");
+    if (deriveBox && deriveBox.checked) {
+      var units = document.getElementById("map-derive-units");
+      var price = document.getElementById("map-derive-price");
+      if (units && price && units.value && price.value) {
+        mapping.revenue = units.value + "*" + price.value;
+      }
     }
     fetch("/api/v1/data/datasets/" + state.current.id + "/mapping", {
       method: "POST",
@@ -1047,6 +1129,18 @@
     if (fillButton) fillButton.addEventListener("click", applyFill);
     var mapButton = document.getElementById("map-save");
     if (mapButton) mapButton.addEventListener("click", saveMapping);
+    var mapGrid = document.getElementById("map-grid");
+    if (mapGrid) mapGrid.addEventListener("change", refreshBasisHints);
+    var deriveBox = document.getElementById("map-derive-on");
+    var deriveUnits = document.getElementById("map-derive-units");
+    var derivePrice = document.getElementById("map-derive-price");
+    function syncDerive() {
+      var on = !!(deriveBox && deriveBox.checked);
+      if (deriveUnits) deriveUnits.disabled = !on;
+      if (derivePrice) derivePrice.disabled = !on;
+    }
+    if (deriveBox) deriveBox.addEventListener("change", syncDerive);
+    syncDerive();
     loadDatasets();
     loadOverview();
     warnAboutStorage();

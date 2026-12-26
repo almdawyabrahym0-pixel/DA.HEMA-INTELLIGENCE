@@ -42,8 +42,27 @@
     return match ? decodeURIComponent(match[1]) : "";
   }
   function alertBox(message, kind) {
-    if (window.DAHEMA_UI && window.DAHEMA_UI.toast && (kind === "ok" || kind === "good")) window.DAHEMA_UI.toast(message, "ok");
+    if (window.DAHEMA_UI && window.DAHEMA_UI.toast) {
+      window.DAHEMA_UI.toast(message, kind === "error" || kind === "bad" ? "error" : "ok");
+    }
     if (window.DAHEMA_UI) window.DAHEMA_UI.alert("plan-alert", message, kind);
+  }
+
+  /* An error about the comparison belongs next to the comparison. The page
+     banner sits at the top, off-screen from the scenarios panel, so a refused
+     comparison read as a button that did nothing (QA item 4). */
+  function comparisonError(message) {
+    var box = document.getElementById("s-compare");
+    if (!box) return;
+    box.innerHTML = "";
+    var note = document.createElement("div");
+    note.className = "alert error";
+    note.textContent = message + " ";
+    var link = document.createElement("a");
+    link.href = "/app";
+    link.textContent = label("plan.compare.openDataset", "Open the dataset page");
+    note.appendChild(link);
+    box.appendChild(note);
   }
   function api(path, options) {
     var settings = options || {};
@@ -254,8 +273,15 @@
           var other = scenarios.filter(function (item) { return item.id !== scenario.id; })[0];
           if (!other) { alertBox(label("plan.compare.needSecond", "Save a second scenario to compare against."), "error"); return; }
           api("/api/v1/optimize/scenarios/compare?left=" + scenario.id + "&right=" + other.id)
-            .then(function (result) { renderComparison(result); })
-            .catch(function (error) { alertBox(error.message, "error"); });
+            .then(function (result) {
+              renderComparison(result);
+              if (window.DAHEMA_UI) window.DAHEMA_UI.alert("plan-alert", "", "info");
+            })
+            .catch(function (error) {
+              comparisonError(phrase("plan.compare.error", "The comparison could not be computed: {message}",
+                { message: error.message }));
+              alertBox(error.message, "error");
+            });
         });
         actions.appendChild(compare);
 

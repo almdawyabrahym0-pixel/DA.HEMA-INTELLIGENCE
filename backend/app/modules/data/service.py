@@ -1022,6 +1022,7 @@ def set_mapping(
     """Store which column plays which business role for this dataset."""
 
     from app.modules.analytics.kpis import MAPPABLE_ROLES
+    from app.modules.analytics.measures import MONEY_ROLES, parse_derived, split_override
 
     enforce_permission(session, principal, "data.import", entity_type="dataset")
     dataset = get_dataset(session, principal, dataset_id)
@@ -1035,10 +1036,30 @@ def set_mapping(
             )
         if column_name is None or str(column_name).strip() == "":
             continue
-        if str(column_name) not in names:
+        # A money role may be computed ("quantity*unit_price") and either money
+        # role may have its reading forced ("unit:cost"), because a file can
+        # name its columns anything and can leave revenue out entirely.
+        _forced, name = split_override(str(column_name))
+        derived = parse_derived(name)
+        if derived is not None:
+            if role not in MONEY_ROLES:
+                raise DataError(
+                    "invalid_role",
+                    "Only " + " and ".join(MONEY_ROLES) + " can be computed from two columns.",
+                )
+            left, right = derived
+            for part in (left, right):
+                if part not in names:
+                    raise DataError(
+                        "column_not_found",
+                        "This dataset has no column called '" + part + "'.",
+                    )
+            clean[role] = str(column_name)
+            continue
+        if name not in names:
             raise DataError(
                 "column_not_found",
-                "This dataset has no column called '" + str(column_name) + "'.",
+                "This dataset has no column called '" + str(name) + "'.",
             )
         clean[role] = str(column_name)
 

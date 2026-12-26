@@ -16,6 +16,7 @@ from app.modules.data.service import DatasetNotFoundError
 from app.modules.identity.access import Principal
 from app.modules.reports import service
 from app.modules.reports.service import ReportNotFoundError
+from app.core.text import content_disposition
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -154,7 +155,7 @@ def download_csv(
     return Response(
         content=content,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )
 
 
@@ -171,7 +172,7 @@ def download_xlsx(
     return Response(
         content=content,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )
 
 
@@ -188,7 +189,7 @@ def download_pdf(
     return Response(
         content=content,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )
 
 
@@ -216,7 +217,7 @@ def download_eml(
     return Response(
         content=content,
         media_type="message/rfc822",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )
 
 

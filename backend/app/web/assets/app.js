@@ -73,6 +73,19 @@
     }
     var button = document.getElementById("lang");
     if (button) button.textContent = current === "ar" ? "English" : "العربية";
+    /* A native date field shows its format in the browser's own locale, which
+       put mm/dd/yyyy inside an Arabic page. The element's language is set to
+       match the page, and a line beside the fields says how they read, so the
+       format is never a guess (QA item 5). */
+    var dates = document.querySelectorAll('input[type="date"]');
+    for (var k = 0; k < dates.length; k += 1) {
+      if (current === "ar") dates[k].setAttribute("lang", "ar-EG");
+      else dates[k].removeAttribute("lang");
+    }
+    var hints = document.querySelectorAll("[data-date-hint]");
+    for (var h = 0; h < hints.length; h += 1) {
+      hints[h].textContent = current === "ar" ? t("analytics.dateHint") : "";
+    }
     if (page === "home") renderIndustries();
   }
 
@@ -93,7 +106,17 @@
     var next = lang() === "ar" ? "en" : "ar";
     document.cookie = "dahema_lang=" + next + "; path=/; max-age=31536000; samesite=lax";
     applyLanguage();
-    saveLanguage(next);
+    /* Cards, tables and charts are built once, in the language that was
+       active when the page loaded. Translating only the static labels left
+       the overview's cards in the old language until a manual reload, so the
+       switch saves the preference and then starts the page again. The public
+       landing page re-renders in place, so it is not reloaded. */
+    if (page === "home") {
+      saveLanguage(next);
+      return;
+    }
+    saveLanguage(next).then(function () { window.location.reload(); },
+      function () { window.location.reload(); });
   }
 
   /* The switch used to change only the cookie while the server kept its own
@@ -101,7 +124,7 @@
      back in the other language. Saving here makes the preference the one
      source of truth, so the two can never disagree (BUG-QA-003). */
   function saveLanguage(next) {
-    fetch("/api/v1/me/preferences", {
+    return fetch("/api/v1/me/preferences", {
       headers: { Accept: "application/json" },
       credentials: "same-origin",
       cache: "no-store"

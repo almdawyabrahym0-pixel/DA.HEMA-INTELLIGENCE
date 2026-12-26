@@ -12,6 +12,7 @@ from app.api.deps import get_db, require_permission
 from app.modules.decisions.service import DecisionError
 from app.modules.execution.orders import OrderNotFoundError, as_dict, confirm, to_eml
 from app.modules.identity.access import Principal
+from app.core.text import content_disposition
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -65,5 +66,5 @@ def download(
     return Response(
         content=payload,
         media_type="message/rfc822",
-        headers={"Content-Disposition": 'attachment; filename="' + filename + '"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )
