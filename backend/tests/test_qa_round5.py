@@ -519,7 +519,11 @@ def test_the_zone_list_follows_the_page_language(api_client, session):
     sign_in_for_pages(api_client, session)
     page = api_client.get("/settings").text
     assert 'data-ar="القاهرة"' in page
-    assert "applyZoneLabels" in _asset(api_client, "settings.js")
+    script = _asset(api_client, "settings.js")
+    assert "applyZoneLabels" in script
+    assert 'document.documentElement.lang === "ar"' in script, (
+        "the zone labels follow the page, not a stale cookie"
+    )
 
 
 def test_the_order_state_and_the_model_names_are_words(api_client):

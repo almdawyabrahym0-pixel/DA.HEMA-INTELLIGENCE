@@ -29,7 +29,10 @@
   function applyZoneLabels() {
     var select = document.getElementById("timezone");
     if (!select) return;
-    var arabic = lang() === "ar";
+    /* The page's own direction is the truth here: this runs before the
+       preferences arrive, and a stale cookie made an English page show Arabic
+       zone names (final review, item 9). */
+    var arabic = document.documentElement.lang === "ar";
     Array.prototype.forEach.call(select.options, function (option) {
       var ar = option.getAttribute("data-ar");
       if (!ar) return;
@@ -105,6 +108,8 @@
         if (who && principal) who.textContent = principal.email + " · " + principal.role;
       });
     load();
+    /* The zone names follow the page's direction as soon as it is known. */
+    applyZoneLabels();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
