@@ -298,6 +298,7 @@ def compute_kpis(
         available: bool = True,
         unit: str = "number",
         warning: str | None = None,
+        reason: str | None = None,
     ) -> None:
         kpis.append(
             {
@@ -307,6 +308,7 @@ def compute_kpis(
                 "formula": localise(formula, lang),
                 "value": None if value is None else round(value, 2),
                 "unit": unit,
+                "reason": reason,
                 "columns_used": used,
                 "available": available and value is not None,
                 "warning": localise(warning, lang) if warning else None,
@@ -350,6 +352,7 @@ def compute_kpis(
             [],
             available=False,
             unit="money",
+            reason="revenue_column",
         )
 
     if revenue is not None and cost is not None:
@@ -444,6 +447,7 @@ def compute_kpis(
             [],
             available=False,
             unit="money",
+            reason="cost_column" if revenue is not None else "revenue_column",
         )
 
     if units is not None:

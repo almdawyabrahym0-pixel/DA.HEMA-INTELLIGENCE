@@ -134,7 +134,12 @@ def _summary(dataset, run) -> DatasetSummary:
         name=dataset.name,
         source_filename=dataset.source_filename,
         sheet_name=dataset.sheet_name,
-        rows=dataset.row_count,
+        rows=max(
+            0,
+            dataset.row_count
+            - int(report.get("duplicate_rows", 0))
+            - sum(1 for issue in (report.get("issues") or []) if issue.get("code") == "totals_row"),
+        ),
         columns=dataset.column_count,
         byte_size=dataset.byte_size,
         status=dataset.status,
@@ -908,6 +913,8 @@ class KpiBody(BaseModel):
     # A sentence when the figure looks like a reading mistake rather than a
     # result (a 99.9% margin means the cost was summed, not multiplied).
     warning: str | None = None
+    # Which column is missing, so the card can name the real gap.
+    reason: str | None = None
 
 
 class SeriesPoint(BaseModel):

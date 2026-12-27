@@ -111,7 +111,8 @@
            revenue column can still have one: mapped, or computed from the
            quantity and the price on the dataset page (QA item 4). */
         if (kpi.code === "revenue" || kpi.code === "gross_profit") {
-          var hint = node("div", "kpi-hint muted", t("exec.revenue.hint") + " ");
+          var why = kpi.reason === "cost_column" ? "exec.hint.cost_column" : "exec.hint.revenue_column";
+          var hint = node("div", "kpi-hint muted", t(why) + " ");
           var open = node("a", null, t("plan.compare.openDataset"));
           open.href = "/app";
           hint.appendChild(open);
