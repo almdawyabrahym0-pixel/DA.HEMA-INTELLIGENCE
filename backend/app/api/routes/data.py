@@ -127,19 +127,17 @@ class DashboardResponse(BaseModel):
     trend: list[TrendPoint]
 
 
-def _summary(dataset, run) -> DatasetSummary:
+def _summary(session: Session, dataset, run) -> DatasetSummary:
     report = (run.report if run else None) or {}
     return DatasetSummary(
         id=str(dataset.id),
         name=dataset.name,
         source_filename=dataset.source_filename,
         sheet_name=dataset.sheet_name,
-        rows=max(
-            0,
-            dataset.row_count
-            - int(report.get("duplicate_rows", 0))
-            - sum(1 for issue in (report.get("issues") or []) if issue.get("code") == "totals_row"),
-        ),
+        # The rows a reader can count, counted from the rows that are stored
+        # now: a cleaning run rewrites them, and the newest import report can
+        # still describe the file as it arrived (27 Dec 2026).
+        rows=service.countable_rows(session, dataset),
         columns=dataset.column_count,
         byte_size=dataset.byte_size,
         status=dataset.status,
@@ -151,7 +149,7 @@ def _summary(dataset, run) -> DatasetSummary:
 
 
 def _detail(session: Session, dataset, run) -> DatasetDetail:
-    summary = _summary(dataset, run)
+    summary = _summary(session, dataset, run)
     report = (run.report if run else None) or {}
     columns = [
         ColumnBody(
@@ -361,7 +359,7 @@ def list_datasets(
     datasets = service.list_datasets(session, principal, limit=limit)
     return DatasetListResponse(
         count=len(datasets),
-        datasets=[_summary(dataset, service.latest_run(session, dataset)) for dataset in datasets],
+        datasets=[_summary(session, dataset, service.latest_run(session, dataset)) for dataset in datasets],
     )
 
 

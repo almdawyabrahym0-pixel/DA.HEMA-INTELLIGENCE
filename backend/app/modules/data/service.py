@@ -463,6 +463,27 @@ def columns_for(session: Session, dataset: Dataset) -> list[DatasetColumn]:
     return list(session.scalars(statement))
 
 
+def countable_rows(session: Session, dataset: Dataset) -> int:
+    """How many of the dataset's stored rows are data.
+
+    The file's own totals row and any exact duplicate are not counted, so this
+    is the number every page shows. It is counted from the rows that are stored
+    now, not from the import report, which describes the file as it arrived.
+    """
+
+    columns = columns_for(session, dataset)
+    stored = [
+        list(row.values)
+        for row in session.scalars(
+            select(DatasetRow)
+            .where(DatasetRow.dataset_id == dataset.id)
+            .order_by(DatasetRow.row_number)
+        )
+    ]
+    kept, _reasons = counted_rows(stored, columns)
+    return len(kept)
+
+
 def dashboard(session: Session, principal: Principal, dataset_id: uuid.UUID) -> dict[str, Any]:
     """Aggregate the stored rows into numbers the dashboard can show.
 
