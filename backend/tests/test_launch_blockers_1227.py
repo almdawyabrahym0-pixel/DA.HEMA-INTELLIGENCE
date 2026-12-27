@@ -362,3 +362,5 @@ def test_the_sign_in_panel_carries_a_soft_brand_watermark(api_client):
     narrow = css[css.index("@media (max-width: 860px)") :]
     assert ".auth-panel .panel-watermark" in narrow
     assert "font-size: 24px" in narrow
+    # One word on a phone: the second line would only be cut off by the strip.
+    assert ".auth-panel .panel-watermark em { display: none; }" in narrow

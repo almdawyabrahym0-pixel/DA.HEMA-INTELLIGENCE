@@ -321,7 +321,9 @@
     color: rgba(90, 33, 0, 0.17);
     filter: blur(0.8px);
   }
-  .auth-panel .panel-watermark em { font-size: 0.38em; letter-spacing: 0.12em; }
+  /* One word on a phone: the strip is too short for two lines, and a second
+     line would only be cut off. */
+  .auth-panel .panel-watermark em { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
