@@ -32,7 +32,7 @@ pydantic==2.14.4
 pydantic_core==2.50.5
 pytest==9.2.0
 python-dotenv==1.2.4
-python-multipart==0.0.20
+python-multipart==0.0.31
 starlette==1.7.0
 tomli==2.5.0
 typing-inspection==0.4.5
