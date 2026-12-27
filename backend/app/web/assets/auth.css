@@ -532,9 +532,9 @@
 }
 .auth-panel[data-panel="D1"] .art-merge svg,
 .auth-panel[data-panel="D2"] .art-area svg {
-  height: 44%;
+  height: 40%;
   width: auto;
-  inset-inline: 22px;
+  inset-inline: 34px;
 }
 .auth-panel[data-panel="D2"] .art-merge { display: none; }
 .auth-panel[data-panel="D2"] .art-area { display: block; }
