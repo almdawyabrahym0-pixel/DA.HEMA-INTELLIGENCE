@@ -180,3 +180,15 @@ def test_arabic_columns_are_mapped_automatically(api_client, owner_headers):
     assert detected.get("units") == "الكمية"
     assert detected.get("date") == "التاريخ"
     assert detected.get("region") == "الفرع"
+
+
+def test_the_dashboard_reads_the_date_column_the_engine_reads(api_client, owner_headers):
+    """A date column holding two formats is "mixed", but it is still the date."""
+
+    dataset = _upload(api_client, owner_headers)
+    body = api_client.get(
+        "/api/v1/data/datasets/%s/dashboard" % dataset["id"], headers=owner_headers
+    ).json()
+    assert body["date_column"] == "التاريخ"
+    assert body["trend"], "a file with dates must draw a monthly trend"
+    assert body["trend"][0]["period"] == "2026-11"

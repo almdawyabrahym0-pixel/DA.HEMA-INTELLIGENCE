@@ -492,8 +492,9 @@ def dashboard(session: Session, principal: Principal, dataset_id: uuid.UUID) -> 
     # the column the trend measures does not change.
     from app.modules.optimization.service import _resolve_roles
 
-    for role_name in _resolve_roles(columns, dataset.column_roles or None).values():
-        column = next((c for c in columns if c.name == role_name), None)
+    _roles = _resolve_roles(columns, dataset.column_roles or None)
+    for role_name in ("revenue", "units", "cost"):
+        column = next((c for c in columns if c.name == _roles.get(role_name)), None)
         if column is not None and column not in numeric_columns:
             numeric_columns.append(column)
     date_columns = [c for c in columns if c.detected_type == "date"]
@@ -501,10 +502,10 @@ def dashboard(session: Session, principal: Principal, dataset_id: uuid.UUID) -> 
     # is detected as "mixed", yet the engine still reads it as the date. The
     # dashboard said "no date column" while the analytics page drew a monthly
     # trend from that very column (27 Dec 2026).
-    for role_name in _resolve_roles(columns, dataset.column_roles or None).values():
-        column = next((c for c in columns if c.name == role_name), None)
-        if column is not None and column not in date_columns and column not in numeric_columns:
-            date_columns.append(column)
+    date_name = _roles.get("date")
+    date_column_used = next((c for c in columns if c.name == date_name), None)
+    if date_column_used is not None and date_column_used not in date_columns:
+        date_columns.append(date_column_used)
     text_columns = [c for c in columns if c.detected_type in {"text", "boolean"}]
 
     totals: dict[str, float] = {}
