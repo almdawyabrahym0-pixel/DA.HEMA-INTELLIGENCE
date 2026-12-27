@@ -266,66 +266,150 @@
   .auth-input { transition: none; }
 }
 
-/* ---------- the brand behind the panel ---------- */
-/* A watermark, not a headline: the panel used to be a flat orange shape with
-   three lines of text floating in it. The brand now sits behind that text,
-   large, soft and low-contrast, so the panel has depth without competing with
-   "Welcome back" or the paragraph under it. The text keeps full contrast
-   because the watermark is behind it and never crosses it at high opacity. */
-.auth-panel { overflow: hidden; }
+/* ---------- the identity panel ---------- */
+/* Three treatments of the same panel, switched by one attribute:
+     data-panel="v1"  a dark data panel: dot grid, a rising line, the monogram
+     data-panel="v2"  the orange panel with geometry and the brand set large
+     data-panel="v3"  a dark panel with an abstract chart and a one-line claim
+   Every colour is a brand token: --electric (#ff6a00, the logo orange) and
+   --navy-900 (#08080a, the site black). Nothing else is introduced, and the
+   panel stays a background: the words keep their full contrast on top. */
 
-.auth-panel .panel-watermark {
+.auth-panel { overflow: hidden; }
+.auth-panel > * { position: relative; z-index: 1; }
+
+.panel-art {
   position: absolute;
-  inset-block-end: 18px;
-  inset-inline-start: 6px;
+  inset: 0;
   z-index: 0;
+  display: none;
+  pointer-events: none;
+}
+.panel-art svg { position: absolute; inset-inline: 0; inset-block-end: 0; width: 100%; height: 46%; display: block; }
+
+/* v1 and v3 sit on the site black, with the logo orange as the only light. */
+.auth-panel[data-panel="v1"],
+.auth-panel[data-panel="v3"] {
+  background:
+    radial-gradient(120% 85% at 88% 2%, rgba(255, 106, 0, 0.17), transparent 62%),
+    linear-gradient(165deg, #0d0c0b 0%, var(--navy-900, #08080a) 58%, #050505 100%);
+}
+.auth-panel[data-panel="v1"] h2,
+.auth-panel[data-panel="v3"] h2 { color: var(--text, #f4f2f0); }
+.auth-panel[data-panel="v1"] p,
+.auth-panel[data-panel="v3"] p { color: rgba(244, 242, 240, 0.72); }
+.auth-panel[data-panel="v1"] .panel-mark,
+.auth-panel[data-panel="v3"] .panel-mark { background: var(--electric, #ff6a00); }
+
+/* v1: dot grid that fades out under the words, and a rising line */
+.auth-panel[data-panel="v1"] .art-grid {
+  display: block;
+  background-image: radial-gradient(rgba(255, 106, 0, 0.30) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.15) 70%, transparent 92%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.15) 70%, transparent 92%);
+}
+
+/* v2: the orange panel, with slow concentric rings and the brand set large */
+.auth-panel[data-panel="v2"] .art-waves {
+  display: block;
+  background: repeating-radial-gradient(
+    circle at 8% 112%,
+    rgba(255, 255, 255, 0.13) 0 1.5px,
+    transparent 1.5px 46px
+  );
+}
+.panel-brand-bleed { display: none; }
+.auth-panel[data-panel="v2"] .panel-brand-bleed {
   display: flex;
   flex-direction: column;
-  gap: 0.02em;
-  margin: 0;
-  font-size: clamp(40px, 4.6vw, 70px);
+  position: absolute;
+  inset-inline-start: 24px;
+  inset-block-end: 24px;
+  z-index: 0;
+  font-size: clamp(30px, 3.6vw, 56px);
   font-weight: 800;
-  line-height: 0.9;
-  letter-spacing: -0.035em;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
   text-transform: uppercase;
-  color: rgba(90, 33, 0, 0.20);
-  filter: blur(1.4px);
-  white-space: nowrap;
+  color: rgba(26, 13, 2, 0.20);
+  filter: blur(0.6px);
   pointer-events: none;
-  user-select: none;
 }
-.auth-panel .panel-watermark em {
+.auth-panel[data-panel="v2"] .panel-brand-bleed em {
   font-style: normal;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  font-size: 0.42em;
-  color: rgba(90, 33, 0, 0.17);
+  font-size: 0.34em;
+  letter-spacing: 0.18em;
+  color: rgba(26, 13, 2, 0.18);
 }
-/* Everything the reader came for sits above the watermark. */
-.auth-panel > *:not(.panel-watermark) {
+
+/* v3: bars and a line, the logo orange on the site black */
+.auth-panel[data-panel="v3"] .art-bars { display: block; }
+.auth-panel[data-panel="v3"] .art-bars svg rect { fill: var(--electric, #ff6a00); }
+
+/* the monogram: the logo's letters and its orange dot, never a photograph */
+.panel-id {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 22px;
+}
+.panel-monogram {
   position: relative;
-  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 106, 0, 0.55);
+  background: rgba(255, 106, 0, 0.12);
+  color: var(--text, #f4f2f0);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.panel-monogram::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 9px;
+  inset-inline-end: 9px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--electric, #ff6a00);
+  box-shadow: 0 0 8px rgba(255, 106, 0, 0.9);
+}
+.panel-id-text { display: flex; flex-direction: column; gap: 3px; }
+.panel-name { font-size: 13px; font-weight: 600; color: var(--text, #f4f2f0); }
+.panel-role {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 106, 0, 0.85);
+}
+.auth-panel[data-panel="v1"] .panel-id { display: flex; }
+
+.panel-tagline { display: none; }
+.auth-panel[data-panel="v3"] .panel-tagline {
+  display: block;
+  margin-block-start: 18px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 106, 0, 0.9);
 }
 
 @media (max-width: 860px) {
-  /* The phone panel is a strip, not a column: the watermark moves to the far
-     end of it, smaller and fully inside, so it reads as a mark and not as a
-     word that got cut off. */
-  .auth-panel .panel-watermark {
-    inset-block-end: 10px;
-    inset-block-start: auto;
-    inset-inline-start: auto;
-    inset-inline-end: 18px;
-    align-items: flex-end;
-    font-size: 24px;
-    color: rgba(90, 33, 0, 0.17);
-    filter: blur(0.8px);
-  }
-  /* One word on a phone: the strip is too short for two lines, and a second
-     line would only be cut off. */
-  .auth-panel .panel-watermark em { display: none; }
+  /* The phone panel is a strip: the artwork is noise at that height, so only
+     the words and a small monogram stay. */
+  .panel-art,
+  .panel-brand-bleed,
+  .panel-tagline { display: none !important; }
+  .auth-panel[data-panel="v1"] .panel-id { display: none; }
+  .auth-panel .panel-mark { width: 26px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-panel .panel-watermark { filter: none; }
+  .panel-art svg { transition: none; }
 }
+

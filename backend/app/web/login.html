@@ -10,9 +10,9 @@
 <meta name="theme-color" content="#08080a" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title data-i18n="title.login">Sign in - DA.HEMA Intelligence</title>
-<link rel="stylesheet" href="/assets/styles.css?v=14" />
-<link rel="stylesheet" href="/assets/theme.css?v=14" />
-<link rel="stylesheet" href="/assets/auth.css?v=14" />
+<link rel="stylesheet" href="/assets/styles.css?v=15" />
+<link rel="stylesheet" href="/assets/theme.css?v=15" />
+<link rel="stylesheet" href="/assets/auth.css?v=15" />
 </head>
 <body>
 <div class="auth-shell">
@@ -54,18 +54,55 @@
       </div>
     </div>
 
-    <aside class="auth-panel" aria-hidden="true">
-      <span class="panel-watermark">DA.HEMA<em>INTELLIGENCE</em></span>
+    <!-- The identity panel. data-panel picks one of three treatments:
+         v1 dark data panel, v2 orange geometry, v3 dark chart. One line here
+         switches which one the site serves. Everything is CSS and inline SVG,
+         so the page downloads nothing extra. -->
+    <aside class="auth-panel" data-panel="v1" aria-hidden="true">
+
+      <span class="panel-art art-grid" aria-hidden="true">
+        <svg viewBox="0 0 320 220" preserveAspectRatio="none" focusable="false">
+          <polyline points="0,182 40,160 80,168 120,126 160,138 200,94 240,104 280,62 320,70" fill="none" stroke="#ff6a00" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".75"/>
+          <polyline points="0,198 40,190 80,194 120,172 160,178 200,152 240,158 280,134 320,140" fill="none" stroke="#ff6a00" stroke-width="1" stroke-dasharray="3 5" opacity=".45"/>
+        </svg>
+      </span>
+
+      <span class="panel-art art-waves" aria-hidden="true">
+        <span class="panel-brand-bleed">DA.HEMA<em>INTELLIGENCE</em></span>
+      </span>
+
+      <span class="panel-art art-bars" aria-hidden="true">
+        <svg viewBox="0 0 320 200" preserveAspectRatio="none" focusable="false">
+          <rect x="8"   y="132" width="26" height="68"  rx="3" opacity=".30"/>
+          <rect x="52"  y="108" width="26" height="92"  rx="3" opacity=".42"/>
+          <rect x="96"  y="122" width="26" height="78"  rx="3" opacity=".34"/>
+          <rect x="140" y="84"  width="26" height="116" rx="3" opacity=".55"/>
+          <rect x="184" y="96"  width="26" height="104" rx="3" opacity=".45"/>
+          <rect x="228" y="58"  width="26" height="142" rx="3" opacity=".70"/>
+          <rect x="272" y="70"  width="26" height="130" rx="3" opacity=".58"/>
+          <polyline points="21,128 65,104 109,118 153,80 197,92 241,54 285,66" fill="none" stroke="#ff6a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+        </svg>
+      </span>
+
+      <span class="panel-id">
+        <span class="panel-monogram">DA</span>
+        <span class="panel-id-text">
+          <span class="panel-name">Ibrahim Al-Maadawi</span>
+          <span class="panel-role" data-i18n="login.role">Data Analyst</span>
+        </span>
+      </span>
+
       <span class="panel-mark"></span>
       <h2 data-i18n="login.welcome">Welcome back</h2>
       <p data-i18n="login.welcomeSub">Your workspace, your files and the decisions waiting for you are where you left them.</p>
+      <span class="panel-tagline" data-i18n="login.tagline">Decisions from your own data.</span>
     </aside>
 
   </div>
 </div>
-<script src="/assets/i18n.js?v=14"></script>
-<script src="/assets/ui.js?v=14"></script>
+<script src="/assets/i18n.js?v=15"></script>
+<script src="/assets/ui.js?v=15"></script>
 <script>window.DAHEMA_PAGE = "login";</script>
-<script src="/assets/app.js?v=14"></script>
+<script src="/assets/app.js?v=15"></script>
 </body>
 </html>

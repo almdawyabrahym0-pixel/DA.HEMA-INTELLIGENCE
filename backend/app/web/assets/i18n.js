@@ -2239,6 +2239,8 @@ Object.assign(window.DAHEMA_I18N["ar"], {
   var extra = {
     en: {
       "nav.menu": "Open the menu",
+      "login.role": "Data Analyst",
+      "login.tagline": "Decisions from your own data.",
       "nav.menu.close": "Close the menu",
       "hero.title": "For teams that still run on spreadsheets: decisions your own data can defend.",
       "hero.body": "Import the sales, stock and purchasing files you already keep. DA.HEMA Intelligence forecasts what is coming, computes the best action inside your real limits, and puts it in front of a named person to approve.",
@@ -2298,6 +2300,8 @@ Object.assign(window.DAHEMA_I18N["ar"], {
     },
     ar: {
       "nav.menu": "افتح القائمة",
+      "login.role": "محلل بيانات",
+      "login.tagline": "قرارات من بياناتك انت.",
       "nav.menu.close": "اقفل القائمة",
       "hero.title": "لمن لسه بيدير شغله على الإكسل: قرارات من بياناتك تقدر تدافع عنها.",
       "hero.body": "ارفع ملفات المبيعات والمخزون والمشتريات اللي عندك بالفعل. DA.HEMA Intelligence يتوقع الجاي، ويحسب أفضل تصرف داخل حدودك الحقيقية، ويعرضه على شخص محدد يعتمده.",

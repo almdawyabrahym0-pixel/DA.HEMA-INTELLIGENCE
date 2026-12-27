@@ -343,24 +343,32 @@ def test_a_wide_table_says_it_scrolls_sideways(api_client):
 
 
 # --------------------------------------------------------------------------
-# 9. The brand sits behind the sign-in panel, not on top of its words
+# 9. The sign-in panel carries the brand identity, in three switchable variants
 # --------------------------------------------------------------------------
 
 
-def test_the_sign_in_panel_carries_a_soft_brand_watermark(api_client):
+def test_the_sign_in_panel_offers_three_identity_treatments(api_client):
     page = api_client.get("/login").text
-    assert 'class="panel-watermark"' in page
-    assert "DA.HEMA" in page
+    assert 'data-panel="v1"' in page, "one line picks the treatment the site serves"
+    for art in ("art-grid", "art-waves", "art-bars"):
+        assert art in page
+    assert 'class="panel-monogram"' in page
+    assert "Ibrahim Al-Maadawi" in page
+    assert 'data-i18n="login.role"' in page
+    # No photograph of him anywhere: the monogram is the identity mark.
+    assert "<img" not in page.split("<aside")[1]
+
+
+def test_the_panel_uses_the_logo_colours_and_stays_behind_the_words(api_client):
     css = api_client.get("/assets/auth.css").text
-    block = css[css.index(".auth-panel .panel-watermark") :]
-    assert "position: absolute" in block[:400]
-    assert "blur(" in block[:900], "the watermark is soft, not a second headline"
-    assert "z-index: 0" in block[:900]
-    # The words the reader came for sit above it.
-    assert ".auth-panel > *:not(.panel-watermark)" in css
-    # And it is smaller on a phone, where the panel is only a strip.
-    narrow = css[css.index("@media (max-width: 860px)") :]
-    assert ".auth-panel .panel-watermark" in narrow
-    assert "font-size: 24px" in narrow
-    # One word on a phone: the second line would only be cut off by the strip.
-    assert ".auth-panel .panel-watermark em { display: none; }" in narrow
+    panel = css[css.index("/* ---------- the identity panel ---------- */") :]
+    assert "var(--electric" in panel, "the orange is the logo's own token"
+    assert "var(--navy-900" in panel, "the dark is the site's own black"
+    # Invented oranges are not allowed to creep back in.
+    assert "#ff8a1e" not in panel
+    assert "z-index: 0" in panel
+    assert ".auth-panel > * { position: relative; z-index: 1; }" in panel
+    # On a phone the panel is a strip: the artwork steps aside.
+    narrow = panel[panel.index("@media (max-width: 860px)") :]
+    assert ".panel-art," in narrow
+    assert "display: none !important" in narrow
