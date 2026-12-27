@@ -84,6 +84,13 @@
       },
       { rootMargin: "0px 0px -6% 0px", threshold: 0.06 }
     );
+    /* The hero is the first screen, so it is revealed on load instead of on an
+       intersection. At 1280x720 the action row sits a few pixels under the
+       sweep line, so the primary button stayed at opacity 0 on a window where
+       the visitor may never scroll (visitor round 2). The stagger still plays
+       from each element's own --d delay. */
+    [].slice.call(doc.querySelectorAll(".hero [data-reveal]")).forEach(reveal);
+
     revealables.forEach(function (el) {
       observer.observe(el);
     });

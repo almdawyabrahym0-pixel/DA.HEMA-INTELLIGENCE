@@ -108,3 +108,12 @@ def test_the_hero_copy_clears_the_arc_on_a_laptop(api_client):
     # and it must not touch the phone hero
     media_at = css.rindex("@media (min-width: 761px)", 0, rule_at)
     assert media_at != -1
+
+
+def test_the_hero_is_revealed_without_waiting_for_a_scroll(api_client):
+    """At 1280x720 the action row sat just under the sweep line: opacity 0."""
+
+    script = api_client.get("/assets/landing.js").text
+    assert '.hero [data-reveal]' in script
+    hero_reveal = script[script.index('.hero [data-reveal]') :]
+    assert "reveal" in hero_reveal[:80]
