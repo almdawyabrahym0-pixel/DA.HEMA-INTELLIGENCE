@@ -10,9 +10,9 @@
 <meta name="theme-color" content="#08080a" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title data-i18n="title.login">Sign in - DA.HEMA Intelligence</title>
-<link rel="stylesheet" href="/assets/styles.css?v=28" />
-<link rel="stylesheet" href="/assets/theme.css?v=28" />
-<link rel="stylesheet" href="/assets/auth.css?v=28" />
+<link rel="stylesheet" href="/assets/styles.css?v=29" />
+<link rel="stylesheet" href="/assets/theme.css?v=29" />
+<link rel="stylesheet" href="/assets/auth.css?v=29" />
 </head>
 <body>
 <div class="auth-shell">
@@ -226,6 +226,15 @@
               <stop offset="0.6" stop-color="#ff6a00" stop-opacity="0.9"/>
               <stop offset="1" stop-color="#ff6a00" stop-opacity="1"/>
             </linearGradient>
+            <linearGradient id="areaEdge" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="0.14" stop-color="#fff" stop-opacity="1"/>
+              <stop offset="0.84" stop-color="#fff" stop-opacity="1"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <mask id="areaMask" style="mask-type:alpha">
+              <rect x="0" y="0" width="320" height="140" fill="url(#areaEdge)"/>
+            </mask>
             <filter id="areaGlow" x="-40%" y="-120%" width="180%" height="340%">
               <feGaussianBlur stdDeviation="3" result="b"/>
               <feMerge>
@@ -234,6 +243,7 @@
               </feMerge>
             </filter>
           </defs>
+          <g mask="url(#areaMask)">
           <path d="M0,104 C28,98 44,74 74,78 C104,82 118,50 148,56 C178,62 196,30 228,38 C252,44 268,24 296,20 C306,19 314,17 320,15 L320,140 L0,140 Z"
                 fill="url(#areaFill)"/>
           <path d="M0,104 C28,98 44,74 74,78 C104,82 118,50 148,56 C178,62 196,30 228,38 C252,44 268,24 296,20 C306,19 314,17 320,15"
@@ -242,7 +252,8 @@
                 filter="url(#areaGlow)"/>
           <circle cx="320" cy="15" r="3.6" fill="#ff6a00" filter="url(#areaGlow)"/>
         </svg>
-      </span>
+          </g>
+        </span>
 
       <span class="panel-scrim" aria-hidden="true"></span>
 
@@ -275,9 +286,9 @@
 
   </div>
 </div>
-<script src="/assets/i18n.js?v=28"></script>
-<script src="/assets/ui.js?v=28"></script>
+<script src="/assets/i18n.js?v=29"></script>
+<script src="/assets/ui.js?v=29"></script>
 <script>window.DAHEMA_PAGE = "login";</script>
-<script src="/assets/app.js?v=28"></script>
+<script src="/assets/app.js?v=29"></script>
 </body>
 </html>
