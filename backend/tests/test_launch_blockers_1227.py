@@ -359,6 +359,21 @@ def test_the_sign_in_panel_offers_three_identity_treatments(api_client):
     assert "<img" not in page.split("<aside")[1]
 
 
+def test_the_merged_panels_keep_the_words_above_the_art(api_client):
+    page = api_client.get("/login").text
+    assert 'class="panel-art art-merge"' in page
+    assert 'class="panel-scrim"' in page
+    css = api_client.get("/assets/auth.css").text
+    merged = css[css.index("/* ---------- the two merged panels (A and B) ---------- */") :]
+    for variant in ("mergeA", "mergeB"):
+        assert 'data-panel="%s"' % variant in merged
+    # The art fades upward and a scrim sits between it and the words, so no
+    # stroke is at full strength behind a sentence.
+    assert 'mask id="mergeMask"' in page
+    assert ".panel-scrim" in merged
+    assert "radial-gradient(72% 58% at 50% 44%" in merged
+
+
 def test_the_panel_uses_the_logo_colours_and_stays_behind_the_words(api_client):
     css = api_client.get("/assets/auth.css").text
     panel = css[css.index("/* ---------- the identity panel ---------- */") :]

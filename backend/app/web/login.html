@@ -10,9 +10,9 @@
 <meta name="theme-color" content="#08080a" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title data-i18n="title.login">Sign in - DA.HEMA Intelligence</title>
-<link rel="stylesheet" href="/assets/styles.css?v=16" />
-<link rel="stylesheet" href="/assets/theme.css?v=16" />
-<link rel="stylesheet" href="/assets/auth.css?v=16" />
+<link rel="stylesheet" href="/assets/styles.css?v=17" />
+<link rel="stylesheet" href="/assets/theme.css?v=17" />
+<link rel="stylesheet" href="/assets/auth.css?v=17" />
 </head>
 <body>
 <div class="auth-shell">
@@ -71,6 +71,50 @@
         <span class="panel-brand-bleed">DA.HEMA<em>INTELLIGENCE</em></span>
       </span>
 
+      <span class="panel-art art-dots" aria-hidden="true"></span>
+
+      <span class="panel-art art-merge" aria-hidden="true">
+        <svg viewBox="0 0 320 220" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id="mergeBar" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#ff6a00" stop-opacity="0.42"/>
+              <stop offset="1" stop-color="#ff6a00" stop-opacity="0.06"/>
+            </linearGradient>
+            <linearGradient id="mergeFade" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#000" stop-opacity="1"/>
+              <stop offset="0.62" stop-color="#000" stop-opacity="0.55"/>
+              <stop offset="1" stop-color="#000" stop-opacity="0"/>
+            </linearGradient>
+            <mask id="mergeMask">
+              <rect x="0" y="0" width="320" height="220" fill="url(#mergeFade)"/>
+            </mask>
+            <filter id="mergeGlow" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="2.6" result="blurred"/>
+              <feMerge>
+                <feMergeNode in="blurred"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <g mask="url(#mergeMask)">
+            <rect x="4"   y="128" width="32" height="92"  rx="5" fill="url(#mergeBar)"/>
+            <rect x="50"  y="104" width="32" height="116" rx="5" fill="url(#mergeBar)"/>
+            <rect x="96"  y="118" width="32" height="102" rx="5" fill="url(#mergeBar)"/>
+            <rect x="142" y="80"  width="32" height="140" rx="5" fill="url(#mergeBar)"/>
+            <rect x="188" y="94"  width="32" height="126" rx="5" fill="url(#mergeBar)"/>
+            <rect x="234" y="52"  width="32" height="168" rx="5" fill="url(#mergeBar)"/>
+            <rect x="280" y="64"  width="32" height="156" rx="5" fill="url(#mergeBar)"/>
+          </g>
+          <polyline points="20,124 66,100 112,114 158,76 204,90 250,48 296,60"
+                    fill="none" stroke="#ff6a00" stroke-width="2.1"
+                    stroke-linecap="round" stroke-linejoin="round"
+                    filter="url(#mergeGlow)"/>
+          <circle cx="296" cy="60" r="3.4" fill="#ff6a00" filter="url(#mergeGlow)"/>
+        </svg>
+      </span>
+
+      <span class="panel-scrim" aria-hidden="true"></span>
+
       <span class="panel-art art-bars" aria-hidden="true">
         <svg viewBox="0 0 320 200" preserveAspectRatio="none" focusable="false">
           <rect x="8"   y="132" width="26" height="68"  rx="3" opacity=".30"/>
@@ -100,9 +144,9 @@
 
   </div>
 </div>
-<script src="/assets/i18n.js?v=16"></script>
-<script src="/assets/ui.js?v=16"></script>
+<script src="/assets/i18n.js?v=17"></script>
+<script src="/assets/ui.js?v=17"></script>
 <script>window.DAHEMA_PAGE = "login";</script>
-<script src="/assets/app.js?v=16"></script>
+<script src="/assets/app.js?v=17"></script>
 </body>
 </html>

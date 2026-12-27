@@ -399,13 +399,79 @@
   color: rgba(255, 106, 0, 0.9);
 }
 
+/* ---------- the two merged panels (A and B) ---------- */
+/* One panel built from both earlier ideas: the dot grid from v1 under an
+   abstract chart from v3, with the words on top and the identity at the foot.
+   A is balanced (chart in the lower third); B is bolder (the chart rises
+   behind the words). Neither lets the artwork reach full strength behind
+   text: the SVG is masked so it fades out upward, and a scrim in the panel's
+   own black sits between the art and the words. */
+
+.auth-panel[data-panel="mergeA"],
+.auth-panel[data-panel="mergeB"] {
+  background:
+    radial-gradient(120% 85% at 88% 2%, rgba(255, 106, 0, 0.15), transparent 62%),
+    linear-gradient(165deg, #16130f 0%, var(--navy-900, #08080a) 62%, #060606 100%);
+  justify-content: center;
+}
+.auth-panel[data-panel="mergeA"] h2,
+.auth-panel[data-panel="mergeB"] h2 { color: var(--text, #f4f2f0); }
+.auth-panel[data-panel="mergeA"] p,
+.auth-panel[data-panel="mergeB"] p { color: rgba(244, 242, 240, 0.74); }
+.auth-panel[data-panel="mergeA"] .panel-mark,
+.auth-panel[data-panel="mergeB"] .panel-mark { background: var(--electric, #ff6a00); }
+
+/* the dot grid from v1, unchanged, behind everything */
+.auth-panel[data-panel="mergeA"] .art-dots,
+.auth-panel[data-panel="mergeB"] .art-dots {
+  display: block;
+  background-image: radial-gradient(rgba(255, 106, 0, 0.30) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.18) 72%, transparent 94%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.18) 72%, transparent 94%);
+}
+
+.auth-panel[data-panel="mergeA"] .art-merge,
+.auth-panel[data-panel="mergeB"] .art-merge { display: block; }
+.auth-panel[data-panel="mergeA"] .art-merge svg { height: 40%; }
+.auth-panel[data-panel="mergeB"] .art-merge svg { height: 82%; }
+
+/* the scrim: the panel's own black, strongest where the words are */
+.panel-scrim { position: absolute; inset: 0; z-index: 0; display: none; pointer-events: none; }
+.auth-panel[data-panel="mergeA"] .panel-scrim,
+.auth-panel[data-panel="mergeB"] .panel-scrim { display: block; }
+.auth-panel[data-panel="mergeA"] .panel-scrim {
+  background: linear-gradient(to top, rgba(8, 8, 10, 0.0) 34%, rgba(8, 8, 10, 0.55) 52%, rgba(8, 8, 10, 0.86) 68%);
+}
+.auth-panel[data-panel="mergeB"] .panel-scrim {
+  background: radial-gradient(72% 58% at 50% 44%, rgba(8, 8, 10, 0.94) 0%, rgba(8, 8, 10, 0.80) 52%, rgba(8, 8, 10, 0.30) 74%, rgba(8, 8, 10, 0) 88%);
+}
+
+/* A leaves the chart in the lower third; B lets it rise behind the words */
+.auth-panel[data-panel="mergeA"] { padding-block-end: 158px; }
+.auth-panel[data-panel="mergeB"] { padding-block-end: 120px; }
+
+.auth-panel[data-panel="mergeA"] .panel-id,
+.auth-panel[data-panel="mergeB"] .panel-id { display: flex; margin-block-start: 18px; }
+.auth-panel[data-panel="mergeA"] .panel-tagline,
+.auth-panel[data-panel="mergeB"] .panel-tagline {
+  display: block;
+  margin-block-start: 12px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 106, 0, 0.9);
+}
+
 @media (max-width: 860px) {
   /* The phone panel is a strip: the artwork is noise at that height, so only
      the words and a small monogram stay. */
   .panel-art,
+  .panel-scrim,
   .panel-brand-bleed,
   .panel-tagline { display: none !important; }
-  .auth-panel[data-panel="v1"] .panel-id { display: none; }
+  .auth-panel .panel-id { display: none !important; }
+  .auth-panel[data-panel="mergeA"],
+  .auth-panel[data-panel="mergeB"] { padding-block-end: 24px; }
   .auth-panel .panel-mark { width: 26px; }
 }
 
