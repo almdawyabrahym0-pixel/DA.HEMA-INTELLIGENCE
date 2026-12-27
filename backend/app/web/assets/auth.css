@@ -276,14 +276,14 @@
 
 .auth-panel .panel-watermark {
   position: absolute;
-  inset-block-end: -0.06em;
-  inset-inline-start: -0.04em;
+  inset-block-end: 18px;
+  inset-inline-start: 6px;
   z-index: 0;
   display: flex;
   flex-direction: column;
   gap: 0.02em;
   margin: 0;
-  font-size: clamp(46px, 5.4vw, 82px);
+  font-size: clamp(40px, 4.6vw, 70px);
   font-weight: 800;
   line-height: 0.9;
   letter-spacing: -0.035em;
