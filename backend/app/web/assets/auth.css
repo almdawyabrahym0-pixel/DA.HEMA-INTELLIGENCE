@@ -292,7 +292,7 @@
 .auth-panel[data-panel="v3"] {
   background:
     radial-gradient(120% 85% at 88% 2%, rgba(255, 106, 0, 0.17), transparent 62%),
-    linear-gradient(165deg, #0d0c0b 0%, var(--navy-900, #08080a) 58%, #050505 100%);
+    linear-gradient(165deg, #16130f 0%, var(--navy-900, #08080a) 62%, #060606 100%);
 }
 .auth-panel[data-panel="v1"] h2,
 .auth-panel[data-panel="v3"] h2 { color: var(--text, #f4f2f0); }
