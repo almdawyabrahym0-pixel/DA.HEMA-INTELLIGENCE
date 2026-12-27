@@ -141,8 +141,12 @@ def test_a_budget_is_respected_once_the_unit_cost_is_real(api_client, headers):
 
 def test_revenue_can_be_computed_from_the_quantity_and_the_price(api_client, headers):
     dataset = _upload(api_client, headers, NO_REVENUE_CSV, "No revenue")
+    # Since 27 Dec 2026 the import links the computed revenue itself, so a file
+    # with a quantity and a price shows a revenue figure without anybody
+    # pressing save mapping first.
     before = api_client.get(f"/api/v1/data/datasets/{dataset['id']}/analytics", headers=headers).json()
-    assert _kpi(before, "revenue")["available"] is False
+    assert _kpi(before, "revenue")["available"] is True
+    assert dataset["column_roles"]["revenue"] == "quantity*unit_price"
 
     mapped = api_client.post(
         f"/api/v1/data/datasets/{dataset['id']}/mapping",
