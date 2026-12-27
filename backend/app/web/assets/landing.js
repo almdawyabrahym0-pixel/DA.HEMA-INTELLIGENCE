@@ -124,6 +124,8 @@
 
   /* ---------- scroll-linked work ---------- */
   var nav = doc.getElementById("site-nav");
+  var dock = doc.getElementById("hero-dock") || doc.querySelector(".hero-dock");
+  var hero = doc.querySelector(".hero");
   var frame = doc.querySelector("[data-scroll-frame]");
   var words = [].slice.call(doc.querySelectorAll("[data-parallax]")).map(function (el) {
     return {
@@ -142,6 +144,15 @@
     if (nav) {
       if (y > 6) nav.classList.add("is-stuck");
       else nav.classList.remove("is-stuck");
+    }
+
+    /* The floating dock is a second navigation bar over the first screen, and
+       it sat on top of the hero's own button row. It comes in once the hero is
+       behind the reader, where it is the only navigation on a phone. */
+    if (dock) {
+      var heroBox = hero || doc.querySelector(".hero");
+      var limit = heroBox ? heroBox.offsetHeight - 140 : 420;
+      dock.classList.toggle("is-hidden", y < limit);
     }
 
     if (!motion) return;
