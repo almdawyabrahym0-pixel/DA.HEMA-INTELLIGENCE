@@ -232,62 +232,6 @@
 
 /* ---------- narrow screens ---------- */
 
-/* ---------- D1 and D2: two takes on the balanced panel ---------- */
-/* D1 keeps the bars but makes them read as the logo orange: solid #ff6a00
-   across the top third, the fade starting only at 60%, a 2px lit edge in
-   #ff8a1e (a highlight only, never a fill) with a soft glow, and no scrim at
-   all over the chart. D2 drops the bars for one smooth curve and the area
-   under it. Both sit in a safe area inset from the panel edge, with the side
-   edges faded, so the slanted edge never clips the artwork. Words stay at
-   z-index 1 in both. */
-.auth-panel[data-panel="D1"],
-.auth-panel[data-panel="D2"] {
-  background:
-    radial-gradient(120% 85% at 88% 2%, rgba(255, 106, 0, 0.15), transparent 62%),
-    radial-gradient(94% 46% at 50% 104%, rgba(255, 106, 0, 0.12), transparent 72%),
-    linear-gradient(165deg, #16130f 0%, var(--navy-900, #08080a) 62%, #060606 100%);
-  box-shadow: inset 0 0 90px 16px rgba(0, 0, 0, 0.45);
-}
-/* grain: fractal noise drawn inline, so the page still downloads nothing */
-.auth-panel[data-panel="D1"]::after,
-.auth-panel[data-panel="D2"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23g)'/></svg>");
-  background-size: 140px 140px;
-}
-.auth-panel[data-panel="D1"] .panel-name,
-.auth-panel[data-panel="D2"] .panel-name { letter-spacing: 0.015em; font-weight: 650; }
-.auth-panel[data-panel="D1"] .panel-role,
-.auth-panel[data-panel="D2"] .panel-role { letter-spacing: 0.18em; }
-.auth-panel[data-panel="D1"] .panel-monogram,
-.auth-panel[data-panel="D2"] .panel-monogram {
-  border-color: rgba(255, 106, 0, 0.62);
-  box-shadow: 0 0 0 1px rgba(255, 106, 0, 0.10), 0 8px 22px rgba(255, 106, 0, 0.10);
-}
-/* the artwork sits inside a safe area, faded at the side edges */
-.auth-panel[data-panel="D1"] .art-merge,
-.auth-panel[data-panel="D2"] .art-area {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
-}
-.auth-panel[data-panel="D1"] .art-merge svg,
-.auth-panel[data-panel="D2"] .art-area svg {
-  height: 44%;
-  width: auto;
-  inset-inline: 22px;
-}
-.auth-panel[data-panel="D2"] .art-merge { display: none; }
-/* no dust over the chart: the scrim only covers the words */
-.auth-panel[data-panel="D1"] .panel-scrim,
-.auth-panel[data-panel="D2"] .panel-scrim {
-  background: linear-gradient(to top, rgba(8, 8, 10, 0) 42%, rgba(8, 8, 10, 0.30) 60%, rgba(8, 8, 10, 0.70) 76%);
-}
-
 @media (max-width: 860px) {
   .auth-shell { padding: 0; min-height: 100vh; align-items: stretch; }
   .auth-split {
@@ -541,6 +485,62 @@
   font-size: 12px;
   letter-spacing: 0.04em;
   color: rgba(255, 106, 0, 0.9);
+}
+
+/* ---------- D1 and D2: two takes on the balanced panel ---------- */
+/* D1 keeps the bars but makes them read as the logo orange: solid #ff6a00
+   across the top third, the fade starting only at 60%, a 2px lit edge in
+   #ff8a1e (a highlight only, never a fill) with a soft glow, and no scrim at
+   all over the chart. D2 drops the bars for one smooth curve and the area
+   under it. Both sit in a safe area inset from the panel edge, with the side
+   edges faded, so the slanted edge never clips the artwork. Words stay at
+   z-index 1 in both. */
+.auth-panel[data-panel="D1"],
+.auth-panel[data-panel="D2"] {
+  background:
+    radial-gradient(120% 85% at 88% 2%, rgba(255, 106, 0, 0.15), transparent 62%),
+    radial-gradient(94% 46% at 50% 104%, rgba(255, 106, 0, 0.12), transparent 72%),
+    linear-gradient(165deg, #16130f 0%, var(--navy-900, #08080a) 62%, #060606 100%);
+  box-shadow: inset 0 0 90px 16px rgba(0, 0, 0, 0.45);
+}
+/* grain: fractal noise drawn inline, so the page still downloads nothing */
+.auth-panel[data-panel="D1"]::after,
+.auth-panel[data-panel="D2"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23g)'/></svg>");
+  background-size: 140px 140px;
+}
+.auth-panel[data-panel="D1"] .panel-name,
+.auth-panel[data-panel="D2"] .panel-name { letter-spacing: 0.015em; font-weight: 650; }
+.auth-panel[data-panel="D1"] .panel-role,
+.auth-panel[data-panel="D2"] .panel-role { letter-spacing: 0.18em; }
+.auth-panel[data-panel="D1"] .panel-monogram,
+.auth-panel[data-panel="D2"] .panel-monogram {
+  border-color: rgba(255, 106, 0, 0.62);
+  box-shadow: 0 0 0 1px rgba(255, 106, 0, 0.10), 0 8px 22px rgba(255, 106, 0, 0.10);
+}
+/* the artwork sits inside a safe area, faded at the side edges */
+.auth-panel[data-panel="D1"] .art-merge,
+.auth-panel[data-panel="D2"] .art-area {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+}
+.auth-panel[data-panel="D1"] .art-merge svg,
+.auth-panel[data-panel="D2"] .art-area svg {
+  height: 44%;
+  width: auto;
+  inset-inline: 22px;
+}
+.auth-panel[data-panel="D2"] .art-merge { display: none; }
+/* no dust over the chart: the scrim only covers the words */
+.auth-panel[data-panel="D1"] .panel-scrim,
+.auth-panel[data-panel="D2"] .panel-scrim {
+  background: linear-gradient(to top, rgba(8, 8, 10, 0) 42%, rgba(8, 8, 10, 0.30) 60%, rgba(8, 8, 10, 0.70) 76%);
 }
 
 @media (max-width: 860px) {

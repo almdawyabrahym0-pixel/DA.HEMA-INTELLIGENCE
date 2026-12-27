@@ -12,6 +12,7 @@ and a wide table gave no sign that it scrolls.
 
 from __future__ import annotations
 
+import pathlib
 import re
 
 import pytest
@@ -381,7 +382,11 @@ def test_the_panel_uses_the_logo_colours_and_stays_behind_the_words(api_client):
     assert "var(--navy-900" in panel, "the dark is the site's own black"
     # Invented oranges are not allowed to creep back in, except the 2px lit
     # edge on the chart bars, which is a highlight and never a fill.
-    stray = [ln for ln in panel.splitlines() if "#ff8a1e" in ln and 'fill="#ff8a1e"' not in ln]
+    stray = [
+        ln
+        for ln in panel.splitlines()
+        if "#ff8a1e" in ln and 'fill="#ff8a1e"' not in ln and "/*" not in ln and not ln.strip().startswith(("*", "#"))
+    ]
     assert not stray, stray
     assert "z-index: 0" in panel
     assert ".auth-panel > * { position: relative; z-index: 1; }" in panel
@@ -389,3 +394,19 @@ def test_the_panel_uses_the_logo_colours_and_stays_behind_the_words(api_client):
     narrow = panel[panel.index("@media (max-width: 860px)") :]
     assert ".panel-art," in narrow
     assert "display: none !important" in narrow
+
+
+def test_d2_serves_the_area_curve_and_not_the_bars():
+    """D2 shows one curve; the bar artwork must stay hidden there.
+
+    The D1/D2 rules have to come after the shared merge rules in the file,
+    otherwise the later `display: block` wins and D2 shows bars.
+    """
+    web = pathlib.Path(__file__).resolve().parents[1] / "app/web"
+    css = (web / "assets" / "auth.css").read_text(encoding="utf-8")
+    block_rule = css.index('.auth-panel[data-panel="D2"] .art-merge,\n')
+    hide_rule = css.index('.auth-panel[data-panel="D2"] .art-merge { display: none; }')
+    assert hide_rule > block_rule, "the D2 hide rule must come after the shared block rule"
+    assert '.auth-panel[data-panel="D2"] .art-area {' in css
+    page = (web / "login.html").read_text(encoding="utf-8")
+    assert 'class="panel-art art-area"' in page
