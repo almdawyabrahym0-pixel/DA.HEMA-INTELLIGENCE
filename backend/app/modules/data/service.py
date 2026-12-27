@@ -361,7 +361,6 @@ def dataset_impact(session: Session, principal: Principal, dataset_id: uuid.UUID
         or 0
     )
     return {
-        "excluded": exclusion_summary([list(row.values) for row in stored], excluded),
         "dataset_id": str(dataset.id),
         "name": dataset.name,
         "rows": count(DatasetRow, DatasetRow.dataset_id),

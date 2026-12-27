@@ -210,7 +210,9 @@ def test_xlsx_upload_is_profiled(api_client, owner_headers):
 
 def test_clean_drops_duplicate_rows_and_reprofiles(api_client, owner_headers):
     created = _upload(api_client, owner_headers, CLEAN_CSV.encode()).json()
-    assert created["rows"] == 4
+    # The counter is the rows a reader can count: the file carried four rows and
+    # one of them repeats another, so three are data (27 Dec 2026).
+    assert created["rows"] == 3
     assert created["duplicate_rows"] == 1
 
     response = api_client.post(
@@ -237,7 +239,9 @@ def test_clean_drops_incomplete_rows(api_client, owner_headers):
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["rows"] == 3
+    # Two countable rows remain: the duplicate was already excluded from the
+    # count, and the incomplete row is dropped here.
+    assert body["rows"] == 2
     assert body["missing_cells"] == 0
 
 
@@ -726,7 +730,8 @@ def test_fill_missing_values_with_a_constant(api_client, owner_headers):
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["missing_cells"] == 0
-    assert body["rows"] == 4
+    # Countable rows: the duplicate is not data, filled or not.
+    assert body["rows"] == 3
 
 
 def test_fill_with_the_column_mean(api_client, owner_headers):

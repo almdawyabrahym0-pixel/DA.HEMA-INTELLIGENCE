@@ -68,7 +68,8 @@ def test_nothing_changes_until_the_correction_is_approved(api_client, owner_head
         json={"correction": "drop_duplicate_rows"},
     ).json()
     detail = api_client.get("/api/v1/data/datasets/%s" % dataset["id"], headers=owner_headers).json()
-    assert detail["rows"] == 4, "a proposal must not touch the data"
+    # Countable rows: four in the file, one of them a duplicate (27 Dec 2026).
+    assert detail["rows"] == 3, "a proposal must not touch the data"
 
     approved = api_client.post(
         "/api/v1/decisions/%s/approve" % proposed["decision_id"], headers=owner_headers, json={}
@@ -86,7 +87,7 @@ def test_a_rejected_correction_changes_nothing(api_client, owner_headers, datase
     ).json()
     api_client.post("/api/v1/decisions/%s/reject" % proposed["decision_id"], headers=owner_headers, json={})
     detail = api_client.get("/api/v1/data/datasets/%s" % dataset["id"], headers=owner_headers).json()
-    assert detail["rows"] == 4
+    assert detail["rows"] == 3
 
 
 def test_a_missing_column_correction_names_the_column(api_client, owner_headers, dataset):
