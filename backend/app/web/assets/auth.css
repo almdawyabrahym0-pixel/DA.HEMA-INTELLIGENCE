@@ -434,7 +434,7 @@
 .auth-panel[data-panel="mergeA"] .art-merge,
 .auth-panel[data-panel="mergeB"] .art-merge { display: block; }
 .auth-panel[data-panel="mergeA"] .art-merge svg { height: 40%; }
-.auth-panel[data-panel="mergeB"] .art-merge svg { height: 82%; }
+.auth-panel[data-panel="mergeB"] .art-merge svg { height: 78%; }
 
 /* the scrim: the panel's own black, strongest where the words are */
 .panel-scrim { position: absolute; inset: 0; z-index: 0; display: none; pointer-events: none; }
@@ -444,11 +444,11 @@
   background: linear-gradient(to top, rgba(8, 8, 10, 0) 30%, rgba(8, 8, 10, 0.30) 52%, rgba(8, 8, 10, 0.66) 72%);
 }
 .auth-panel[data-panel="mergeB"] .panel-scrim {
-  background: radial-gradient(76% 52% at 50% 40%, rgba(8, 8, 10, 0.86) 0%, rgba(8, 8, 10, 0.62) 46%, rgba(8, 8, 10, 0.16) 72%, rgba(8, 8, 10, 0) 88%);
+  background: radial-gradient(92% 60% at 50% 34%, rgba(8, 8, 10, 0.93) 0%, rgba(8, 8, 10, 0.82) 40%, rgba(8, 8, 10, 0.36) 64%, rgba(8, 8, 10, 0) 84%);
 }
 
 /* A leaves the chart in the lower third; B lets it rise behind the words */
-.auth-panel[data-panel="mergeA"] { padding-block-end: 158px; }
+.auth-panel[data-panel="mergeA"] { padding-block-end: 132px; }
 .auth-panel[data-panel="mergeB"] { padding-block-end: 120px; }
 
 .auth-panel[data-panel="mergeA"] .panel-id,
