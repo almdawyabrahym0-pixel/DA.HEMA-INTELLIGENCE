@@ -1064,3 +1064,60 @@ table.grid td .btn + .btn { margin-inline-start: 8px; }
   background: linear-gradient(135deg, var(--cyan), var(--electric));
   box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.14);
 }
+
+/* ==========================================================================
+   Launch-blocker fixes after the first-60-seconds review (27 Dec 2026)
+   ========================================================================== */
+
+/* A native date field prints the browser's order, not the page's (Chrome
+   ignores the element's lang for this), so on the Arabic page the field's own
+   label carries the order in words: "من (يوم/شهر/سنة)". */
+label[data-format]::after {
+  content: " (" attr(data-format) ")";
+  color: var(--faint);
+  font-weight: 400;
+}
+
+/* A table that scrolls sideways says so. Without the line, a phone shows the
+   first three columns of eleven and nothing suggests the rest are there. */
+.table-scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+.table-scroll-hint::before {
+  content: "";
+  width: 22px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--faint), transparent);
+}
+
+/* The row actions (open / delete) stay on screen while the rest of a wide
+   table scrolls under them, instead of sitting past the right edge. */
+@media (max-width: 760px) {
+  table.grid th:last-child,
+  table.grid td:last-child {
+    position: sticky;
+    inset-inline-end: 0;
+    background: #0c1420;
+    box-shadow: -10px 0 14px -10px rgba(0, 0, 0, 0.85);
+  }
+  table.grid tbody tr:hover td:last-child { background: #101b2c; }
+}
+
+/* A column the engine linked by itself, marked so the reader can check it. */
+.map-tag {
+  display: inline-block;
+  margin-block-start: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: rgba(34, 211, 238, 0.10);
+  color: #67e8f9;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}

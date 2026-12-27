@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var state = { datasets: [], current: null, dashboard: null, pendingFile: null };
+  var state = { datasets: [], current: null, dashboard: null, pendingFile: null, uploading: "" };
 
   function dict() {
     return (window.DAHEMA_I18N || { en: {}, ar: {} });
@@ -189,6 +189,13 @@
   }
 
   function upload(file, sheet, allSheets) {
+    /* A second file dropped while the first is still going used to start a
+       second import of the same rows. One at a time, and the reader is told
+       why instead of watching two spinners. */
+    if (state.uploading) {
+      alertBox(t("data.upload.busy"), "info");
+      return;
+    }
     countRows(file).then(function (rows) {
       if (rows !== null && rows > 220000) {
         alertBox(t("data.tooManyRows"), "bad");
@@ -198,15 +205,47 @@
     });
   }
 
+  /* The same file selected again is the same import. The reference travels
+     with the upload, so a retry after an answer that never arrived opens the
+     dataset the server already stored instead of creating a second one. */
+  function uploadRef(file) {
+    return [file.name, file.size, file.lastModified || 0].join(":");
+  }
+
+  /* An answer that was not data leaves the import unconfirmed: the file may
+     well be on the server. The list is the truth, so it is asked, and a file
+     that arrived is opened instead of uploaded again. */
+  function confirmArrived(file) {
+    var stem = file.name.replace(/\.[^.]+$/, "");
+    return fetch("/api/v1/data/datasets", { headers: authHeaders({}), cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        var list = (payload && payload.datasets) || [];
+        state.datasets = list;
+        renderDatasets();
+        loadOverview();
+        var found = null;
+        for (var i = 0; i < list.length; i += 1) {
+          if (list[i].name === stem || list[i].source_filename === file.name) { found = list[i]; break; }
+        }
+        if (!found) return null;
+        alertBox(t("data.duplicate"), "good");
+        return openDataset(found.id);
+      })
+      .catch(function () {});
+  }
+
   function sendUpload(file, sheet, allSheets) {
     var zone = document.getElementById("dropzone");
     var body = new FormData();
     body.append("file", file);
     body.append("name", file.name.replace(/\.[^.]+$/, ""));
+    body.append("client_ref", uploadRef(file));
     if (sheet) body.append("sheet", sheet);
     if (allSheets) body.append("all_sheets", "true");
     clearAlert();
     if (zone) zone.classList.add("busy");
+    state.uploading = file.name;
 
     fetch("/api/v1/data/datasets", {
       method: "POST",
@@ -215,14 +254,32 @@
       cache: "no-store"
     })
       .then(function (response) {
-        if (response.ok) return response.json();
-        return response.json().then(function (payload) {
-          var message = payload && payload.error ? payload.error.message : t("data.failed");
-          throw new Error(message);
+        /* The body is read once and parsed here. Handing it straight to
+           response.json() meant a proxy's HTML error page surfaced as
+           "Unexpected token '<' ... is not valid JSON" in English, on an
+           Arabic screen, with nothing to do about it. */
+        var ui = window.DAHEMA_UI;
+        if (!ui || !ui.readJson) {
+          if (response.ok) return response.json();
+          return response.json().then(function (payload) {
+            var message = payload && payload.error ? payload.error.message : t("data.failed");
+            throw new Error(message);
+          });
+        }
+        return ui.readJson(response).then(function (result) {
+          if (result.ok && result.data) return result.data;
+          var message = result.data && result.data.error && result.data.error.message
+            ? result.data.error.message
+            : (result.html ? t("data.error.page") : t("data.failed"));
+          var failure = new Error(message);
+          /* No usable answer at all: the import may have landed anyway. */
+          failure.unconfirmed = result.html || result.status >= 500 || result.status === 0;
+          throw failure;
         });
       })
       .then(function (dataset) {
         if (zone) zone.classList.remove("busy");
+        state.uploading = "";
         hideSheetRow();
         if (dataset && dataset.datasets) {
           alertBox(t("data.all.sheets.done") + " " + dataset.count, "good");
@@ -250,6 +307,12 @@
       })
       .catch(function (error) {
         if (zone) zone.classList.remove("busy");
+        state.uploading = "";
+        if (error && error.unconfirmed) {
+          alertBox(t("data.error.page"), "bad");
+          confirmArrived(file);
+          return;
+        }
         alertBox(error.message || t("data.failed"), "bad");
       });
   }
@@ -834,6 +897,11 @@
       none.value = "";
       select.appendChild(none);
       var saved = stripBasis(current[role]);
+      /* Revenue may be computed rather than named: "quantity*unit_price" has no
+         column of its own, so the dropdown shows the price column the sum is
+         built from instead of falling back to "not mapped". */
+      var parts = saved.indexOf("*") !== -1 ? saved.split("*") : null;
+      if (parts) saved = parts[1].trim();
       columns.forEach(function (column) {
         var option = node("option", null, column.name);
         option.value = column.name;
@@ -842,6 +910,15 @@
         select.appendChild(option);
       });
       cell.appendChild(select);
+      /* The dropdown was filled by the engine, not by the reader. Saying so
+         turns a silent default into something they can check, and it is the
+         difference between "it understood my file" and "it left everything
+         unmapped" (first-60-seconds review, 27 Dec 2026). */
+      if (parts) {
+        cell.appendChild(node("span", "map-tag", t("data.map.derived")));
+      } else if (!current[role] && detected[role]) {
+        cell.appendChild(node("span", "map-tag", t("data.map.auto")));
+      }
       if (role === "revenue" || role === "cost") {
         /* Whether a money column is one unit or a whole line decides profit:
            reading a unit cost as a line total reported a 99.9% margin on the
@@ -865,6 +942,13 @@
 
     /* Revenue can be computed when the file has a quantity and a price but no
        revenue column: quantity times price is the line's revenue. */
+    var note = document.getElementById("map-auto-note");
+    if (note) {
+      var anyRole = Object.keys(current).length + Object.keys(detected).length;
+      note.textContent = anyRole ? "" : t("data.map.nonefound");
+      note.classList.toggle("hidden", !!anyRole);
+    }
+
     var deriveBox = document.getElementById("map-derive-on");
     var unitsSelect = document.getElementById("map-derive-units");
     var priceSelect = document.getElementById("map-derive-price");

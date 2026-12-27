@@ -246,3 +246,83 @@
 if (window.DAHEMA_DATE && window.DAHEMA_DATE.load) {
   window.DAHEMA_DATE.load();
 }
+
+/* ==========================================================================
+   Launch-blocker fixes after the first-60-seconds review (27 Dec 2026)
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  function word(key, fallback) {
+    var dict = window.DAHEMA_I18N || {};
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var lang = match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+    var table = dict[lang] || {};
+    if (typeof table[key] === "string") return table[key];
+    var english = dict.en || {};
+    return typeof english[key] === "string" ? english[key] : fallback;
+  }
+
+  /* A proxy answers with an HTML error page when the app is restarting, and the
+     page used to hand that body to response.json(): the reader got
+     "Unexpected token '<', "<!DOCTYPE "... is not valid JSON" in English, on an
+     Arabic screen, with no idea what to do. This reads the body once and says
+     whether it was data at all. */
+  function readJson(response) {
+    return response.text().then(function (text) {
+      var body = String(text || "").trim();
+      if (!body) return { ok: response.ok, status: response.status, data: null, html: false };
+      try {
+        return { ok: response.ok, status: response.status, data: JSON.parse(body), html: false };
+      } catch (error) {
+        return { ok: response.ok, status: response.status, data: null, html: true };
+      }
+    });
+  }
+
+  /* ---------- wide tables ---------- */
+  /* A table wider than its box scrolls sideways. On a phone that looked like a
+     table with three columns and no more, so a scrollable table gets one line
+     saying the rest is a swipe away. */
+  var watched = typeof WeakSet === "function" ? new WeakSet() : null;
+
+  function markTables() {
+    var tables = document.querySelectorAll("table.grid, table.audit, table");
+    for (var i = 0; i < tables.length; i += 1) {
+      var table = tables[i];
+      var box = table.parentElement;
+      if (!box) continue;
+      var scrolls = box.scrollWidth > box.clientWidth + 4;
+      if (!scrolls) continue;
+      if (watched && watched.has(table)) continue;
+      if (watched) watched.add(table);
+      var hint = document.createElement("p");
+      hint.className = "table-scroll-hint";
+      hint.textContent = word("table.scroll", "Swipe sideways to see the rest of the columns");
+      var host = box.parentNode;
+      if (!host) continue;
+      host.insertBefore(hint, box);
+    }
+  }
+
+  var pending = null;
+  function scheduleMark() {
+    if (pending) return;
+    pending = window.setTimeout(function () {
+      pending = null;
+      markTables();
+    }, 220);
+  }
+
+  if (window.MutationObserver && document.body) {
+    new MutationObserver(scheduleMark).observe(document.body, { childList: true, subtree: true });
+  }
+  window.addEventListener("resize", scheduleMark, { passive: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scheduleMark);
+  else scheduleMark();
+
+  window.DAHEMA_UI = window.DAHEMA_UI || {};
+  window.DAHEMA_UI.readJson = readJson;
+  window.DAHEMA_UI.markTables = markTables;
+})();

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import and_, delete, func, or_, select
@@ -160,6 +161,7 @@ def store_upload(
     session.flush()
 
     _write_profile(session, principal, dataset, profile, stored_rows)
+    auto_map_columns(session, dataset)
 
     record_audit(
         session,
@@ -178,6 +180,96 @@ def store_upload(
     )
     session.flush()
     return dataset
+
+
+# Names the engine already understands. Used once, at import, and only when the
+# dataset carries no mapping of its own.
+_UNITS_HINTS = ("units", "quantity", "qty", "sold", "volume", "كمية", "وحدات")
+_PRICE_HINTS = ("price", "سعر")
+_REVENUE_HINTS = (
+    "revenue",
+    "sales",
+    "amount",
+    "total",
+    "value",
+    "income",
+    "ايراد",
+    "إيراد",
+    "مبيعات",
+    "قيمة",
+)
+
+
+def auto_map_columns(session: Session, dataset: Dataset) -> None:
+    """Link a file's columns at import when the names already say what they are.
+
+    A file with a quantity and a unit price but no revenue column could already
+    have its revenue computed from the two, but only after a person pressed
+    "save mapping". Until then the mapping grid said "not mapped" and the
+    analytics page said "not available", which a first-time visitor read as
+    "the product did not understand my file" (first-60-seconds review,
+    27 Dec 2026).
+
+    Only a computed revenue is written. Every other role is read from the
+    column names by the engine itself, and writing those down would turn a
+    guess into a mapping nobody made.
+    """
+
+    if dataset.column_roles:
+        return
+    columns = list(
+        session.scalars(
+            select(DatasetColumn)
+            .where(DatasetColumn.dataset_id == dataset.id)
+            .order_by(DatasetColumn.position)
+        )
+    )
+    if not columns:
+        return
+
+    def first(hints: tuple[str, ...]) -> str | None:
+        for column in columns:
+            lowered = column.name.strip().lower()
+            if any(hint == lowered or hint in lowered for hint in hints):
+                return column.name
+        return None
+
+    if first(_REVENUE_HINTS) is not None:
+        return
+    units = first(_UNITS_HINTS)
+    price = first(_PRICE_HINTS)
+    if not units or not price or units == price:
+        return
+    dataset.column_roles = {"revenue": f"{units}*{price}"}
+    session.flush()
+
+
+def find_recent_upload(
+    session: Session,
+    principal: Principal,
+    *,
+    content_hash: str,
+    within_minutes: int = 15,
+) -> Dataset | None:
+    """The dataset this exact file already produced, if it arrived recently.
+
+    A retry after an answer that never arrived used to import the same rows a
+    second time: the file was on the server, the reply was not, and the person
+    uploaded it again. The retry carries the same reference, so the dataset it
+    already created is found instead of a copy being made.
+    """
+
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=within_minutes)
+    return session.scalars(
+        select(Dataset)
+        .where(
+            Dataset.organization_id == principal.organization_id,
+            Dataset.content_hash == content_hash,
+            Dataset.created_at >= cutoff,
+        )
+        .order_by(Dataset.created_at.desc())
+        .limit(1)
+    ).first()
 
 
 def _report_payload(profile: Profile, *, stored: int) -> dict[str, Any]:

@@ -86,16 +86,38 @@
       var pkey = holders[j].getAttribute("data-i18n-placeholder");
       if (pkey) holders[j].setAttribute("placeholder", t(pkey));
     }
+    /* Attributes that carry a word, not text: the play button's accessible
+       name and the phone menu's label were English on an Arabic page. */
+    var named = document.querySelectorAll("[data-i18n-aria-label]");
+    for (var n = 0; n < named.length; n += 1) {
+      var akey = named[n].getAttribute("data-i18n-aria-label");
+      if (akey) named[n].setAttribute("aria-label", t(akey));
+    }
+    var titles = document.querySelectorAll("[data-i18n-title]");
+    for (var q = 0; q < titles.length; q += 1) {
+      var tkey = titles[q].getAttribute("data-i18n-title");
+      if (tkey) titles[q].setAttribute("title", t(tkey));
+    }
     var button = document.getElementById("lang");
     if (button) button.textContent = current === "ar" ? "English" : "العربية";
     /* A native date field shows its format in the browser's own locale, which
        put mm/dd/yyyy inside an Arabic page. The element's language is set to
        match the page, and a line beside the fields says how they read, so the
-       format is never a guess (QA item 5). */
+       format is never a guess (QA item 5). Chrome ignores the element's lang
+       for this (checked 27 Dec 2026), so the field's own label also carries
+       the order in words: "من (يوم/شهر/سنة)". */
     var dates = document.querySelectorAll('input[type="date"]');
     for (var k = 0; k < dates.length; k += 1) {
       if (current === "ar") dates[k].setAttribute("lang", "ar-EG");
       else dates[k].removeAttribute("lang");
+      var field = dates[k];
+      if (field.id) {
+        var label = document.querySelector('label[for="' + field.id + '"]');
+        if (label) {
+          if (current === "ar") label.setAttribute("data-format", t("date.format.inline"));
+          else label.removeAttribute("data-format");
+        }
+      }
     }
     var hints = document.querySelectorAll("[data-date-hint]");
     var order = browserDateOrder();

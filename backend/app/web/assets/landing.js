@@ -222,3 +222,52 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
   else apply();
 })();
+
+/* The phone menu (27 Dec 2026). The header used to hide its four links below
+   900px and offer nothing in their place, so a visitor on a phone had no way to
+   reach Pricing or the product sections except by scrolling. One button opens a
+   panel; Escape, a click outside, or following a link closes it. */
+(function () {
+  "use strict";
+  var toggle = document.getElementById("nav-toggle");
+  var panel = document.getElementById("nav-panel");
+  if (!toggle || !panel) return;
+
+  function word(key, fallback) {
+    var dict = window.DAHEMA_I18N || {};
+    var match = document.cookie.match(/(?:^|;\s*)dahema_lang=([^;]+)/);
+    var lang = match && decodeURIComponent(match[1]) === "ar" ? "ar" : "en";
+    var table = dict[lang] || {};
+    if (typeof table[key] === "string") return table[key];
+    return fallback;
+  }
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.setAttribute("aria-label", word(open ? "nav.menu.close" : "nav.menu", open ? "Close the menu" : "Open the menu"));
+  }
+
+  toggle.addEventListener("click", function () {
+    setOpen(panel.hidden);
+  });
+
+  panel.addEventListener("click", function (event) {
+    if (event.target && event.target.tagName === "A") setOpen(false);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !panel.hidden) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    if (panel.hidden) return;
+    if (panel.contains(event.target) || toggle.contains(event.target)) return;
+    setOpen(false);
+  });
+
+  setOpen(false);
+})();

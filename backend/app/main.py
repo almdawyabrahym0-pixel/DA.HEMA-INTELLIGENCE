@@ -251,6 +251,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def signup_page() -> FileResponse:
         return _html("signup.html")
 
+    # The three pages a visitor looks for before trusting a site with a file:
+    # what the terms are, what is stored, and how to reach a person. They were
+    # missing from the footer entirely (first-60-seconds review, 27 Dec 2026).
+    @app.get("/terms", response_class=HTMLResponse, include_in_schema=False)
+    def terms_page() -> FileResponse:
+        return _html("terms.html")
+
+    @app.get("/privacy", response_class=HTMLResponse, include_in_schema=False)
+    def privacy_page() -> FileResponse:
+        return _html("privacy.html")
+
+    @app.get("/contact", response_class=HTMLResponse, include_in_schema=False)
+    def contact_page(request: Request) -> HTMLResponse:
+        """How to reach the person who runs this server.
+
+        The address shown is the sender the server already uses for report
+        email: a mailbox that exists because this deployment configured it,
+        rather than an address typed into a page that nobody reads. When no
+        sender is configured the line is left out and the public issue tracker
+        below it is the route.
+        """
+
+        from html import escape
+
+        html = (WEB_DIR / "contact.html").read_text(encoding="utf-8")
+        sender = (getattr(request.app.state.settings, "smtp_from", "") or "").strip()
+        if sender:
+            block = (
+                '<p class="legal-mail"><a class="legal-link" dir="ltr" href="mailto:%s">%s</a></p>'
+                % (escape(sender), escape(sender))
+            )
+        else:
+            block = ""
+        return HTMLResponse(html.replace("<!--CONTACT_MAIL-->", block))
+
     @app.get("/reset", response_class=HTMLResponse, include_in_schema=False)
     def reset_page() -> HTMLResponse:
         """The reset page, with the mail decision already made on the server.

@@ -989,7 +989,11 @@ def test_the_dataset_says_which_roles_the_engine_will_use(api_client, owner_head
         "/api/v1/data/datasets", headers=owner_headers, files=files, data={"name": "Sales"}
     ).json()
     detail = api_client.get("/api/v1/data/datasets/%s" % created["id"], headers=owner_headers).json()
-    assert detail["column_roles"] == {}
+    # The file has a quantity and a unit price but no revenue column, so the
+    # import links the computed revenue itself. Until 27 Dec 2026 the grid said
+    # "not mapped" and the analytics page "not available" until a person pressed
+    # save mapping, which read as "it did not understand my file".
+    assert detail["column_roles"] == {"revenue": "quantity*unit_price"}
     detected = detail["detected_roles"]
     assert detected.get("date") == "date"
     assert detected.get("units") == "quantity"

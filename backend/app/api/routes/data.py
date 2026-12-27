@@ -6,6 +6,7 @@ every query is scoped to the caller's organisation in the service layer.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
 
@@ -203,10 +204,18 @@ class DatasetBundle(BaseModel):
     response_model=DatasetDetail | DatasetBundle,
 )
 def upload_dataset(
+    response: Response,
     file: UploadFile = File(..., description="A .csv, .xlsx or .json file. Formulas are never executed."),
     name: str | None = Form(default=None, description="Optional display name for the dataset"),
     sheet: str | None = Form(default=None, description="Worksheet name for an XLSX file"),
     all_sheets: bool = Form(default=False, description="Import every worksheet as its own dataset"),
+    client_ref: str | None = Form(
+        default=None,
+        description=(
+            "A reference the page keeps for one chosen file. Sending it again returns the "
+            "dataset the first attempt already created instead of importing the rows twice."
+        ),
+    ),
     principal: Principal = Depends(require_permission("data.import")),
     session: Session = Depends(get_db),
 ) -> DatasetDetail | DatasetBundle:
@@ -217,6 +226,17 @@ def upload_dataset(
             status_code=413,
             detail=f"The file is larger than the {max_upload_bytes() // (1024 * 1024)} MB limit.",
         )
+    # A retry after an answer that never arrived carries the same reference as
+    # the first attempt. The file is already stored, so it is returned instead
+    # of imported a second time: a visitor who reloaded the page, or whose
+    # connection dropped while a redeploy was running, used to end up with two
+    # copies of the same rows (first-60-seconds review, 27 Dec 2026).
+    if client_ref and not all_sheets:
+        digest = hashlib.sha256(content).hexdigest()
+        existing = service.find_recent_upload(session, principal, content_hash=digest)
+        if existing is not None:
+            response.status_code = status.HTTP_200_OK
+            return _detail(session, existing, service.latest_run(session, existing))
     try:
         if all_sheets:
             datasets = service.store_upload_all_sheets(
