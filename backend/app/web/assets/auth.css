@@ -538,8 +538,13 @@
 }
 .auth-panel[data-panel="D2"] .art-merge { display: none; }
 .auth-panel[data-panel="D2"] .art-area { display: block; }
-/* the curve stops short of the slanted edge instead of being cut by it */
-.auth-panel[data-panel="D2"] .art-area svg { inset-inline-start: 64px; inset-inline-end: 28px; }
+/* the curve stops short of the slanted edge, and the artwork fades out before
+   it reaches that edge, so the cut can never show */
+.auth-panel[data-panel="D2"] .art-area svg { inset-inline-start: 84px; inset-inline-end: 26px; }
+.auth-panel[data-panel="D2"] .art-area {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 72%, transparent 92%);
+  mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 72%, transparent 92%);
+}
 /* no dust over the chart: the scrim only covers the words */
 .auth-panel[data-panel="D1"] .panel-scrim,
 .auth-panel[data-panel="D2"] .panel-scrim {
