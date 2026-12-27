@@ -1487,3 +1487,10 @@ body.landing :focus-visible {
 .legal-back { margin-block-start: 40px; color: var(--muted); font-size: 14px; }
 .legal-back a { color: var(--ink); }
 .legal-back a:hover { color: var(--accent-2); }
+
+/* The dock is fixed to the bottom of the window while the hero's action row is
+   centred in the first screen. With the badge gone the row moved up into the
+   dock's space, so the hero keeps room underneath it on a desktop too. */
+@media (min-width: 861px) {
+  .hero { padding-block-end: clamp(132px, 15vh, 190px); }
+}
