@@ -361,4 +361,4 @@ def test_the_sign_in_panel_carries_a_soft_brand_watermark(api_client):
     # And it is smaller on a phone, where the panel is only a strip.
     narrow = css[css.index("@media (max-width: 860px)") :]
     assert ".auth-panel .panel-watermark" in narrow
-    assert "font-size: 34px" in narrow
+    assert "font-size: 24px" in narrow
