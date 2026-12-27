@@ -265,3 +265,58 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-input { transition: none; }
 }
+
+/* ---------- the brand behind the panel ---------- */
+/* A watermark, not a headline: the panel used to be a flat orange shape with
+   three lines of text floating in it. The brand now sits behind that text,
+   large, soft and low-contrast, so the panel has depth without competing with
+   "Welcome back" or the paragraph under it. The text keeps full contrast
+   because the watermark is behind it and never crosses it at high opacity. */
+.auth-panel { overflow: hidden; }
+
+.auth-panel .panel-watermark {
+  position: absolute;
+  inset-block-end: -0.06em;
+  inset-inline-start: -0.04em;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.02em;
+  margin: 0;
+  font-size: clamp(46px, 5.4vw, 82px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: rgba(90, 33, 0, 0.20);
+  filter: blur(1.4px);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+.auth-panel .panel-watermark em {
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-size: 0.42em;
+  color: rgba(90, 33, 0, 0.17);
+}
+/* Everything the reader came for sits above the watermark. */
+.auth-panel > *:not(.panel-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 860px) {
+  .auth-panel .panel-watermark {
+    font-size: 34px;
+    inset-block-end: -0.1em;
+    color: rgba(90, 33, 0, 0.16);
+    filter: blur(1px);
+  }
+  .auth-panel .panel-watermark em { font-size: 0.4em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-panel .panel-watermark { filter: none; }
+}

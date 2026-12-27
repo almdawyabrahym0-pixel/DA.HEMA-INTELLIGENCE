@@ -340,3 +340,25 @@ def test_a_wide_table_says_it_scrolls_sideways(api_client):
     assert "inset-inline-end: 0" in css
     dictionary = api_client.get("/assets/i18n.js").text
     assert "اسحب أفقيًا تشوف باقي الأعمدة" in dictionary
+
+
+# --------------------------------------------------------------------------
+# 9. The brand sits behind the sign-in panel, not on top of its words
+# --------------------------------------------------------------------------
+
+
+def test_the_sign_in_panel_carries_a_soft_brand_watermark(api_client):
+    page = api_client.get("/login").text
+    assert 'class="panel-watermark"' in page
+    assert "DA.HEMA" in page
+    css = api_client.get("/assets/auth.css").text
+    block = css[css.index(".auth-panel .panel-watermark") :]
+    assert "position: absolute" in block[:400]
+    assert "blur(" in block[:900], "the watermark is soft, not a second headline"
+    assert "z-index: 0" in block[:900]
+    # The words the reader came for sit above it.
+    assert ".auth-panel > *:not(.panel-watermark)" in css
+    # And it is smaller on a phone, where the panel is only a strip.
+    narrow = css[css.index("@media (max-width: 860px)") :]
+    assert ".auth-panel .panel-watermark" in narrow
+    assert "font-size: 34px" in narrow
