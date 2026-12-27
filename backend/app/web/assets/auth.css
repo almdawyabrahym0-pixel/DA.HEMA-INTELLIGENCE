@@ -464,22 +464,22 @@
     linear-gradient(165deg, #16130f 0%, var(--navy-900, #08080a) 62%, #060606 100%);
   justify-content: center;
 }
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] h2,
+.auth-panel[data-panel="mergeA1"] h2,
 .auth-panel[data-panel="mergeA2"] h2,
 .auth-panel[data-panel="mergeB"] h2 { color: var(--text, #f4f2f0); }
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] p,
+.auth-panel[data-panel="mergeA1"] p,
 .auth-panel[data-panel="mergeA2"] p,
 .auth-panel[data-panel="mergeB"] p { color: rgba(244, 242, 240, 0.74); }
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] .panel-mark,
+.auth-panel[data-panel="mergeA1"] .panel-mark,
 .auth-panel[data-panel="mergeA2"] .panel-mark,
 .auth-panel[data-panel="mergeB"] .panel-mark { background: var(--electric, #ff6a00); }
 
 /* the dot grid from v1, unchanged, behind everything */
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] .art-dots,
+.auth-panel[data-panel="mergeA1"] .art-dots,
 .auth-panel[data-panel="mergeA2"] .art-dots,
 .auth-panel[data-panel="mergeB"] .art-dots {
   display: block;
@@ -489,23 +489,23 @@
   mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.18) 72%, transparent 94%);
 }
 
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] .art-merge,
+.auth-panel[data-panel="mergeA1"] .art-merge,
 .auth-panel[data-panel="mergeA2"] .art-merge,
 .auth-panel[data-panel="mergeB"] .art-merge { display: block; }
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] .art-merge svg { height: 40%; }
+.auth-panel[data-panel="mergeA1"] .art-merge svg { height: 40%; }
 .auth-panel[data-panel="mergeA2"] .art-merge svg { height: 40%; }
 .auth-panel[data-panel="mergeB"] .art-merge svg { height: 78%; }
 
 /* the scrim: the panel's own black, strongest where the words are */
 .panel-scrim { position: absolute; inset: 0; z-index: 0; display: none; pointer-events: none; }
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] .panel-scrim,
+.auth-panel[data-panel="mergeA1"] .panel-scrim,
 .auth-panel[data-panel="mergeA2"] .panel-scrim,
 .auth-panel[data-panel="mergeB"] .panel-scrim { display: block; }
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] .panel-scrim,
+.auth-panel[data-panel="mergeA1"] .panel-scrim,
 .auth-panel[data-panel="mergeA2"] .panel-scrim {
   background: linear-gradient(to top, rgba(8, 8, 10, 0) 30%, rgba(8, 8, 10, 0.30) 52%, rgba(8, 8, 10, 0.66) 72%);
 }
@@ -519,12 +519,12 @@
 .auth-panel[data-panel="mergeA2"] { padding-block-end: 158px; }
 .auth-panel[data-panel="mergeB"] { padding-block-end: 120px; }
 
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] .panel-id,
+.auth-panel[data-panel="mergeA1"] .panel-id,
 .auth-panel[data-panel="mergeA2"] .panel-id,
 .auth-panel[data-panel="mergeB"] .panel-id { display: flex; margin-block-start: 18px; }
-.auth-panel[data-panel="mergeA"],
-.auth-panel[data-panel="mergeA1"],
+.auth-panel[data-panel="mergeA"] .panel-tagline,
+.auth-panel[data-panel="mergeA1"] .panel-tagline,
 .auth-panel[data-panel="mergeA2"] .panel-tagline,
 .auth-panel[data-panel="mergeB"] .panel-tagline {
   display: block;
