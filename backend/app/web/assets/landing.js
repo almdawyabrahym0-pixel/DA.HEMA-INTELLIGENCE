@@ -191,6 +191,9 @@
 
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
+  // Once more when every asset is in: the first call can run before the last
+  // fonts and images have settled the hero's height.
+  window.addEventListener("load", update);
 
   // The language switch flips the document direction; the tilt has to follow.
   if (window.MutationObserver) {

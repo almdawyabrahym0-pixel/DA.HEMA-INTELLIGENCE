@@ -1494,3 +1494,9 @@ body.landing :focus-visible {
 @media (min-width: 861px) {
   .hero { padding-block-end: clamp(132px, 15vh, 190px); }
 }
+
+/* Room under the hero for the floating dock, so its button row is never
+   underneath it on a short desktop window. */
+@media (min-width: 861px) {
+  .hero { padding-block-end: clamp(200px, 22vh, 260px); }
+}
