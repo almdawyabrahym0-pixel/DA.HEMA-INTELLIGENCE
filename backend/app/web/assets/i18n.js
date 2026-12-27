@@ -996,6 +996,7 @@ window.DAHEMA_I18N = {
       "issue.mixed_type": "The column \"{column}\" mixes numbers, dates or text, so it cannot be treated as one type.",
       "issue.negative_values": "{count} rows in \"{column}\" are negative.",
       "issue.duplicate_row": "Row {row} repeats an earlier row exactly.",
+      "issue.totals_row": "Row {row} is the file's own total, so it is left out of every figure.",
       "issue.no_rows": "The file has a header but no data rows.",
       "issue.not_business_data": "This file does not look like business data: no column holds a number or a date, and no column repeats a value. Check that it is the file you meant to import."
     },
@@ -1005,6 +1006,7 @@ window.DAHEMA_I18N = {
       "issue.mixed_type": "العمود \"{column}\" فيه أرقام وتواريخ ونصوص مخلوطة، فمينفعش يتعامل كنوع واحد.",
       "issue.negative_values": "{count} صف في \"{column}\" بقيم سالبة.",
       "issue.duplicate_row": "الصف {row} مكرر نسخة طبق الأصل من صف سابق.",
+      "issue.totals_row": "الصف {row} هو إجمالي الملف نفسه، فمستثنى من كل الأرقام.",
       "issue.no_rows": "الملف فيه عناوين أعمدة بس مفيش صفوف بيانات.",
       "issue.not_business_data": "الملف ده مش باين عليه إنه بيانات أعمال: مفيش عمود فيه أرقام ولا تواريخ، ومفيش عمود بتتكرر فيه نفس القيمة. اتأكد إنه الملف اللي كنت عايز ترفعه."
     }
@@ -2260,6 +2262,8 @@ Object.assign(window.DAHEMA_I18N["ar"], {
       "data.error.page": "The server answered with a page instead of data, so this import could not be confirmed. Nothing was lost: the file list below shows what actually arrived. Open the file from there instead of uploading it again.",
       "data.error.busy": "The server did not answer in time. Wait a few seconds and try again.",
       "data.duplicate": "That file had already arrived, so the copy already here was opened instead of importing it twice.",
+      "data.row.totals": "Totals row — excluded",
+      "data.row.duplicate": "Duplicate — excluded",
       "data.map.auto": "auto",
       "data.map.derived": "computed from two columns",
       "data.map.nonefound": "No column name matched a business role, so nothing was linked by itself. Pick the columns below; until you do, a figure says \"not available\" instead of showing a zero.",
@@ -2321,6 +2325,8 @@ Object.assign(window.DAHEMA_I18N["ar"], {
       "data.error.page": "السيرفر رد بصفحة بدل البيانات، فالرفع ده مقدرناش نتأكد منه. مفيش حاجة ضاعت: قائمة الملفات تحت بتقول اللي وصل فعلًا. افتح الملف من هناك بدل ما ترفعه تاني.",
       "data.error.busy": "السيرفر مردّش في الوقت. استنى ثواني وجرب تاني.",
       "data.duplicate": "الملف ده كان وصل قبل كده، فتحنا النسخة الموجودة بدل ما نستورده مرتين.",
+      "data.row.totals": "صف إجمالي — مستثنى",
+      "data.row.duplicate": "مكرر — مستثنى",
       "data.map.auto": "تلقائي",
       "data.map.derived": "محسوب من عمودين",
       "data.map.nonefound": "مفيش اسم عمود طابق أي دور، فمحصلش ربط تلقائي. اختار الأعمدة بنفسك من تحت، ولحد ما تعمل كده الرقم بيقول «غير متاح» بدل ما يعرض صفر.",

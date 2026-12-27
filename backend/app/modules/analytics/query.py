@@ -20,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
+from app.modules.data.exclusions import counted_rows
 from app.modules.data.models import Dataset, DatasetRow, SavedQuery
 from app.modules.data.service import DataError, columns_for, get_dataset
 from app.modules.identity.access import Principal, enforce_permission
@@ -134,7 +135,7 @@ def run_query(
     columns = [column.name for column in columns_for(session, dataset)]
     checked = validate_spec(spec, columns)
 
-    rows = [
+    stored = [
         list(row.values)
         for row in session.scalars(
             select(DatasetRow)
@@ -142,6 +143,8 @@ def run_query(
             .order_by(DatasetRow.row_number)
         )
     ]
+    # The file's totals row and its exact duplicates are not rows to group.
+    rows, _excluded = counted_rows(stored, columns_for(session, dataset))
 
     def value_of(row: list[str], name: str) -> Any:
         index = columns.index(name)
@@ -329,7 +332,7 @@ def scatter(
             raise DataError("unknown_column", f"This dataset has no column called {name}.", 422)
     limit = max(1, min(int(limit), 2000))
 
-    rows = [
+    stored = [
         list(row.values)
         for row in session.scalars(
             select(DatasetRow)
@@ -337,6 +340,7 @@ def scatter(
             .order_by(DatasetRow.row_number)
         )
     ]
+    rows, _excluded = counted_rows(stored, columns_for(session, dataset))
 
     def value_of(row: list[str], name: str) -> Any:
         index = columns.index(name)

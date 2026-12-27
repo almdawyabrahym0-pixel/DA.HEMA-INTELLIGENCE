@@ -434,6 +434,7 @@ def localise_error(text: Any, lang: str = "en") -> Any:
 
 # The short "not found" messages the services raise, without a capital or a stop.
 ARABIC.update({
+    "Only .csv, .xlsx and .json files can be imported.": "الملفات المسموح بيها .csv أو .xlsx أو .json بس.",
     "dataset not found": "الملف مش موجود.",
     "decision not found": "القرار مش موجود.",
     "alert not found": "التنبيه مش موجود.",

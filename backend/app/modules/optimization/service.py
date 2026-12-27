@@ -28,14 +28,14 @@ from app.modules.identity.access import Principal, enforce_permission
 from app.modules.optimization.simplex import solve
 
 ROLE_HINTS = {
-    "sku": ("sku", "item", "product", "code"),
-    "units": ("units", "quantity", "qty", "sold"),
-    "revenue": ("revenue", "sales", "amount", "value"),
-    "cost": ("cost", "cogs", "purchase"),
-    "stock": ("stock", "on hand", "onhand", "inventory"),
-    "reorder": ("reorder", "min", "reorder point", "level"),
-    "date": ("date", "month", "period"),
-    "region": ("region", "branch", "city", "store"),
+    "sku": ("sku", "item", "product", "code", "صنف", "منتج", "كود"),
+    "units": ("units", "quantity", "qty", "sold", "كمية", "وحدات", "عدد"),
+    "revenue": ("revenue", "sales", "amount", "value", "income", "إيراد", "ايراد", "مبيعات", "قيمة", "دخل"),
+    "cost": ("cost", "cogs", "purchase", "تكلفة", "شراء"),
+    "stock": ("stock", "on hand", "onhand", "inventory", "مخزون", "رصيد"),
+    "reorder": ("reorder", "min", "reorder point", "level", "حد الطلب", "حد أدنى"),
+    "date": ("date", "month", "period", "تاريخ", "شهر", "يوم"),
+    "region": ("region", "branch", "city", "store", "فرع", "منطقة", "مدينة", "محافظة"),
 }
 
 

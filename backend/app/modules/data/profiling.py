@@ -535,6 +535,25 @@ def profile(table: Table) -> Profile:
         else:
             seen_rows.add(key)
 
+    # The file's own totals row is not a sale. It is named in the report and
+    # left out of every figure (27 Dec 2026: it doubled a revenue total).
+    from app.modules.data.exclusions import label_key, TOTALS_LABELS
+
+    totals_rows = 0
+    for position, row in enumerate(table.rows):
+        if any(label_key(cell) in TOTALS_LABELS for cell in row):
+            totals_rows += 1
+            issues.append(
+                {
+                    "issue_type": "totals_row",
+                    "code": "totals_row",
+                    "params": {"row": position + 2},
+                    "column_name": None,
+                    "row_number": position + 2,
+                    "message": "This row is the file's own total, so it is left out of every figure.",
+                }
+            )
+
     # A file with no number, no date and no value that repeats is not a
     # business table. "hello,world" was imported with a quality score of 85,
     # which reads as "mostly fine" when it means "this is not data" (sweep

@@ -17,6 +17,7 @@ from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit.service import record_audit
+from app.modules.data.exclusions import counted_rows, exclusion_summary
 from app.modules.data.models import (
     Dataset,
     SavedView,
@@ -360,6 +361,7 @@ def dataset_impact(session: Session, principal: Principal, dataset_id: uuid.UUID
         or 0
     )
     return {
+        "excluded": exclusion_summary([list(row.values) for row in stored], excluded),
         "dataset_id": str(dataset.id),
         "name": dataset.name,
         "rows": count(DatasetRow, DatasetRow.dataset_id),
@@ -473,15 +475,27 @@ def dashboard(session: Session, principal: Principal, dataset_id: uuid.UUID) -> 
 
     dataset = get_dataset(session, principal, dataset_id)
     columns = columns_for(session, dataset)
-    rows = list(
+    stored = list(
         session.scalars(
             select(DatasetRow)
             .where(DatasetRow.dataset_id == dataset.id)
             .order_by(DatasetRow.row_number)
         )
     )
+    _kept, excluded = counted_rows([list(row.values) for row in stored], columns)
+    rows = [row for index, row in enumerate(stored) if index not in excluded]
 
     numeric_columns = [c for c in columns if c.detected_type in {"integer", "number"}]
+    # A column whose header says it is revenue is a measure even when one cell
+    # holds a word: the analytics page sums it that way, so the dashboard has to
+    # agree or the two pages report different totals (27 Dec 2026). Appended, so
+    # the column the trend measures does not change.
+    from app.modules.optimization.service import _resolve_roles
+
+    for role_name in _resolve_roles(columns, dataset.column_roles or None).values():
+        column = next((c for c in columns if c.name == role_name), None)
+        if column is not None and column not in numeric_columns:
+            numeric_columns.append(column)
     date_columns = [c for c in columns if c.detected_type == "date"]
     text_columns = [c for c in columns if c.detected_type in {"text", "boolean"}]
 
@@ -531,9 +545,11 @@ def dashboard(session: Session, principal: Principal, dataset_id: uuid.UUID) -> 
         ]
 
     return {
+        "excluded": exclusion_summary([list(row.values) for row in stored], excluded),
         "dataset_id": str(dataset.id),
         "name": dataset.name,
-        "rows": dataset.row_count,
+        # The rows a reader can count, not every row the file carried.
+        "rows": len(rows),
         "columns": dataset.column_count,
         "stored_rows": len(rows),
         "numeric_totals": totals,
@@ -877,7 +893,8 @@ def analytics(
     check_period(start, end)
     dataset = get_dataset(session, principal, dataset_id)
     columns = columns_for(session, dataset)
-    rows = [
+    shaped = [Column(name=c.name, position=c.position, detected_type=c.detected_type) for c in columns]
+    stored_rows = [
         list(row.values)
         for row in session.scalars(
             select(DatasetRow)
@@ -885,7 +902,9 @@ def analytics(
             .order_by(DatasetRow.row_number)
         )
     ]
-    shaped = [Column(name=c.name, position=c.position, detected_type=c.detected_type) for c in columns]
+    # The file's own totals row and its exact duplicates are not data: counting
+    # them doubled a 676.50 revenue to 1,513 on the live site (27 Dec 2026).
+    rows, excluded = counted_rows(stored_rows, shaped)
 
     override = dataset.column_roles or None
     current = compute_kpis(shaped, rows, start=start, end=end, override=override, lang=lang)
@@ -899,6 +918,7 @@ def analytics(
         },
         "kpis": current,
         "series": series(shaped, rows, start=start, end=end, override=override),
+        "excluded": exclusion_summary(stored_rows, excluded),
         "comparison": None,
     }
 
@@ -965,6 +985,9 @@ def rows_page(
             continue
         selected.append(row)
 
+    stored_values = [list(row.values) for row in stored]
+    reasons = counted_rows(stored_values, shaped)[1]
+
     page = selected[offset : offset + limit]
     return {
         "dataset_id": str(dataset.id),
@@ -972,8 +995,14 @@ def rows_page(
         "total": len(selected),
         "offset": offset,
         "limit": limit,
+        "excluded": exclusion_summary(stored_values, reasons),
         "rows": [
-            {"row_number": row.row_number, "values": list(row.values)} for row in page
+            {
+                "row_number": row.row_number,
+                "values": list(row.values),
+                "excluded": reasons.get(stored.index(row)),
+            }
+            for row in page
         ],
     }
 

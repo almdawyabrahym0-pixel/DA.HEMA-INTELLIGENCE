@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
+from typing import Any
 
 from fastapi import (
     APIRouter,
@@ -119,6 +120,7 @@ class DashboardResponse(BaseModel):
     columns: int
     stored_rows: int
     numeric_totals: dict[str, float]
+    excluded: dict[str, Any] | None = None
     measure_column: str | None
     date_column: str | None
     top_values: dict[str, list[TopValue]]
@@ -847,6 +849,7 @@ class ViewListResponse(BaseModel):
 class RowBody(BaseModel):
     row_number: int
     values: list[str | None]
+    excluded: str | None = None
 
 
 class RowsResponse(BaseModel):
@@ -855,6 +858,7 @@ class RowsResponse(BaseModel):
     total: int
     offset: int
     limit: int
+    excluded: dict[str, Any] | None = None
     rows: list[RowBody]
 
 
@@ -924,6 +928,7 @@ class AnalyticsResponse(BaseModel):
     period: PeriodBody
     kpis: list[KpiBody]
     series: list[SeriesPoint]
+    excluded: dict[str, Any] | None = None
     comparison: PeriodBody | None = None
 
 

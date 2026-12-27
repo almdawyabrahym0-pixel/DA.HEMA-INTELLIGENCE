@@ -802,7 +802,19 @@
         var tbody = node("tbody");
         (payload.rows || []).forEach(function (row) {
           var tr = node("tr");
-          tr.appendChild(node("td", "mono", row.row_number));
+          /* The file's totals row and its exact duplicates are not counted, so
+             they stay visible here with the reason instead of disappearing
+             (content review, 27 Dec 2026). */
+          if (row.excluded) {
+            tr.className = "row-excluded";
+          }
+          var number = node("td", "mono", row.row_number);
+          if (row.excluded) {
+            number.appendChild(
+              node("span", "map-tag", t(row.excluded === "totals" ? "data.row.totals" : "data.row.duplicate"))
+            );
+          }
+          tr.appendChild(number);
           (row.values || []).forEach(function (value) { tr.appendChild(node("td", "mono", value)); });
           tbody.appendChild(tr);
         });
