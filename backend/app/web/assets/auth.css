@@ -544,6 +544,65 @@
   background: linear-gradient(to top, rgba(8, 8, 10, 0) 42%, rgba(8, 8, 10, 0.30) 60%, rgba(8, 8, 10, 0.70) 76%);
 }
 
+/* ---------- A1: the panel the site serves ---------- */
+/* The balanced composition, polished: warm glow rising off the chart, a 4%
+   grain, a vignette on the edges, the soft chart in a safe area inset from
+   the slanted edge, and no scrim over the artwork. D1 and D2 stay in the file
+   as experiments; this is the one line login.html picks. */
+.auth-panel[data-panel="A1"] {
+  background:
+    radial-gradient(120% 85% at 88% 2%, rgba(255, 106, 0, 0.15), transparent 62%),
+    radial-gradient(92% 44% at 50% 104%, rgba(255, 106, 0, 0.12), transparent 72%),
+    linear-gradient(165deg, #16130f 0%, var(--navy-900, #08080a) 62%, #060606 100%);
+  box-shadow: inset 0 0 90px 16px rgba(0, 0, 0, 0.45);
+  justify-content: center;
+  padding-block-end: 158px;
+}
+.auth-panel[data-panel="A1"] h2 { color: var(--text, #f4f2f0); }
+.auth-panel[data-panel="A1"] p { color: rgba(244, 242, 240, 0.74); }
+.auth-panel[data-panel="A1"] .panel-mark { background: var(--electric, #ff6a00); }
+.auth-panel[data-panel="A1"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23g)'/></svg>");
+  background-size: 140px 140px;
+}
+.auth-panel[data-panel="A1"] .art-dots {
+  display: block;
+  background-image: radial-gradient(rgba(255, 106, 0, 0.30) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.18) 72%, transparent 94%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.18) 72%, transparent 94%);
+}
+.auth-panel[data-panel="A1"] .art-soft {
+  display: block;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+}
+.auth-panel[data-panel="A1"] .art-soft svg { height: 40%; width: auto; inset-inline: 34px; }
+.auth-panel[data-panel="A1"] .panel-scrim {
+  display: block;
+  background: linear-gradient(to top, rgba(8, 8, 10, 0) 42%, rgba(8, 8, 10, 0.30) 60%, rgba(8, 8, 10, 0.70) 76%);
+}
+.auth-panel[data-panel="A1"] .panel-id { display: flex; margin-block-start: 18px; }
+.auth-panel[data-panel="A1"] .panel-tagline {
+  display: block;
+  margin-block-start: 12px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 106, 0, 0.9);
+}
+.auth-panel[data-panel="A1"] .panel-name { letter-spacing: 0.015em; font-weight: 650; }
+.auth-panel[data-panel="A1"] .panel-role { letter-spacing: 0.18em; }
+.auth-panel[data-panel="A1"] .panel-monogram {
+  border-color: rgba(255, 106, 0, 0.62);
+  box-shadow: 0 0 0 1px rgba(255, 106, 0, 0.10), 0 8px 22px rgba(255, 106, 0, 0.10);
+}
+
 @media (max-width: 860px) {
   /* The phone panel is a strip: the artwork is noise at that height, so only
      the words and a small monogram stay. */
@@ -563,3 +622,6 @@
   .panel-art svg { transition: none; }
 }
 
+@media (max-width: 860px) {
+  .auth-panel[data-panel="A1"] { padding-block-end: 24px; }
+}

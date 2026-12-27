@@ -350,7 +350,7 @@ def test_a_wide_table_says_it_scrolls_sideways(api_client):
 
 def test_the_sign_in_panel_offers_three_identity_treatments(api_client):
     page = api_client.get("/login").text
-    assert 'data-panel="v1"' in page, "one line picks the treatment the site serves"
+    assert 'data-panel="A1"' in page, "one line picks the treatment the site serves"
     for art in ("art-grid", "art-waves", "art-bars"):
         assert art in page
     assert 'class="panel-monogram"' in page
