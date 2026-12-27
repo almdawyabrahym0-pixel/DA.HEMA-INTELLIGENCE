@@ -16,6 +16,22 @@
   var openers = [].slice.call(document.querySelectorAll("[data-video-open]"));
   if (!modal || !openers.length) return;
 
+  /* The dictionary the page already loads, so the failure text is not the one
+     English sentence left on an Arabic screen (visitor round 2, item 2). */
+  function word(key, fallback) {
+    try {
+      var dict = window.DAHEMA_I18N || {};
+      var lang = (window.DAHEMA_LANG && window.DAHEMA_LANG()) || document.documentElement.lang || "ar";
+      var table = dict[lang] || {};
+      if (Object.prototype.hasOwnProperty.call(table, key) && typeof table[key] === "string") return table[key];
+      var english = dict.en || {};
+      if (Object.prototype.hasOwnProperty.call(english, key) && typeof english[key] === "string") return english[key];
+    } catch (error) {
+      /* no dictionary: the English sentence below is the last resort */
+    }
+    return fallback;
+  }
+
   var stage = modal.querySelector("[data-video-stage]");
   var placeholder = modal.querySelector("[data-video-placeholder]");
   var title = modal.querySelector("[data-video-title]");
@@ -44,8 +60,17 @@
     video.addEventListener("error", function () {
       if (!placeholder) return;
       placeholder.hidden = false;
-      placeholder.innerHTML = '<strong>Product walkthrough</strong><span>The video could not load in this browser. ' +
-        '<a href="' + VIDEO_SRC_MP4 + '">Open the recording directly</a>.</span>';
+      placeholder.textContent = "";
+      var head = document.createElement("strong");
+      head.textContent = word("hero.video.title", "Product walkthrough");
+      var body = document.createElement("span");
+      body.textContent = word("hero.video.error", "The video could not load in this browser. ") + " ";
+      var link = document.createElement("a");
+      link.href = VIDEO_SRC_MP4;
+      link.textContent = word("hero.video.open", "Open the recording directly");
+      body.appendChild(link);
+      placeholder.appendChild(head);
+      placeholder.appendChild(body);
     });
     stage.appendChild(video);
     if (placeholder) placeholder.hidden = true;

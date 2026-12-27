@@ -68,6 +68,8 @@ window.DAHEMA_I18N = {
     "hero.video.title": "Product walkthrough",
     "hero.video.length": "4:41",
     "hero.video.empty": "The recording is not attached yet. The player and this window are wired; the source is still empty.",
+    "hero.video.error": "The video could not load in this browser.",
+    "hero.video.open": "Open the recording directly",
     "hero.eyebrow": "Decision Intelligence Operating System",
     "hero.title": "Turn business data into smarter decisions.",
     "hero.body": "DA.HEMA Intelligence sits above the systems you already run. It reads your operational data, forecasts what is coming, computes the best feasible action under your real constraints, and puts that decision in front of a named person to approve.",
@@ -170,6 +172,8 @@ window.DAHEMA_I18N = {
   "hero.video.title": "جولة في المنتج",
   "hero.video.length": "٤:٤١",
   "hero.video.empty": "التسجيل لسه مش مرفق. المشغل والنافذة جاهزين، والمصدر فاضي.",
+    "hero.video.error": "الفيديو مش راضي يتحمل في المتصفح ده.",
+    "hero.video.open": "افتح التسجيل مباشرة",
 
     "nav.platform": "المنصة",
     "nav.industries": "القطاعات",

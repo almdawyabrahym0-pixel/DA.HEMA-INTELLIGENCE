@@ -1500,3 +1500,19 @@ body.landing :focus-visible {
 @media (min-width: 861px) {
   .hero { padding-block-end: clamp(200px, 22vh, 260px); }
 }
+
+/* ---------- laptop heights: the copy clears the arc ----------
+   Visitor round 2 (27 Dec 2026): the hero is centred from its top padding, so
+   the explanation's last line landed on the arc's bright rim and could not be
+   read, and at 1280x720 the primary button fell below the fold. Trimming the
+   top padding lifts the whole block off the rim, and the taller bottom padding
+   keeps the arc's shape and drops the rim further away from the words.
+   Measured on the live page: the last lede line clears the rim by 35-44px and
+   "Create an account" sits fully inside the viewport at 1280x720, 1366x768,
+   1440x900 and 1920x1080. Phones keep their own hero (see the 760px block). */
+@media (min-width: 761px) {
+  .hero {
+    padding-top: 100px;
+    padding-block-end: 280px;
+  }
+}

@@ -27,6 +27,29 @@
       var value = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : fallback[key];
       if (typeof value === "string") nodes[i].textContent = value;
     }
+    /* The same three attribute carriers app.js already translates. Sign-in,
+       sign-up and reset do not load app.js, so the email placeholder stayed
+       "Your work email" on the Arabic page (visitor round 2, item 2). */
+    var word = function (key) {
+      if (!key) return null;
+      var value = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : fallback[key];
+      return typeof value === "string" ? value : null;
+    };
+    var holders = document.querySelectorAll("[data-i18n-placeholder]");
+    for (var j = 0; j < holders.length; j += 1) {
+      var pvalue = word(holders[j].getAttribute("data-i18n-placeholder"));
+      if (pvalue) holders[j].setAttribute("placeholder", pvalue);
+    }
+    var named = document.querySelectorAll("[data-i18n-aria-label]");
+    for (var n = 0; n < named.length; n += 1) {
+      var avalue = word(named[n].getAttribute("data-i18n-aria-label"));
+      if (avalue) named[n].setAttribute("aria-label", avalue);
+    }
+    var titled = document.querySelectorAll("[data-i18n-title]");
+    for (var q = 0; q < titled.length; q += 1) {
+      var tvalue = word(titled[q].getAttribute("data-i18n-title"));
+      if (tvalue) titled[q].setAttribute("title", tvalue);
+    }
     var button = document.getElementById("lang");
     if (button) button.textContent = current === "ar" ? "English" : "العربية";
   }
