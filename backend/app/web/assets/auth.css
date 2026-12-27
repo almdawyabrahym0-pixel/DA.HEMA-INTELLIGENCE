@@ -308,13 +308,20 @@
 }
 
 @media (max-width: 860px) {
+  /* The phone panel is a strip, not a column: the watermark moves to the far
+     end of it, smaller and fully inside, so it reads as a mark and not as a
+     word that got cut off. */
   .auth-panel .panel-watermark {
-    font-size: 34px;
-    inset-block-end: -0.1em;
-    color: rgba(90, 33, 0, 0.16);
-    filter: blur(1px);
+    inset-block-end: 10px;
+    inset-block-start: auto;
+    inset-inline-start: auto;
+    inset-inline-end: 18px;
+    align-items: flex-end;
+    font-size: 24px;
+    color: rgba(90, 33, 0, 0.17);
+    filter: blur(0.8px);
   }
-  .auth-panel .panel-watermark em { font-size: 0.4em; }
+  .auth-panel .panel-watermark em { font-size: 0.38em; letter-spacing: 0.12em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
