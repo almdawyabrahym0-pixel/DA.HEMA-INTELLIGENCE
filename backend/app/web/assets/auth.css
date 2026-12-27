@@ -441,10 +441,10 @@
 .auth-panel[data-panel="mergeA"] .panel-scrim,
 .auth-panel[data-panel="mergeB"] .panel-scrim { display: block; }
 .auth-panel[data-panel="mergeA"] .panel-scrim {
-  background: linear-gradient(to top, rgba(8, 8, 10, 0.0) 34%, rgba(8, 8, 10, 0.55) 52%, rgba(8, 8, 10, 0.86) 68%);
+  background: linear-gradient(to top, rgba(8, 8, 10, 0) 30%, rgba(8, 8, 10, 0.30) 52%, rgba(8, 8, 10, 0.66) 72%);
 }
 .auth-panel[data-panel="mergeB"] .panel-scrim {
-  background: radial-gradient(72% 58% at 50% 44%, rgba(8, 8, 10, 0.94) 0%, rgba(8, 8, 10, 0.80) 52%, rgba(8, 8, 10, 0.30) 74%, rgba(8, 8, 10, 0) 88%);
+  background: radial-gradient(76% 52% at 50% 40%, rgba(8, 8, 10, 0.86) 0%, rgba(8, 8, 10, 0.62) 46%, rgba(8, 8, 10, 0.16) 72%, rgba(8, 8, 10, 0) 88%);
 }
 
 /* A leaves the chart in the lower third; B lets it rise behind the words */

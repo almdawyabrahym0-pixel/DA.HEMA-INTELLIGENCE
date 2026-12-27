@@ -371,7 +371,7 @@ def test_the_merged_panels_keep_the_words_above_the_art(api_client):
     # stroke is at full strength behind a sentence.
     assert 'mask id="mergeMask"' in page
     assert ".panel-scrim" in merged
-    assert "radial-gradient(72% 58% at 50% 44%" in merged
+    assert "radial-gradient(76% 52% at 50% 40%" in merged
 
 
 def test_the_panel_uses_the_logo_colours_and_stays_behind_the_words(api_client):
