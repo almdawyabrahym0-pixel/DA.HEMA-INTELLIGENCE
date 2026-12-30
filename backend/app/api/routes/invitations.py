@@ -17,6 +17,11 @@ from app.api.deps import (
 )
 from app.modules.identity.access import Principal
 from app.modules.identity.auth import login_user
+from app.core.ratelimit import (
+    shared_check as rate_check,
+    shared_record as rate_record,
+    shared_reset as rate_reset,
+)
 from app.modules.identity.invitations import (
     InvitationError,
     accept,
@@ -96,6 +101,8 @@ def create(
     principal: Principal = Depends(require_permission("user.manage")),
     session: Session = Depends(get_db),
 ) -> InvitationBody:
+    rate_check(session, request, "member_invite")
+    rate_record(session, request, "member_invite")
     try:
         invitation, token = create_invitation(
             session, principal, email=payload.email, role_slug=payload.role
@@ -152,12 +159,21 @@ def accept_invitation(
     response: Response,
     session: Session = Depends(get_db),
 ) -> AcceptResponse:
+    """The invitation token is the only secret in the link, so guessing it is limited.
+
+    The counter is per address, not per token: a guesser sends a different token
+    every time, and counting each one separately would never block them.
+    """
+
+    rate_check(session, request, "invitation_accept")
     try:
         user, organization = accept(
             session, token, full_name=payload.full_name, password=payload.password
         )
     except InvitationError as error:
+        rate_record(session, request, "invitation_accept")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    rate_reset(session, request, "invitation_accept")
 
     access_token, principal, _expires = login_user(
         session,

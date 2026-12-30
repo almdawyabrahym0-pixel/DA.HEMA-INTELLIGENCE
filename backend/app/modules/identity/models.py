@@ -165,6 +165,24 @@ class Invitation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class RateLimitHit(UUIDPrimaryKeyMixin, Base):
+    """One counted attempt against a rate-limit policy.
+
+    The counters live in the database rather than in the process so that a
+    restart does not hand an attacker a clean slate and two workers serving the
+    same database count the same attempts. Rows are only inserted and deleted;
+    nothing but the limiter reads them.
+    """
+
+    __tablename__ = "rate_limit_hits"
+
+    policy: Mapped[str] = mapped_column(String(60), nullable=False)
+    key: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+
+
 class UserSession(UUIDPrimaryKeyMixin, Base):
     """Server-side session record so a session can be revoked."""
 

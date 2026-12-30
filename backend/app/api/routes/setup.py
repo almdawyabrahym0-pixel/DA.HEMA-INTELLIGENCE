@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
+from app.core.ratelimit import shared_check as rate_check, shared_record as rate_record
 from app.modules.identity.auth import create_organization, create_user
 from app.modules.identity.models import User
 
@@ -44,7 +45,15 @@ def setup_status(session: Session = Depends(get_db)) -> SetupStatus:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Create the first owner account")
-def run_setup(payload: SetupRequest, session: Session = Depends(get_db)) -> dict:
+def run_setup(payload: SetupRequest, request: Request, session: Session = Depends(get_db)) -> dict:
+    """The first account is created once, and the route closes behind it.
+
+    While it is open it is the most valuable thing to reach in the app, so the
+    attempts are counted per address: a script cannot walk it in a loop.
+    """
+
+    rate_check(session, request, "owner_claim", "setup")
+    rate_record(session, request, "owner_claim", "setup")
     if _users_exist(session):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

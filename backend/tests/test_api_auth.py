@@ -91,7 +91,7 @@ def test_audit_endpoint_requires_the_permission(api_client, session, owner_crede
     assert denied[0].payload == {"permission": "audit.read", "role": "viewer"}
 
 
-def test_repeated_wrong_passwords_are_rate_limited(api_client, owner_credentials):
+def test_repeated_wrong_passwords_are_rate_limited(api_client, owner_credentials, session):
     from app.core.ratelimit import login_limiter
 
     login_limiter.clear()
@@ -106,8 +106,12 @@ def test_repeated_wrong_passwords_are_rate_limited(api_client, owner_credentials
     assert codes[-1] == 429
     assert "Retry-After" in response.headers
 
-    # a correct password from a different account is not blocked by this key
+    # a correct password from a different account is not blocked by this key.
+    # The counters live in the database now, so both stores are cleared.
     login_limiter.clear()
+    from app.core.ratelimit import clear_shared
+
+    clear_shared(session)
     ok = api_client.post("/api/v1/auth/login", json=owner_credentials)
     assert ok.status_code == 200
 

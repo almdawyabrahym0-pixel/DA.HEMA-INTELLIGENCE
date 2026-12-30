@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status as http_status
+from fastapi import APIRouter, Depends, HTTPException, Request, status as http_status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_permission
+from app.core.ratelimit import shared_check as rate_check, shared_record as rate_record
 from app.modules.identity.access import Principal
 from app.modules.identity.api_keys import (
     ApiKeyError,
@@ -54,9 +55,14 @@ def list_all(
 @router.post("", status_code=http_status.HTTP_201_CREATED, summary="Make a key and show it once", response_model=CreatedBody)
 def create_key(
     payload: CreateRequest,
+    request: Request,
     principal: Principal = Depends(require_permission("user.manage")),
     session: Session = Depends(get_db),
 ) -> CreatedBody:
+    """A key is a credential, so making them in a loop is counted."""
+
+    rate_check(session, request, "api_key_create")
+    rate_record(session, request, "api_key_create")
     try:
         key, secret = create(session, principal, name=payload.name, scope=payload.scope)
     except ApiKeyError as error:

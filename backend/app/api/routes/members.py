@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status as http_status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status as http_status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from app.api.pagination import (
     encode_name_cursor,
 )
 from app.api.deps import get_db, require_permission
+from app.core.ratelimit import shared_check as rate_check, shared_record as rate_record
 from app.modules.identity.access import Principal
 from app.modules.identity.members import (
     MemberError,
@@ -81,9 +82,14 @@ def list_all(
 def update_role(
     user_id: uuid.UUID,
     payload: RoleChange,
+    request: Request,
     principal: Principal = Depends(require_permission("user.manage")),
     session: Session = Depends(get_db),
 ) -> RoleResult:
+    """Changing a role is how one account grows its reach: counted per address."""
+
+    rate_check(session, request, "member_role_change")
+    rate_record(session, request, "member_role_change")
     try:
         return RoleResult(**change_role(session, principal, user_id, payload.role_slug))
     except MemberNotFoundError as error:

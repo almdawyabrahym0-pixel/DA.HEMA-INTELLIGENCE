@@ -21,7 +21,11 @@ from app.api.deps import (
     get_db,
     login_csrf,
 )
-from app.core.ratelimit import login_limiter, login_key
+from app.core.ratelimit import (
+    shared_check as rate_check,
+    shared_record as rate_record,
+    shared_reset as rate_reset,
+)
 from app.modules.identity.access import Principal
 from app.modules.identity.auth import (
     AccountDisabledError,
@@ -117,13 +121,9 @@ def login(
     _csrf: None = Depends(login_csrf),
 ) -> LoginResponse:
     client = request.client
-    key = login_key(client.host if client else None, payload.email)
-    if login_limiter.blocked(key):
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many sign-in attempts. Wait a few minutes and try again.",
-            headers={"Retry-After": str(login_limiter.retry_after(key))},
-        )
+    # Counted in the database, so a restart does not clear the counters and two
+    # workers on the same database count the same attempts.
+    rate_check(session, request, "login", payload.email)
     try:
         token, principal, expires_at = login_user(
             session,
@@ -134,7 +134,7 @@ def login(
             user_agent=request.headers.get("user-agent"),
         )
     except InvalidCredentialsError as error:
-        login_limiter.record_failure(key)
+        rate_record(session, request, "login", payload.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error)
         ) from error
@@ -143,7 +143,7 @@ def login(
             status_code=status.HTTP_403_FORBIDDEN, detail=str(error)
         ) from error
 
-    login_limiter.reset(key)
+    rate_reset(session, request, "login", payload.email)
     # The session token goes into an httpOnly cookie: the page's own JavaScript
     # can never read it. A separate, readable CSRF cookie is paired with it and
     # must come back in the X-CSRF-Token header on every state-changing request.
@@ -232,14 +232,8 @@ def password_reset_request(
     """
 
     client = request.client
-    key = login_key(client.host if client else None, "password-reset:" + payload.email.lower())
-    if login_limiter.blocked(key):
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many reset requests. Wait a few minutes and try again.",
-            headers={"Retry-After": str(login_limiter.retry_after(key))},
-        )
-    login_limiter.record_failure(key)
+    rate_check(session, request, "password_reset_request", payload.email)
+    rate_record(session, request, "password_reset_request", payload.email)
 
     token, _user_id = request_password_reset(
         session, email=payload.email, ip_address=client.host if client else None
@@ -304,13 +298,24 @@ def _mail_reset_link(email: str, token: str, base_url: str) -> bool:
 @router.post("/password-reset/confirm", summary="Set a new password from a reset link")
 def password_reset_confirm(
     payload: PasswordResetConfirm,
+    request: Request,
     session: Session = Depends(get_db),
 ) -> PasswordResetDone:
+    """A reset token is a credential, so guessing one costs an attempt.
+
+    The counter is keyed on the address and the last characters of the token:
+    a wrong guess is counted, a right one clears it. Nothing here reveals
+    whether a token exists.
+    """
+
+    rate_check(session, request, "password_reset_confirm")
     try:
         confirm_password_reset(session, token=payload.token, new_password=payload.new_password)
     except InvalidResetTokenError as error:
         session.rollback()
+        rate_record(session, request, "password_reset_confirm")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    rate_reset(session, request, "password_reset_confirm")
     session.commit()
     return PasswordResetDone()
 
@@ -354,14 +359,12 @@ def signup(
 
     client = request.client
     host = client.host if client else None
-    key = login_key(host, "signup:" + payload.email.lower())
-    if login_limiter.blocked(key):
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many sign-ups from here. Wait a few minutes and try again.",
-            headers={"Retry-After": str(login_limiter.retry_after(key))},
-        )
-    login_limiter.record_failure(key)
+    # Two counters: one address cannot mass-create accounts, and a wrong
+    # break-glass token costs an attempt of its own.
+    rate_check(session, request, "signup", payload.email)
+    rate_record(session, request, "signup", payload.email)
+    if payload.claim_token:
+        rate_check(session, request, "owner_claim", "signup")
 
     try:
         register_account(
@@ -379,6 +382,8 @@ def signup(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
     except ClaimRefusedError as error:
         session.rollback()
+        if payload.claim_token:
+            rate_record(session, request, "owner_claim", "signup")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
     except AuthError as error:
         session.rollback()

@@ -19,6 +19,22 @@ from app.core.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _empty_rate_limiters():
+    """Every test starts with empty counters.
+
+    The limiters are process-wide on purpose, so without this one test that
+    exhausts a policy would make the next one fail for a reason that has
+    nothing to do with what it is testing.
+    """
+
+    from app.core.ratelimit import clear_all
+
+    clear_all()
+    yield
+    clear_all()
+
+
 @pytest.fixture()
 def settings(tmp_path: Path) -> Settings:
     return Settings(
