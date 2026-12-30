@@ -16,7 +16,11 @@ APPROVED = "approved"
 REJECTED = "rejected"
 IN_PROGRESS = "in_progress"
 COMPLETED = "completed"
-STATES = (PROPOSED, APPROVED, REJECTED, IN_PROGRESS, COMPLETED)
+# A proposal nobody decided is not a decision that is still waiting: after its
+# review window it is closed as expired, so the list does not fill with
+# recommendations about last quarter's numbers.
+EXPIRED = "expired"
+STATES = (PROPOSED, APPROVED, REJECTED, IN_PROGRESS, COMPLETED, EXPIRED)
 
 
 class Decision(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -57,6 +61,10 @@ class Decision(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     outcome_value: Mapped[float | None] = mapped_column(Float, nullable=True)
     outcome_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     revision_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # When the proposal stops being worth deciding. Null on rows written before
+    # this existed; the sweep leaves those alone.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class DecisionRevision(UUIDPrimaryKeyMixin, TimestampMixin, Base):

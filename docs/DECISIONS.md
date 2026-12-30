@@ -119,10 +119,28 @@ Executing a purchase is a different permission from approving one:
 `decision.approve` accepts the recommendation, `procurement.write` places the
 order. An executive who approves does not thereby order.
 
+## A proposal that nobody decides
+
+Every proposal carries a review window: `expires_at`, fourteen days from the
+moment it is proposed. An approval is an approval of the numbers the approver
+saw, and those numbers stop being true; a recommendation about last quarter's
+stock is not a decision about today's.
+
+- Reading the list closes what is past its window, so the page never shows a
+  proposal that can no longer be approved.
+- Approving one is refused (`409`) and says why: propose it again with current
+  numbers.
+- `POST /api/v1/decisions/expire` runs the sweep on its own and returns the ids
+  it closed.
+- Only `proposed` rows expire. An approved, rejected, started or completed
+  decision is never touched, and a row written before the window existed
+  (`expires_at` null) is left alone.
+- Every closure is audited as `decision.expired`.
+
 ## What is not built
 
 - A supplier directory, or a connection to a supplier's own ordering system:
   the order goes out as a message to an address a person types.
 - Retrying a failed send automatically.
-- Editing a proposal after it is made; a changed plan is a new proposal.
-- Expiry of stale proposals.
+- Editing a proposal after it is made; a changed plan is a new proposal, and
+  `/revise` records it against the same decision instead of editing history.

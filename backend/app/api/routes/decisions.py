@@ -68,6 +68,9 @@ class DecisionBody(BaseModel):
     outcome_value: float | None = None
     outcome_note: str | None = None
     revision_count: int = 0
+    # When the proposal stops being worth deciding. Null means no window was
+    # set, which is the case for rows written before this existed.
+    expires_at: str | None = None
 
 
 def _body(decision: Decision) -> DecisionBody:
@@ -77,6 +80,7 @@ def _body(decision: Decision) -> DecisionBody:
         title=decision.title,
         summary=decision.summary,
         status=decision.status,
+        expires_at=decision.expires_at.isoformat() if getattr(decision, "expires_at", None) else None,
         dataset_id=str(decision.dataset_id) if decision.dataset_id else None,
         proposed_by_user_id=str(decision.proposed_by_user_id) if decision.proposed_by_user_id else None,
         decided_by_user_id=str(decision.decided_by_user_id) if decision.decided_by_user_id else None,
@@ -117,7 +121,7 @@ def propose_decision(
 @router.get("", summary="Decisions in the caller's organisation", response_model=list[DecisionBody])
 def list_all(
     response: Response,
-    status_filter: str | None = Query(default=None, alias="status", pattern="^(proposed|approved|rejected)$"),
+    status_filter: str | None = Query(default=None, alias="status", pattern="^(proposed|approved|rejected|in_progress|completed|expired)$"),
     limit: int = Query(default=50, ge=1, le=200),
     cursor: str | None = Query(default=None, description="X-Next-Cursor from the previous page"),
     principal: Principal = Depends(require_permission("decision.read")),
@@ -320,6 +324,28 @@ def delete_decision(
     except DecisionNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/expire",
+    summary="Close the proposals that passed their review window",
+)
+def expire(
+    principal: Principal = Depends(require_permission("decision.read")),
+    session: Session = Depends(get_db),
+) -> dict:
+    """Run the sweep now instead of waiting for the next read of the list.
+
+    A proposal nobody decided inside its window is closed as expired rather
+    than left waiting: an approval of last quarter's numbers is not an approval
+    of today's decision.
+    """
+
+    from app.modules.decisions.service import expire_stale
+
+    closed = expire_stale(session, principal)
+    session.commit()
+    return {"expired": len(closed), "ids": [str(item) for item in closed]}
 
 
 @router.post("/detect", summary="Propose decisions from what the data shows, without a person starting it")

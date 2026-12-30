@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import and_, delete as sql_delete, or_, select
@@ -13,6 +13,7 @@ from app.modules.audit.service import record_audit
 from app.modules.decisions.models import (
     APPROVED,
     COMPLETED,
+    EXPIRED,
     IN_PROGRESS,
     PROPOSED,
     REJECTED,
@@ -20,6 +21,14 @@ from app.modules.decisions.models import (
     DecisionRevision,
 )
 from app.modules.identity.access import Principal, enforce_permission
+
+
+# How long a proposal waits for a person before it is closed as expired.
+DEFAULT_REVIEW_DAYS = 14
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 class DecisionError(ValueError):
@@ -39,6 +48,7 @@ def propose(
     summary: str,
     payload: dict[str, Any],
     dataset_id: uuid.UUID | None = None,
+    expires_in_days: int | None = DEFAULT_REVIEW_DAYS,
 ) -> Decision:
     enforce_permission(session, principal, "optimization.run", entity_type="decision")
     decision = Decision(
@@ -50,6 +60,9 @@ def propose(
         payload=payload,
         status=PROPOSED,
         proposed_by_user_id=principal.user_id,
+        expires_at=(
+            _now() + timedelta(days=expires_in_days) if expires_in_days else None
+        ),
     )
     session.add(decision)
     session.flush()
@@ -86,6 +99,9 @@ def list_decisions(
     cursor: tuple[datetime, uuid.UUID] | None = None,
 ) -> list[Decision]:
     enforce_permission(session, principal, "decision.read", entity_type="decision")
+    # Anything past its review window is closed before the list is read, so the
+    # page never shows a proposal that can no longer be approved.
+    expire_stale(session, principal)
     query = select(Decision).where(Decision.organization_id == principal.organization_id)
     if status:
         query = query.where(Decision.status == status)
@@ -102,6 +118,44 @@ def list_decisions(
             query.order_by(Decision.created_at.desc(), Decision.id.desc()).limit(limit)
         )
     )
+
+
+def expire_stale(
+    session: Session, principal: Principal, *, now: datetime | None = None
+) -> list[uuid.UUID]:
+    """Close proposals whose review window has passed. Returns what closed.
+
+    Scoped to the caller's organisation: a sweep in one workspace cannot touch
+    another's records. A proposal that was already approved, rejected, started
+    or completed is left exactly as it is.
+    """
+
+    moment = now or _now()
+    rows = session.scalars(
+        select(Decision).where(
+            Decision.organization_id == principal.organization_id,
+            Decision.status == PROPOSED,
+            Decision.expires_at.is_not(None),
+            Decision.expires_at <= moment,
+        )
+    ).all()
+    closed: list[uuid.UUID] = []
+    for decision in rows:
+        decision.status = EXPIRED
+        decision.expired_at = moment
+        closed.append(decision.id)
+        record_audit(
+            session,
+            action="decision.expired",
+            entity_type="decision",
+            entity_id=decision.id,
+            organization_id=decision.organization_id,
+            actor_user_id=principal.user_id,
+            payload={"expires_at": decision.expires_at.isoformat() if decision.expires_at else None},
+        )
+    if closed:
+        session.flush()
+    return closed
 
 
 def get_decision(session: Session, principal: Principal, decision_id: uuid.UUID) -> Decision:
@@ -128,6 +182,13 @@ def decide(
     """Approve or reject a proposal. A decision can only be made once."""
 
     enforce_permission(session, principal, "decision.approve", entity_type="decision")
+    expire_stale(session, principal)
+    current = get_decision(session, principal, decision_id)
+    if current.status == EXPIRED:
+        raise DecisionError(
+            "This proposal passed its review window and was closed as expired. "
+            "Propose it again with current numbers."
+        )
     decision = get_decision(session, principal, decision_id)
     if decision.status != PROPOSED:
         raise DecisionError(
