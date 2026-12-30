@@ -87,11 +87,17 @@ def prepare(settings: Settings) -> Settings:
                 "generate a domain in the host's Networking tab and redeploy"
             )
 
-    if settings.environment in ("production", "staging") and not settings.cookie_secure:
-        # A production host is reached over HTTPS; keeping the cookie off plain
-        # HTTP is the safe default there.
+    https_public = settings.public_base_url.lower().startswith("https://")
+    if (settings.environment in ("production", "staging") or https_public) and not settings.cookie_secure:
+        # A production host, or any host with an https public address, is
+        # reached over HTTPS; keeping the session cookie off plain HTTP is the
+        # safe default there rather than something to remember to switch on.
         settings.cookie_secure = True
-        notes.append("cookies: secure=true because the environment is production")
+        notes.append(
+            "cookies: secure=true because the environment is "
+            + settings.environment
+            + (" and the public address is https" if https_public else "")
+        )
 
     for note in notes:
         _log(note)

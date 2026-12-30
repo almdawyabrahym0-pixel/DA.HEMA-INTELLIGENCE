@@ -63,8 +63,22 @@ class Settings(BaseSettings):
     cors_origins: list[str] = []
 
     # Cookies: set DAHEMA_COOKIE_SECURE=true on any HTTPS deployment so the
-    # session cookie is never sent over plain HTTP.
+    # session cookie is never sent over plain HTTP. A production or staging
+    # environment, or an https public address, turns it on at start-up even when
+    # the flag is left at its default (see app/core/runtime.py).
     cookie_secure: bool = False
+    # "lax" lets a link from another site open the app still signed in; "strict"
+    # does not. Both refuse the cookie on a cross-site POST, and every write
+    # also needs the CSRF token, so "lax" is the default.
+    cookie_samesite: Literal["lax", "strict"] = "lax"
+
+    # Sessions are server-side rows. The absolute lifetime is a hard stop, the
+    # idle timeout closes a session nobody is using, and the rotation interval
+    # replaces the token of a session that is being used, so a copied cookie has
+    # a short useful life.
+    session_ttl_hours: int = 12
+    session_idle_minutes: int = 120
+    session_rotate_minutes: int = 60
 
     # The public address, when the app is served behind a proxy, so anything
     # that needs an absolute link can build one.

@@ -1,7 +1,10 @@
 """FastAPI application entry point.
 
-Phase 0 delivers the foundation only: configuration, structured logging,
-request correlation, a consistent error envelope and health probes.
+The process serves three things from one address: the API under ``/api/v1``,
+the pages of the application, and the marketing page. Configuration, structured
+logging, request correlation, the error envelope and the health probes are
+described in ``docs/ARCHITECTURE.md``; what the product actually does is in
+``README.md``.
 """
 
 from __future__ import annotations
@@ -52,7 +55,11 @@ WEB_DIR = Path(__file__).resolve().parent / "web"
 
 DESCRIPTION = (
     "DA.HEMA Intelligence - Decision Intelligence Operating System. "
-    "Phase 0 foundation: health probes, configuration and error handling."
+    "Import operational data, see every figure next to the formula it came "
+    "from, forecast with a measured error, plan purchases under real "
+    "constraints, and record decisions that a named person approves. "
+    "Endpoints are grouped by module: data, analytics, reports, decisions, "
+    "orders, alerts, delivery, members, API keys and webhooks."
 )
 
 
@@ -447,7 +454,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         CSRF_COOKIE,
                         expected,
                         httponly=False,
-                        samesite="lax",
+                        samesite=settings.cookie_samesite,
                         path="/",
                         max_age=43200,
                         secure=settings.cookie_secure,
