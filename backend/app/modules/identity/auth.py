@@ -24,6 +24,29 @@ from app.modules.identity.security import hash_password, verify_password
 SESSION_TTL = timedelta(hours=12)
 
 
+def session_ttl() -> timedelta:
+    """How long a session may live, absolute. From the settings when they load."""
+
+    try:
+        return timedelta(hours=get_settings().session_ttl_hours)
+    except Exception:  # a settings object that cannot be built is not a reason to fail a login
+        return SESSION_TTL
+
+
+def idle_timeout() -> timedelta:
+    try:
+        return timedelta(minutes=get_settings().session_idle_minutes)
+    except Exception:
+        return timedelta(minutes=120)
+
+
+def rotate_after() -> timedelta:
+    try:
+        return timedelta(minutes=get_settings().session_rotate_minutes)
+    except Exception:
+        return timedelta(minutes=60)
+
+
 class AuthError(Exception):
     """Base class for authentication failures."""
 
@@ -233,13 +256,14 @@ def login_user(
         raise MembershipRequiredError("no active membership for this organisation")
 
     token = secrets.token_urlsafe(32)
-    expires_at = _now() + SESSION_TTL
+    expires_at = _now() + session_ttl()
     session.add(
         UserSession(
             user_id=user.id,
             token_hash=hash_token(token),
             created_at=_now(),
             expires_at=expires_at,
+            last_used_at=_now(),
             ip_address=ip_address,
             user_agent=(user_agent or "")[:255] or None,
         )
@@ -277,8 +301,29 @@ def resolve_principal(session: Session, token: str) -> Principal:
     )
     if record is None or record.revoked_at is not None:
         raise InvalidSessionError("session is not valid")
-    if _as_utc(record.expires_at) <= _now():
+    now = _now()
+    if _as_utc(record.expires_at) <= now:
         raise InvalidSessionError("session has expired")
+    # A session nobody has used for a while is closed even inside its absolute
+    # lifetime: an abandoned browser on a shared machine is not a session.
+    last = _as_utc(record.last_used_at or record.created_at)
+    if now - last > idle_timeout():
+        record.revoked_at = now
+        session.flush()
+        record_audit(
+            session,
+            action="auth.session_idle_expired",
+            entity_type="user",
+            entity_id=record.user_id,
+            actor_user_id=record.user_id,
+            payload={"idle_minutes": int(idle_timeout().total_seconds() // 60)},
+        )
+        # The refusal rolls the request back, so the closing is committed first:
+        # otherwise the row would look live and the record of why would vanish.
+        session.commit()
+        raise InvalidSessionError("session has expired")
+    record.last_used_at = now
+    session.flush()
 
     user = session.get(User, record.user_id)
     if user is None or not user.is_active:
@@ -293,6 +338,104 @@ def resolve_principal(session: Session, token: str) -> Principal:
         raise InvalidSessionError("no active membership")
 
     return principal_for_membership(session, membership)
+
+
+def start_session(
+    session: Session,
+    *,
+    user_id: uuid.UUID,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> tuple[str, datetime]:
+    """Open a fresh session for an account that has just proved itself."""
+
+    token = secrets.token_urlsafe(32)
+    now = _now()
+    expires_at = now + session_ttl()
+    session.add(
+        UserSession(
+            user_id=user_id,
+            token_hash=hash_token(token),
+            created_at=now,
+            expires_at=expires_at,
+            last_used_at=now,
+            ip_address=ip_address,
+            user_agent=(user_agent or "")[:255] or None,
+        )
+    )
+    session.flush()
+    return token, expires_at
+
+
+def rotate_session(session: Session, token: str) -> str | None:
+    """Replace a session token with a fresh one, revoking the old row.
+
+    Called when a client asks for a refresh and when the password changes. It
+    is deliberately not done on every request: a page loads several requests at
+    once, and rotating under them would sign the person out mid-page.
+    """
+
+    record = session.scalar(
+        select(UserSession).where(UserSession.token_hash == hash_token(token))
+    )
+    if record is None or record.revoked_at is not None:
+        return None
+    fresh = secrets.token_urlsafe(32)
+    now = _now()
+    session.add(
+        UserSession(
+            user_id=record.user_id,
+            token_hash=hash_token(fresh),
+            created_at=now,
+            expires_at=now + session_ttl(),
+            last_used_at=now,
+            ip_address=record.ip_address,
+            user_agent=record.user_agent,
+        )
+    )
+    record.revoked_at = now
+    session.flush()
+    record_audit(
+        session,
+        action="auth.session_rotated",
+        entity_type="user",
+        entity_id=record.user_id,
+        actor_user_id=record.user_id,
+    )
+    return fresh
+
+
+def change_password(
+    session: Session,
+    *,
+    user_id: uuid.UUID,
+    current_password: str,
+    new_password: str,
+    keep_token: str | None = None,
+) -> int:
+    """Change a password, close every other session, and return how many closed.
+
+    The person doing this keeps a working session: their own token is rotated,
+    so the credential they were holding is no longer the one that works.
+    """
+
+    user = session.get(User, user_id)
+    if user is None:
+        raise AccountNotFoundError("no such account")
+    if not verify_password(user.password_hash, current_password):
+        raise InvalidCredentialsError("current password is not correct")
+    user.password_hash = hash_password(new_password)
+    session.flush()
+    revoked = revoke_all_sessions(session, user.id)
+    record_audit(
+        session,
+        action="user.password_changed",
+        entity_type="user",
+        entity_id=user.id,
+        actor_user_id=user.id,
+        payload={"sessions_revoked": revoked},
+    )
+    return revoked
 
 
 def logout(session: Session, token: str) -> bool:

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
-
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field, field_validator
@@ -29,6 +29,10 @@ from app.core.ratelimit import (
 from app.modules.identity.access import Principal
 from app.modules.identity.auth import (
     AccountDisabledError,
+    session_ttl,
+    start_session,
+    change_password,
+    rotate_session,
     AuthError,
     ClaimRefusedError,
     EmailAlreadyRegisteredError,
@@ -167,6 +171,156 @@ def logout_route(
     response.delete_cookie(SESSION_COOKIE, path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")
     return LogoutResponse(revoked=revoked)
+
+
+@router.post(
+    "/refresh",
+    summary="Swap the current session token for a fresh one",
+)
+def refresh_session(
+    request: Request,
+    response: Response,
+    token: str = Depends(bearer_token),
+    principal: Principal = Depends(current_principal),
+    session: Session = Depends(get_db),
+) -> LoginResponse:
+    """Rotate the token of a live session.
+
+    The old token stops working the moment the new one is issued, so a cookie
+    copied off a machine has a useful life of one refresh at most. A client
+    that keeps the cookie gets the new value in the same response.
+    """
+
+    fresh = rotate_session(session, token)
+    if fresh is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="session is not valid"
+        )
+    session.commit()
+    _issue_session(response, fresh)
+    return LoginResponse(
+        access_token=fresh,
+        expires_at=(datetime.now(timezone.utc) + session_ttl()).isoformat(),
+        principal=_principal_body(principal),
+    )
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=10, max_length=256)
+
+
+class PasswordChangeDone(BaseModel):
+    status: str = "password_changed"
+    sessions_revoked: int
+    access_token: str
+    token_type: str = "bearer"
+
+
+@router.post(
+    "/password-change",
+    summary="Change your own password and close every other session",
+)
+def password_change(
+    payload: PasswordChange,
+    request: Request,
+    response: Response,
+    token: str = Depends(bearer_token),
+    principal: Principal = Depends(current_principal),
+    session: Session = Depends(get_db),
+) -> PasswordChangeDone:
+    rate_check(session, request, "password_change")
+    try:
+        revoked = change_password(
+            session,
+            user_id=principal.user_id,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+        )
+    except InvalidCredentialsError as error:
+        rate_record(session, request, "password_change")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)
+        ) from error
+    except AuthError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)
+        ) from error
+    # Every session is closed by the change, including the one that asked for
+    # it; this one is opened again so the person is not signed out of the tab
+    # they are standing in.
+    fresh, _expires = start_session(
+        session,
+        user_id=principal.user_id,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    session.commit()
+    _issue_session(response, fresh)
+    return PasswordChangeDone(sessions_revoked=revoked, access_token=fresh)
+
+
+class SessionBody(BaseModel):
+    id: str
+    created_at: str
+    last_used_at: str | None
+    expires_at: str
+    current: bool
+
+
+@router.get("/sessions", summary="The live sessions of the caller")
+def list_sessions(
+    token: str = Depends(bearer_token),
+    principal: Principal = Depends(current_principal),
+    session: Session = Depends(get_db),
+) -> list[SessionBody]:
+    from datetime import datetime, timezone
+
+    from sqlalchemy import select
+
+    from app.modules.identity.auth import hash_token
+    from app.modules.identity.models import UserSession
+
+    now = datetime.now(timezone.utc)
+    current_hash = hash_token(token)
+    rows = session.scalars(
+        select(UserSession)
+        .where(UserSession.user_id == principal.user_id, UserSession.revoked_at.is_(None))
+        .order_by(UserSession.created_at.desc())
+    ).all()
+    return [
+        SessionBody(
+            id=str(row.id),
+            created_at=row.created_at.isoformat(),
+            last_used_at=row.last_used_at.isoformat() if row.last_used_at else None,
+            expires_at=row.expires_at.isoformat(),
+            current=row.token_hash == current_hash,
+        )
+        for row in rows
+        if row.expires_at.replace(tzinfo=row.expires_at.tzinfo or timezone.utc) > now
+    ]
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Close one of your own sessions",
+)
+def revoke_session(
+    session_id: uuid.UUID,
+    principal: Principal = Depends(current_principal),
+    session: Session = Depends(get_db),
+) -> Response:
+    from datetime import datetime, timezone
+
+    from app.modules.identity.models import UserSession
+
+    row = session.get(UserSession, session_id)
+    if row is None or row.user_id != principal.user_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="no such session")
+    row.revoked_at = datetime.now(timezone.utc)
+    session.flush()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/me", summary="Who the current token belongs to")
