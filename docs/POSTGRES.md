@@ -3,26 +3,38 @@
 SQLite is the zero-configuration local database. PostgreSQL is the production
 target, and both are free and open source.
 
-## What was actually verified here, and what was not
+## What was actually verified, and how
 
-This environment has the PostgreSQL client tools (`psql`, `pg_dump`) but not
-the server binary, and no Docker. A real PostgreSQL server therefore could not
-be started, so **no migration has been run against a live PostgreSQL server in
-this environment**. That is stated plainly rather than implied.
-
-What was verified, and can be re-run:
+**Verified on a real server on 2026-12-30**, against PostgreSQL 16.2 (the
+binaries the `pgserver` package ships, started locally for the check):
 
 | Check | How | Result |
 | --- | --- | --- |
-| Every table is expressible in PostgreSQL | `CreateTable(...).compile(dialect=postgresql.dialect())` for every model, in `backend/tests/test_postgres_compatibility.py` | passes for all 37 tables |
+| The whole migration chain runs on PostgreSQL | `alembic upgrade head` against a fresh database | 0 errors, every table created |
+| The chain reverses | `alembic downgrade base` | 0 errors, every table dropped |
+| And runs again from empty | `alembic upgrade head` a second time | 0 errors |
+| The application works on it | `backend/tests/test_postgres_live.py`: sign-up, sign-in, import, dashboard, forecast, report and its PDF, decision propose and approve, two-organisation isolation, rate-limit counters | 7 tests, 7 passed |
+| Every table is expressible in PostgreSQL | `CreateTable(...).compile(dialect=postgresql.dialect())` for every model, in `backend/tests/test_postgres_compatibility.py` | passes for all tables |
 | The whole migration chain produces PostgreSQL DDL | `./scripts/postgres-schema.sh`, which runs `alembic upgrade head --sql` in offline mode | 831 lines of DDL, no errors; committed as `docs/postgres-schema.sql` |
-| The engine builds for a PostgreSQL URL | `build_engine` with a `postgresql://` URL, in the same test file | engine and dialect report `postgresql` |
 | No migration carries a SQLite-only construct | static scan for `PRAGMA`, `AUTOINCREMENT`, `sqlite_master`, `WITHOUT ROWID` | none found |
 | Revision ids are unique and form one chain from one root | static scan of every migration header | one root, no duplicates, no unknown parents |
 
-What is still owed, and needs a machine with a server: create the database, run
-`alembic upgrade head`, start the app, and exercise a real workflow. The
-commands are below.
+The live tests are the ones that would catch the differences SQLite hides: a
+UUID that comes back as a `UUID` object rather than a string, foreign keys that
+are enforced by default, `JSON` columns with a real type, and `RETURNING` on
+insert. They skip themselves when `DAHEMA_TEST_POSTGRES_URL` is unset, and the
+`postgres` job in `.github/workflows/ci.yml` sets it against a `postgres:16`
+service on every push.
+
+To run them yourself:
+
+```bash
+export DAHEMA_TEST_POSTGRES_URL="postgresql://user:pass@localhost:5432/dahema_test"
+python -m pytest backend/tests/test_postgres_live.py -v
+```
+
+The database needs no preparation: the tests run the migrations themselves and
+create their own organisations with unique addresses.
 
 ## URL spellings
 
