@@ -57,7 +57,8 @@ The rule through the whole product is that a number nobody measured says so. A f
 
 ## What is not built yet
 
-- Branches and departments screens. The tables exist and are migrated; there is no screen for them.
+- Branches and departments screens. The tables exist and are migrated; there is
+  no screen for them, and no route.
 - A third-party security audit.
 - A multi-worker deployment. One process serves the API and the pages.
 - Billing. The plans on the site are described as planned, and nothing on it can be bought.
@@ -65,7 +66,9 @@ The rule through the whole product is that a number nobody measured says so. A f
 - Email sending without configuration. Set `DAHEMA_EMAIL_PROVIDER` with the matching credentials
   (`smtp`, `resend` or `brevo`) to send; without them the app prepares a ready-to-send `.eml` file
   instead and the password-reset page says so.
-- An invitation form in the interface. Invitations work through `POST /api/v1/invitations`, which returns the link to send.
+- A share link for a report. Delivery is by mail, or by the `.eml` file.
+- Two-factor authentication, and a penetration test by someone outside this
+  repository.
 
 ## Stack
 
@@ -127,7 +130,26 @@ python -m alembic upgrade head
 python -m pytest -v
 ```
 
-The suite is in `backend/tests`. `.github/workflows/ci.yml` runs it on every push and pull request across three Python versions, and adds a clean-install job that installs from `requirements.txt` alone, migrates an empty database and starts the server.
+The suite is in `backend/tests`: 785 test functions. `.github/workflows/ci.yml`
+runs it on every push and pull request across Python 3.10, 3.11 and 3.12, and
+adds four more jobs:
+
+| Job | What it proves |
+| --- | --- |
+| `clean-install` | the app installs from `requirements.txt` alone, migrates an empty database and starts |
+| `lock-file` | `requirements.lock` is a complete install set and nothing in `requirements.txt` is missing from it |
+| `coverage` | the suite under `pytest-cov`; the total is printed in the job summary and quoted below |
+| `postgres` | the live tests in `backend/tests/test_postgres_live.py` run against a real `postgres:16` server |
+
+**Coverage: 91% of `backend/app`** - 8,417 statements, 782 missed - measured by
+the `coverage` job on 2026-12-30 (`pytest-cov`, `--cov=backend/app`; the same run
+reported 839 tests passed and 9 skipped in 5m36s). The figure is quoted from that
+job rather than typed by hand; run `python -m pytest --cov=backend/app` to see
+the current one.
+
+The PostgreSQL tests skip themselves unless `DAHEMA_TEST_POSTGRES_URL` is set, so
+a local `pytest` run does not need a database server. `docs/POSTGRES.md` says how
+to run them.
 
 ## Deploy
 

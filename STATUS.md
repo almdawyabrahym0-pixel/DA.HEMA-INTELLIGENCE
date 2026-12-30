@@ -1,4 +1,32 @@
-# Progress checklist
+# Current state
+
+**As of 2026-12-30.** This is the honest summary; the phase log below it is the
+build history and is kept as it was written, dated at the top of each phase.
+
+- The API, the application pages and the marketing page are served by one
+  FastAPI process. The route list is the OpenAPI document at `/openapi.json`.
+- Modules 1-15 of the master prompt are built or partly built; the exact state of
+  each, with the file or route that proves it, is in `docs/FEATURE_MATRIX.md`.
+- The suite is **785 test functions** across 82 files, green on SQLite, and the
+  PostgreSQL-only tests in `backend/tests/test_postgres_live.py` run against a
+  real PostgreSQL 16 server (locally and in CI).
+- Coverage is measured on every push by the `coverage` job: **91%** of
+  `backend/app` on 2026-12-30 (839 tests passed, 9 skipped), and the figure is
+  quoted in `README.md`.
+- PostgreSQL is verified, not assumed: the migrations run up, down and up again
+  and the product is exercised on it. `docs/POSTGRES.md` records how.
+- Forecasting is scored on real published series, not only on synthetic ones:
+  `docs/FORECAST_REAL_DATA.md`.
+- The dependency set is pinned twice: `requirements.txt` (direct) and
+  `requirements.lock` (exact install set, checked in CI).
+
+Where any document disagrees with the code, the code wins and the document is a
+bug: `backend/tests/test_docs_match_code.py` checks that every `/api/v1` path
+written in the documentation is a route that exists.
+
+---
+
+# Build log
 
 Updated at the end of every phase. Legend: `[x]` done and verified, `[ ]` not
 started, `[~]` partly done, `[!]` written but not executed.
@@ -48,8 +76,9 @@ started, `[~]` partly done, `[!]` written but not executed.
 - [x] English and Arabic with a real RTL layout, rendered and checked in a browser
 - [x] Sign-in screen against the real login endpoint; app shell with live audit trail
 - [x] start-web.bat no longer needed: the site runs inside the API process
-- [ ] PostgreSQL run and row-level security policies
-- [ ] Website shell
+- [x] PostgreSQL run against a real server (2026-12-30, PostgreSQL 16; see docs/POSTGRES.md)
+- [ ] Row-level security policies
+- [x] Website shell
 
 ## Modules
 
