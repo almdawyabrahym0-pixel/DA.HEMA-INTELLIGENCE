@@ -141,11 +141,11 @@ adds four more jobs:
 | `coverage` | the suite under `pytest-cov`; the total is printed in the job summary and quoted below |
 | `postgres` | the live tests in `backend/tests/test_postgres_live.py` run against a real `postgres:16` server |
 
-**Coverage: 91% of `backend/app`** - 8,417 statements, 782 missed - measured by
-the `coverage` job on 2026-12-30 (`pytest-cov`, `--cov=backend/app`; the same run
-reported 839 tests passed and 9 skipped in 5m36s). The figure is quoted from that
-job rather than typed by hand; run `python -m pytest --cov=backend/app` to see
-the current one.
+**Coverage: 91% of `backend/app`** - 8,455 statements, 776 missed - measured by
+the `coverage` job on 2026-12-30, commit `71ab47d` (`pytest-cov`,
+`--cov=backend/app`; the same run reported 847 tests passed and 9 skipped in
+6m55s). The figure is quoted from that job rather than typed by hand; run
+`python -m pytest --cov=backend/app` to see the current one.
 
 The PostgreSQL tests skip themselves unless `DAHEMA_TEST_POSTGRES_URL` is set, so
 a local `pytest` run does not need a database server. `docs/POSTGRES.md` says how

@@ -11,8 +11,8 @@ build history and is kept as it was written, dated at the top of each phase.
   PostgreSQL-only tests in `backend/tests/test_postgres_live.py` run against a
   real PostgreSQL 16 server (locally and in CI).
 - Coverage is measured on every push by the `coverage` job: **91%** of
-  `backend/app` on 2026-12-30 (839 tests passed, 9 skipped), and the figure is
-  quoted in `README.md`.
+  `backend/app` on 2026-12-30 (8,455 statements, 847 tests passed, 9 skipped),
+  and the figure is quoted in `README.md`.
 - PostgreSQL is verified, not assumed: the migrations run up, down and up again
   and the product is exercised on it. `docs/POSTGRES.md` records how.
 - Forecasting is scored on real published series, not only on synthetic ones:
