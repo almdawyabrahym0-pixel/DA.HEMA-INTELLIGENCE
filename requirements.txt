@@ -21,3 +21,6 @@ PyMySQL==1.2.4
 # --- tests ---
 pytest==9.2.0
 httpx==0.29.0
+# Coverage is measured on every push by the "coverage" job in
+# .github/workflows/ci.yml, and the figure it prints is the one README quotes.
+pytest-cov==7.1.0

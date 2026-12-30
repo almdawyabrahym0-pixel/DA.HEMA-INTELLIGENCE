@@ -34,6 +34,52 @@ jobs:
   # the server and asks it for a route that needs python-multipart. It exists
   # because a missing runtime dependency once reached a user while the suite was
   # green: the package was present in the development environment by accident.
+  # The lock file is what a person actually installs when they want the exact
+  # versions the suite was green on. If it drifts from requirements.txt, this
+  # job is the one that says so: it installs from the lock alone and runs a
+  # slice of the suite, with no other packages available.
+  lock-file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install from requirements.lock only
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements.lock
+      - name: Check the lock covers requirements.txt
+        run: |
+          .venv/bin/pip install --dry-run -r requirements.txt | tee /tmp/dry.txt
+          ! grep -q "Would install" /tmp/dry.txt
+      - name: Run the fast tests on the locked set
+        run: .venv/bin/python -m pytest backend/tests/test_health.py backend/tests/test_auth_service.py -q
+
+  # Coverage is measured once, on the oldest supported Python, and printed in
+  # the log and in the job summary. The figure is the one README quotes.
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run the suite under coverage
+        run: |
+          python -m pytest --cov=backend/app --cov-report=term --cov-report=xml:coverage.xml | tee /tmp/coverage.txt
+          grep -E "^TOTAL" /tmp/coverage.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
   clean-install:
     runs-on: ubuntu-latest
     steps:

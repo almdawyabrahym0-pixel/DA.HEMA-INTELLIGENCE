@@ -1,10 +1,25 @@
 [project]
 name = "dahema-intelligence"
 version = "0.1.0"
-description = "DA.HEMA Intelligence - Decision Intelligence Operating System (Phase 0 foundation)"
+description = "DA.HEMA Intelligence - Decision Intelligence Operating System"
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 pythonpath = ["backend"]
 addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+source = ["backend/app"]
+branch = false
+omit = [
+    "*/tests/*",
+    "backend/app/web/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+# No floor here on purpose: the number is measured on every push by the
+# "coverage" job and quoted in README.md, and the floor is set from it in
+# .github/workflows/ci.yml once the first full measurement is in.
