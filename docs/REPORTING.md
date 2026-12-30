@@ -17,7 +17,7 @@ difference between a report and a live dashboard, and it is deliberate.
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| POST | `/api/v1/reports` | Generate a report from a dataset and an optional period |
+| POST | `/api/v1/reports` | Generate a report from a dataset, an optional period and an optional list of sections |
 | GET | `/api/v1/reports` | List the caller's organisation's reports |
 | GET | `/api/v1/reports/{id}` | One report |
 | DELETE | `/api/v1/reports/{id}` | Delete a report |
@@ -45,13 +45,37 @@ generation, deletion and download (`report.generated`, `report.deleted`,
 `/reports` generates a report, lists what is stored, and downloads either format
 through the browser with the signed-in session. English and Arabic.
 
+## Choosing what goes in it
+
+A report is not all-or-nothing. `POST /api/v1/reports` takes `sections`, any of:
+
+| Section | What it adds |
+| --- | --- |
+| `kpis` | every figure with its definition, formula and the columns behind it |
+| `forecast` | the projection, the model that won and the error it was scored on |
+| `quality` | the quality summary of the import that produced the rows |
+
+Omit it and all three are written. The header - dataset, source file, period,
+when the report was generated - is always written: a page of numbers with no
+provenance is not a report. The choice is stored with the report, so a PDF
+downloaded a month later is the same partial report, and an unknown section name
+is refused with the list of the ones that exist.
+
+## Scheduled delivery
+
+`POST /api/v1/report-schedules` stores a schedule (a report, its recipients and
+an interval) and `GET /api/v1/report-schedules` lists them. The worker sends the
+stored report on its interval; `POST
+/api/v1/report-schedules/{id}/run-now` sends one immediately and
+`GET /api/v1/report-schedules/{id}/deliveries` lists every attempt with its
+status. What is sent is the report as it was generated, never a fresh query.
+
 ## What is not built
 
-- Scheduled report delivery (email or a share link). Nothing is sent anywhere today.
-- Sending mail from the application. There is no mail server here, so the app
-  cannot transmit a report itself. It prepares a complete `.eml` file instead
-  (summary in the body, PDF attached) which a mail client sends.
-- Report templates and section selection: every report has the same sections.
+- A share link for a report. Delivery is by mail, or by the `.eml` file.
+- Report templates beyond the section choice: the wording of each section is the
+  same for every report.
+- A retention policy. Reports are kept until someone deletes one.
 
 ## The PDF
 

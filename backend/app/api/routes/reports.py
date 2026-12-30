@@ -26,6 +26,13 @@ class GenerateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=160)
     start: str | None = None
     end: str | None = None
+    # Which parts of the report to write. Omit for all of them: the KPIs, the
+    # forecast and the quality summary. The header is always written.
+    sections: list[str] | None = Field(
+        default=None,
+        description="Any of: kpis, forecast, quality. Omit for all three.",
+        examples=[["kpis"]],
+    )
 
 
 class ReportBody(BaseModel):
@@ -38,6 +45,7 @@ class ReportBody(BaseModel):
     period_end: str | None
     created_at: str
     kpi_count: int
+    sections: list[str] = []
 
 
 class ReportListResponse(BaseModel):
@@ -57,6 +65,7 @@ def _body(report) -> ReportBody:
         period_end=report.period_end,
         created_at=report.created_at.isoformat(),
         kpi_count=len(report.payload.get("kpis") or []),
+        sections=report.payload.get("sections") or [],
     )
 
 
@@ -92,7 +101,12 @@ def generate_report(
             start=_parse(payload.start),
             end=_parse(payload.end),
             lang=lang_from(request.cookies),
+            sections=payload.sections,
         )
+    except service.ReportError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)
+        ) from error
     except DatasetNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     except DataError as error:

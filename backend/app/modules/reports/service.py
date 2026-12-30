@@ -22,6 +22,25 @@ from app.modules.data.models import Report
 from app.modules.identity.access import Principal, enforce_permission
 
 
+# The parts of a report that can be left out. The header - dataset, source file,
+# period, when it was generated - is not a section: a report without it cannot
+# be identified, so it is always written.
+SECTIONS = ("kpis", "forecast", "quality")
+
+
+class ReportError(ValueError):
+    """A report was asked for with something it cannot do."""
+
+
+def sections_of(payload: dict[str, Any]) -> set[str]:
+    """Which sections a stored report carries. Absent means all of them."""
+
+    chosen = payload.get("sections")
+    if isinstance(chosen, list) and chosen:
+        return {str(item) for item in chosen}
+    return set(SECTIONS)
+
+
 class ReportNotFoundError(LookupError):
     """The report does not exist, or it belongs to another organisation."""
 
@@ -67,6 +86,7 @@ def generate(
     start: "date | None" = None,
     end: "date | None" = None,
     lang: str = "en",
+    sections: list[str] | None = None,
 ) -> Report:
     """Compute the figures once and store them as a report.
 
@@ -76,6 +96,17 @@ def generate(
     """
 
     enforce_permission(session, principal, "data.import", entity_type="report")
+
+    chosen = [str(item).strip().lower() for item in (SECTIONS if sections is None else sections)]
+    unknown = [item for item in chosen if item not in SECTIONS]
+    if unknown:
+        raise ReportError(
+            "Unknown report section: " + ", ".join(sorted(unknown))
+            + ". The sections are " + ", ".join(SECTIONS) + "."
+        )
+    chosen = [name for name in SECTIONS if name in chosen]
+    if not chosen:
+        raise ReportError("A report needs at least one section.")
 
     analytics = data_service.analytics(
         session, principal, dataset_id, start=start, end=end, compare="previous", lang=lang
@@ -90,6 +121,7 @@ def generate(
     profile = (run.report if run and isinstance(run.report, dict) else {}) or {}
     payload: dict[str, Any] = {
         "language": lang,
+        "sections": chosen,
         "dataset_name": dataset.name,
         "source_file": dataset.source_filename,
         "period": analytics["period"],
@@ -188,6 +220,24 @@ def delete_report(session: Session, principal: Principal, report_id: uuid.UUID) 
     session.commit()
 
 
+def _payload_for_sections(payload: dict[str, Any]) -> dict[str, Any]:
+    """The payload the PDF writer sees: the sections this report carries.
+
+    The writer has no idea a report can be partial, and it does not need one:
+    a section that was left out arrives empty and is not drawn.
+    """
+
+    chosen = sections_of(payload)
+    filtered = dict(payload)
+    if "kpis" not in chosen:
+        filtered["kpis"] = []
+    if "forecast" not in chosen:
+        filtered["forecast"] = {}
+    if "quality" not in chosen:
+        filtered["quality"] = {}
+    return filtered
+
+
 def to_pdf(session: Session, principal: Principal, report_id: uuid.UUID) -> tuple[str, bytes]:
     """The report as a PDF file, written by this project's own PDF writer."""
 
@@ -200,7 +250,7 @@ def to_pdf(session: Session, principal: Principal, report_id: uuid.UUID) -> tupl
         else "%s to %s" % (report.period_start or "start", report.period_end or "end")
     )
     data = render_report(
-        report.payload,
+        _payload_for_sections(report.payload),
         report_name=report.name,
         generated_at=_local_stamp(session, principal, report.created_at),
         period=period,
@@ -401,12 +451,15 @@ def to_csv(session: Session, principal: Principal, report_id: uuid.UUID) -> tupl
     rows.append(["Period start", report.period_start or "all data"])
     rows.append(["Period end", report.period_end or "all data"])
     rows.append(["Generated at", _local_stamp(session, principal, report.created_at)])
+    chosen = sections_of(payload)
     quality = payload.get("quality") or {}
-    rows.append(["Quality score", quality.get("score")])
-    rows.append(["Rows", quality.get("rows")])
+    if "quality" in chosen:
+        rows.append(["Quality score", quality.get("score")])
+        rows.append(["Rows", quality.get("rows")])
     rows.append([])
-    rows.append(["code", "label", "value", "unit", "previous_value", "change_percent", "definition", "formula", "columns"])
-    for item in payload["kpis"]:
+    if "kpis" in chosen:
+        rows.append(["code", "label", "value", "unit", "previous_value", "change_percent", "definition", "formula", "columns"])
+    for item in payload["kpis"] if "kpis" in chosen else []:
         rows.append(
             [
                 item.get("code"),
@@ -422,7 +475,9 @@ def to_csv(session: Session, principal: Principal, report_id: uuid.UUID) -> tupl
         )
     forecast = payload.get("forecast") or {}
     rows.append([])
-    if forecast.get("forecast"):
+    if "forecast" not in chosen:
+        pass
+    elif forecast.get("forecast"):
         rows.append(["forecast_model", forecast.get("chosen")])
         rows.append(["forecast_period", "value", "low", "high"])
         for point in forecast["forecast"]:
@@ -466,14 +521,17 @@ def to_xlsx(session: Session, principal: Principal, report_id: uuid.UUID) -> tup
     summary.append(["Period start", report.period_start or "all data"])
     summary.append(["Period end", report.period_end or "all data"])
     summary.append(["Generated at", _local_stamp(session, principal, report.created_at)])
-    summary.append(["Quality score", quality.get("score")])
-    summary.append(["Rows", quality.get("rows")])
+    chosen = sections_of(payload)
+    if "quality" in chosen:
+        summary.append(["Quality score", quality.get("score")])
+        summary.append(["Rows", quality.get("rows")])
     summary.append([])
-    summary.append(["Note", "A forecast is a projection with a measured error, not a fact."])
+    if "forecast" in chosen:
+        summary.append(["Note", "A forecast is a projection with a measured error, not a fact."])
 
     kpis = book.create_sheet("KPIs")
     kpis.append(["code", "label", "value", "unit", "previous_value", "change_percent", "definition", "formula", "columns"])
-    for item in payload["kpis"]:
+    for item in payload["kpis"] if "kpis" in chosen else []:
         kpis.append(
             [
                 item.get("code"),
@@ -489,7 +547,9 @@ def to_xlsx(session: Session, principal: Principal, report_id: uuid.UUID) -> tup
         )
 
     sheet = book.create_sheet("Forecast")
-    if forecast.get("forecast"):
+    if "forecast" not in chosen:
+        sheet.append(["forecast", "not included in this report"])
+    elif forecast.get("forecast"):
         sheet.append(["model", forecast.get("chosen")])
         sheet.append(["period", "value", "low", "high"])
         for point in forecast["forecast"]:
