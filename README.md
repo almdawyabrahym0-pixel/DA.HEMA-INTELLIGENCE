@@ -1,74 +1,94 @@
 # DA.HEMA Intelligence
 
-**Decision intelligence that runs on your own machine.** Import operational data, see every figure next to the formula it came from, forecast with a measured error, plan purchases under real constraints, and record decisions that a named person approves.
+**Decision intelligence you run yourself.** Import the sales, stock and purchasing files you already keep. Every figure comes with the formula that produced it, forecasts carry the error they were scored on, purchase plans report the constraint that stopped them, and a decision is only final when a named person approves it.
 
-Live demo: <https://dahema-intelligence-production.up.railway.app/>
+**Live demo:** <https://dahema-intelligence-production.up.railway.app/>
 
-![The Executive dashboard, signed in as the organisation owner](docs/screenshots/executive-dashboard.png)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#stack)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.162-009688?logo=fastapi&logoColor=white)](#stack)
+[![Tests](https://img.shields.io/badge/tests-785%20functions-brightgreen)](#tests)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-*The Executive dashboard on the live demo, signed in as the owner of an organisation with four imported datasets. Each card shows its definition, its formula and the columns it was computed from.*
+![The Executive dashboard on the live demo](docs/screenshots/executive-dashboard.png)
+
+*The Executive dashboard on the live demo, signed in as the owner of an organisation with 3,840 imported rows. Each card carries its definition, its formula and the columns it was computed from, so the number can be checked instead of trusted.*
 
 ## Who it is for
 
-Small operations and retail teams that make daily decisions out of spreadsheets: what to reorder, how much, which numbers to trust, and who signed off on it. It is built to be run by one or two people, with no data team, no paid API and no external model endpoint.
+Small operations and retail teams that make daily decisions out of spreadsheets: what to reorder, how much, which number is right, and who signed off on it. It runs on one machine, for one or two people, with no data team, no paid API and no external model endpoint.
 
-The rule through the whole product is that a number nobody measured says so. A figure that cannot be computed reads "Not available" rather than zero, a forecast carries the error it was scored on, and an optimiser reports the constraint that bound it.
+One rule runs through the whole product: **a number nobody measured says so.** A figure that cannot be computed prints "Not available" rather than zero, a forecast states the error it was scored on, an optimiser names the constraint that bound it, and a report keeps the figures it had the day it was generated.
 
-## What ships today
+## A tour of the app
 
-### Data
+Every screenshot below is the live demo, taken from a real signed-in account with an imported dataset. Nothing is mocked up.
 
-- Import CSV, XLSX and JSON files (up to 25 MB and 200,000 rows) and see a quality report before anything is analysed: rows, columns, missing cells, duplicate rows, the type detected for each column, and a plain-language list of problems.
-- Clean inside the app: fill missing values with a constant, the mean or the most common value; rename or drop a column; correct a wrongly detected type; remove duplicate or incomplete rows. Every action is kept in the import history.
-- Map columns to what they mean (date, revenue, units, stock on hand, reorder level, cost, item, region). Analytics, forecasts and the purchase plan read that mapping.
-- Attach a PostgreSQL or MySQL database as a data source and sync it on a schedule.
+### Analytics: group, aggregate, and keep the evidence
+
+![Analytics query result](docs/screenshots/analytics.png)
+
+*A query builder that groups by any real column, aggregates another, and draws bars, pie, stacked share, heatmap, area or scatter. Every result reports how many rows it read and how many it matched: 3,840 read, 3,840 matched, 4 groups. Queries can be saved, and a KPI is the same query plus a target.*
+
+### Planning: a forecast with its error, and the arithmetic on the page
+
+![Forecast model comparison and forecast range](docs/screenshots/planning-forecast.png)
+
+*Five models are fitted and scored on months they never saw during fitting. The winner is chosen by measured error, its MAE and percentage error are printed beside it, and the projection comes with a low and a high value. Reorder point and safety stock are computed from the same data, with the formula written above the result.*
+
+### Decisions: the plan, the constraint, and the person who approves it
+
+![Purchase plan result with solver status and binding constraint](docs/screenshots/decisions-purchase-plan.png)
+
+*A linear programme maximises gross margin on the units bought, subject to a budget and a storage limit, with each item capped by its shortfall against expected demand. The result reports the solver status, the objective, the planned margin and spend, and which constraint stopped the plan, plus what ten percent more budget or storage would buy. Nothing is ordered until a person with approval rights accepts it.*
+
+### Data quality: measured by the run that imported the file
+
+![Data quality score and import history](docs/screenshots/data-quality.png)
+
+*Every score comes from an import run and is kept with it: rows accepted, rows rejected, the issues found, and the history of the last ten runs. A correction is measured, sent to Decisions with its exact effect, and applied only when someone approves it. A dataset that was never run shows no score, not zero.*
+
+### Reports: frozen, downloadable, and safe to send
+
+![Saved reports with CSV, XLSX and PDF downloads](docs/screenshots/reports.png)
+
+*A report freezes the KPIs, the period comparison, the quality summary and the forecast at the moment it is generated, then downloads as CSV, XLSX (summary, KPIs, forecast) or PDF with the definitions included. Scheduled delivery sends the stored report, not a fresh query, so the figures cannot drift between the person who read it and the person who receives it.*
+
+## What is in it
+
+### Data in
+
+- Import CSV, XLSX and JSON files up to 25 MB and 200,000 rows, single sheet or whole workbook, and see a quality report first: rows, columns, missing cells, duplicate rows, the type detected for each column, and a plain-language list of problems.
+- Clean inside the app: fill missing values with a constant, the mean or the most common value; rename, drop or retype a column; remove duplicate or incomplete rows. Every action stays in the import history.
+- Map columns onto what they mean (date, revenue, units, stock on hand, reorder level, cost, item, region). Analytics, forecasts and the purchase plan read that mapping.
+- Attach a PostgreSQL or MySQL database as a data source, read a table or a single SELECT into a dataset, and sync it on a schedule. The connector refuses to write and the password is stored encrypted.
 
 ### Numbers
 
-- Analytics: a query builder that groups a dataset by a column, aggregates another, filters, and draws bars, pie, stacked share, heatmap, area or scatter. Queries can be saved. Every result says how many rows it read and how many it matched.
-- Executive dashboard: KPI cards, each with its definition, formula and the columns behind it, with period comparison and saved views.
-- User-defined KPIs with versions, so a changed definition does not silently rewrite history.
+- A query builder with group by, aggregation, filters and six chart types, saved queries, and drill-down to the rows behind a figure.
+- KPI cards with a definition, a formula and the columns used, period comparison and saved views.
+- User-defined KPIs with versions, so a changed definition cannot silently rewrite history.
+- Alerts that read the KPI's own warning and critical levels, so an alert never disagrees with the number on the analytics page.
 
 ### Planning
 
-- Forecasting: up to five models are fitted and scored on months they never saw during fitting. The model with the lowest measured error wins, its error is printed beside the forecast, and the result comes with a low and high value. With too little history there is no forecast and the page says so.
-- Reorder point and safety stock with the arithmetic shown on screen.
-- Two sets of assumptions can be saved and compared; both are recomputed at comparison time, so neither side is a stale number.
+- Forecasting across five models (last value repeated, same month last year, linear trend, exponential smoothing with level and trend, straight line plus month of year), scored on a holdout window, with MAE and percentage error shown and a low to high range. With too little history there is no forecast and the page says so.
+- Reorder point and safety stock with the arithmetic on screen.
+- Two sets of assumptions saved and compared, both recomputed at comparison time so neither side is a stale number.
 
 ### Decisions
 
-- Purchase plan optimiser: maximises gross margin on the units bought, subject to a budget and a storage limit, with each item capped by its shortfall against expected demand. It reports the solver status, the objective value, the planned spend and which constraint stopped the plan.
-- Decision records move through detect, propose, assign, approve, execute and revise. Once decided, a decision cannot be changed. Only roles with approval rights can approve, and no API key can.
-- Order preparation copies the approved lines into the system and transmits nothing until a separate confirmation.
+- A purchase plan optimiser over budget and storage limits, reporting solver status, objective, planned spend, the binding constraint and a sensitivity line.
+- Decision records that move through detect, propose, assign, approve, execute and revise. Once decided, a decision cannot be changed. Only roles with approval rights can approve, and no API key can.
+- Detection that proposes and never approves: an item under its reorder point or a dataset with duplicate rows becomes a proposal, and running detection twice does not duplicate the list.
+- Order preparation copies approved lines into the system and transmits nothing until a separate confirmation.
 
-### Reporting
+### Reporting and record keeping
 
-- Reports freeze their figures at the moment they are generated, so a report read today still shows what it showed then.
-- Download as CSV, XLSX (summary, KPIs, forecast) or PDF with the definitions and formulas included.
-- Scheduled delivery sends the stored report rather than a fresh query.
-
-### Access and record keeping
-
-- Sign-up, sign-in, 12-hour server-side sessions, password reset, invitations and seven roles, all enforced on the server.
-- Every tenant-owned row carries its organisation, and cross-tenant reads are covered by tests that attempt them.
-- An append-only audit trail records sign-ins, changes and refused actions, and refuses updates and deletes.
-- API keys are shown once, scoped and revocable; webhooks are signed with a per-webhook secret in an `X-DAHEMA-Signature` header.
-- The interface is English and Arabic with a real right-to-left layout. Language, timezone, date format and currency label are per user.
-
-## What is not built yet
-
-- Branches and departments screens. The tables exist and are migrated; there is
-  no screen for them, and no route.
-- A third-party security audit.
-- A multi-worker deployment. One process serves the API and the pages.
-- Billing. The plans on the site are described as planned, and nothing on it can be bought.
-- External models or AI endpoints. Every forecast and plan is fitted in-process on your own data.
-- Email sending without configuration. Set `DAHEMA_EMAIL_PROVIDER` with the matching credentials
-  (`smtp`, `resend` or `brevo`) to send; without them the app prepares a ready-to-send `.eml` file
-  instead and the password-reset page says so.
-- A share link for a report. Delivery is by mail, or by the `.eml` file.
-- Two-factor authentication, and a penetration test by someone outside this
-  repository.
+- Frozen reports as CSV, XLSX or PDF, with scheduled delivery and every attempt kept.
+- An append-only audit trail that records sign-ins, changes and refused actions, and refuses updates and deletes.
+- API keys shown once, scoped and revocable; webhooks signed with a per-webhook secret in an `X-DAHEMA-Signature` header.
+- Sign-up, sign-in, server-side sessions, password reset, invitations and seven roles, all enforced on the server. Every tenant-owned row carries its organisation, and cross-tenant reads are covered by tests that attempt them.
+- English and Arabic with a real right-to-left layout. Language, timezone, date format and currency label are per user.
 
 ## Stack
 
@@ -130,9 +150,7 @@ python -m alembic upgrade head
 python -m pytest -v
 ```
 
-The suite is in `backend/tests`: 785 test functions. `.github/workflows/ci.yml`
-runs it on every push and pull request across Python 3.10, 3.11 and 3.12, and
-adds four more jobs:
+The suite is in `backend/tests`: 785 test functions. `.github/workflows/ci.yml` runs it on every push and pull request across Python 3.10, 3.11 and 3.12, and adds four more jobs:
 
 | Job | What it proves |
 | --- | --- |
@@ -141,19 +159,29 @@ adds four more jobs:
 | `coverage` | the suite under `pytest-cov`; the total is printed in the job summary and quoted below |
 | `postgres` | the live tests in `backend/tests/test_postgres_live.py` run against a real `postgres:16` server |
 
-**Coverage: 91% of `backend/app`** - 8,455 statements, 776 missed - measured by
-the `coverage` job on 2026-12-30, commit `71ab47d` (`pytest-cov`,
-`--cov=backend/app`; the same run reported 847 tests passed and 9 skipped in
-6m55s). The figure is quoted from that job rather than typed by hand; run
-`python -m pytest --cov=backend/app` to see the current one.
+**Coverage: 91% of `backend/app`**, 8,455 statements with 776 missed, measured by the `coverage` job on 2026-12-30, commit `71ab47d` (the same run reported 847 tests passed and 9 skipped in 6m55s). The figure is quoted from that job rather than typed by hand; run `python -m pytest --cov=backend/app` to see the current one.
 
-The PostgreSQL tests skip themselves unless `DAHEMA_TEST_POSTGRES_URL` is set, so
-a local `pytest` run does not need a database server. `docs/POSTGRES.md` says how
-to run them.
+The PostgreSQL tests skip themselves unless `DAHEMA_TEST_POSTGRES_URL` is set, so a local `pytest` run does not need a database server. `docs/POSTGRES.md` says how to run them.
 
 ## Deploy
 
 The repository ships a `Dockerfile` and `scripts/container_start.sh`; migrations run before the process answers. `railway.json` is the Railway configuration, and `docs/DEPLOY_RAILWAY.md` walks through that deployment. Set `DAHEMA_DATABASE_URL` to a PostgreSQL URL on any host that redeploys, or the database file goes with the old container.
+
+## What is not built yet
+
+Said plainly, because a product page that hides its gaps is the thing this project exists to avoid:
+
+- Branches and departments screens. The tables exist and are migrated; there is no screen for them and no route.
+- A third-party security audit, and a penetration test by someone outside this repository.
+- A multi-worker deployment. One process serves the API and the pages.
+- Billing. The plans on the site are described as planned, and nothing on it can be bought.
+- External models or AI endpoints. Every forecast and plan is fitted in-process on your own data.
+- Email sending without configuration. Set `DAHEMA_EMAIL_PROVIDER` with the matching credentials (`smtp`, `resend` or `brevo`) to send; without them the app prepares a ready-to-send `.eml` file instead, and the password-reset page says so.
+- A share link for a report. Delivery is by mail, or by the `.eml` file.
+- Two-factor authentication.
+- A SQL console, and a REST ingestion connector.
+
+`docs/FEATURE_MATRIX.md` lists all fifteen modules against the code, with the file, route or test that proves each line.
 
 ## Documentation
 
@@ -167,8 +195,9 @@ The repository ships a `Dockerfile` and `scripts/container_start.sh`; migrations
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision records, approvals and order preparation |
 | [docs/FORECASTING.md](docs/FORECASTING.md) | Models, scoring and prediction intervals |
 | [docs/SECURITY.md](docs/SECURITY.md) | What is protected and what is not yet |
+| [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md) | Every module against the code that implements it |
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | Workflow, standards and commit style |
 
 ## Licence
 
-No licence file is included in this repository yet.
+MIT. See [LICENSE](LICENSE).
